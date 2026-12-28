@@ -1,0 +1,318 @@
+:root {
+  --ink: #23324d;
+  --sky: #5cc8ff;
+  --grass: #6fd35a;
+  --edge: rgb(35 50 77 / 28%);
+  font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', Verdana, sans-serif;
+  color: var(--ink);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(var(--sky), #c9f1ff 70%, var(--grass) 70%) fixed;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Chunky toy-block buttons */
+.btn {
+  min-height: 48px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 5px 0 var(--edge);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 4px solid #7a3cff;
+  outline-offset: 3px;
+}
+
+.btn-green {
+  background: #58d64a;
+}
+
+.btn-yellow {
+  background: #ffd43b;
+}
+
+.btn-small {
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+.btn-big {
+  width: 100%;
+  min-height: 72px;
+  font-size: 2rem;
+}
+
+.btn-debug {
+  border: 3px dashed var(--ink);
+  background: #ffb4e6;
+}
+
+/* Main menu */
+.menu {
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.menu > .lang-toggle {
+  align-self: flex-end;
+}
+
+.menu-card {
+  width: min(100%, 440px);
+  margin: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  border-radius: 24px;
+  background: #fffbea;
+  box-shadow: 0 10px 0 var(--edge);
+  text-align: center;
+}
+
+.menu-card h1 {
+  font-size: clamp(1.8rem, 8vw, 2.5rem);
+  line-height: 1.1;
+}
+
+.menu-card h2 {
+  font-size: 1.1rem;
+}
+
+.logo {
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo {
+    animation: none;
+  }
+}
+
+.house-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.house {
+  background: #ffc078;
+  font-size: 1.2rem;
+}
+
+.update-notice {
+  width: 100%;
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 12px;
+  background: #d9ccff;
+  font-weight: 700;
+}
+
+.menu-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.link-button {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Game screen */
+.hud {
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hud .lang-toggle {
+  margin-left: auto;
+}
+
+.hud-pill {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+.game {
+  height: 100dvh;
+}
+
+.game-view {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.game-view canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  /* Touch drags turn the camera instead of scrolling the page. */
+  touch-action: none;
+}
+
+.game-view canvas:active {
+  cursor: grabbing;
+}
+
+.game-view .btn-debug {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.controls-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  background: rgb(35 50 77 / 80%);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
+.no-webgl {
+  max-width: 480px;
+  margin: 96px auto 0;
+  padding: 16px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Level complete */
+.dialog {
+  width: min(calc(100% - 32px), 400px);
+  padding: 28px;
+  border: 0;
+  border-radius: 24px;
+  background: #fffbea;
+  color: inherit;
+  text-align: center;
+}
+
+.dialog::backdrop {
+  background: rgb(35 50 77 / 55%);
+}
+
+.dialog h2 {
+  margin: 8px 0;
+  font-size: 2rem;
+}
+
+.dialog-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Storage consent. Sticky, so it never covers the menu for good. */
+.consent {
+  position: sticky;
+  bottom: 0;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 32px;
+  background: #fff;
+  box-shadow: 0 -5px 0 var(--edge);
+}
+
+.consent > div:first-child {
+  flex: 1 1 320px;
+  max-width: 640px;
+}
+
+.consent h2 {
+  margin-bottom: 4px;
+  font-size: 1.2rem;
+}
+
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.consent .btn:not(.btn-green) {
+  background: #e6ecf5;
+}

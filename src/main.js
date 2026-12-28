@@ -1,0 +1,122 @@
+// Application entry point: owns the state and connects the modules.
+
+import { createGame } from './game.js';
+import * as i18n from './i18n.js';
+import * as progress from './progress.js';
+import * as storage from './storage.js';
+import * as ui from './ui.js';
+import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
+
+const state = {
+  screen: 'menu',
+  level: 1,
+  levelComplete: false,
+  // Phase 3 updates these from the diamonds in the house.
+  diamondsFound: 0,
+  diamondsTotal: 0,
+  webglFailed: false,
+  consentOpen: false,
+  updateAvailable: false,
+  updating: false,
+};
+
+// Created when the first level starts, so the menu also works without WebGL.
+let game = null;
+
+function render() {
+  ui.render({
+    ...state,
+    version: CURRENT_VERSION,
+    levelCount: progress.LEVEL_COUNT,
+    unlockedLevel: progress.getUnlockedLevel(),
+    hasNextLevel: progress.hasNextLevel(state.level),
+  });
+}
+
+function save() {
+  storage.writeSave({
+    language: i18n.getLanguage(),
+    unlockedLevel: progress.getUnlockedLevel(),
+  });
+}
+
+async function checkForUpdate() {
+  state.updateAvailable = await isUpdateAvailable();
+  render();
+}
+
+function startGame() {
+  try {
+    game ??= createGame(ui.gameContainer);
+  } catch (error) {
+    console.error('Could not start the 3D view:', error);
+    state.webglFailed = true;
+    render();
+    return;
+  }
+  game.start();
+}
+
+function openMenu() {
+  game?.stop();
+  state.screen = 'menu';
+  state.levelComplete = false;
+  render();
+  checkForUpdate();
+}
+
+function startLevel(level) {
+  if (level > progress.getUnlockedLevel()) return;
+  state.screen = 'game';
+  state.level = level;
+  state.levelComplete = false;
+  render();
+  startGame();
+}
+
+function completeLevel() {
+  game?.stop();
+  progress.completeLevel(state.level);
+  state.levelComplete = true;
+  save();
+  render();
+}
+
+function setConsentOpen(open) {
+  state.consentOpen = open;
+  render();
+}
+
+ui.bindActions({
+  openMenu,
+  startLevel,
+  completeLevel,
+  play: () => startLevel(progress.getUnlockedLevel()),
+  nextLevel: () => startLevel(state.level + 1),
+  toggleLanguage: i18n.toggleLanguage,
+  openConsent: () => setConsentOpen(true),
+  acceptStorage: () => {
+    storage.acceptStorage();
+    save();
+    setConsentOpen(false);
+  },
+  declineStorage: () => {
+    storage.declineStorage();
+    setConsentOpen(false);
+  },
+  update: () => {
+    state.updating = true;
+    render();
+    reloadToUpdate();
+  },
+});
+
+const saved = storage.loadSave();
+progress.restoreUnlockedLevel(saved?.unlockedLevel);
+i18n.setLanguage(i18n.isLanguage(saved?.language) ? saved.language : i18n.detectLanguage());
+i18n.onLanguageChange(() => {
+  save();
+  render();
+});
+state.consentOpen = !storage.hasConsent();
+openMenu();

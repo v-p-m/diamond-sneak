@@ -1,0 +1,71 @@
+// Keyboard state for the game. Uses physical key codes, so WASD stays in the
+// same place on every keyboard layout.
+
+const BINDINGS = {
+  KeyW: 'forward',
+  ArrowUp: 'forward',
+  KeyS: 'back',
+  ArrowDown: 'back',
+  KeyA: 'left',
+  ArrowLeft: 'left',
+  KeyD: 'right',
+  ArrowRight: 'right',
+  ShiftLeft: 'sneak',
+  ShiftRight: 'sneak',
+  Space: 'jump',
+};
+
+export function createInput() {
+  const held = new Set();
+  // Remembers a tap that starts and ends between two frames.
+  let jumpTapped = false;
+  let enabled = false;
+
+  const isDown = (action) =>
+    Object.keys(BINDINGS).some((code) => BINDINGS[code] === action && held.has(code));
+
+  function onKeyDown(event) {
+    // Leave browser shortcuts such as Ctrl+D alone.
+    if (!enabled || event.ctrlKey || event.metaKey || event.altKey) return;
+    const action = BINDINGS[event.code];
+    if (!action) return;
+    // Stops page scrolling, and Space from pressing a focused HUD button.
+    event.preventDefault();
+    held.add(event.code);
+    if (action === 'jump' && !event.repeat) jumpTapped = true;
+  }
+
+  function onKeyUp(event) {
+    held.delete(event.code);
+    // Some browsers click a focused button when Space is released.
+    if (enabled && event.code === 'Space') event.preventDefault();
+  }
+
+  function reset() {
+    held.clear();
+    jumpTapped = false;
+  }
+
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  // Key releases are not reported while the window is in the background.
+  window.addEventListener('blur', reset);
+
+  return {
+    setEnabled(next) {
+      enabled = next;
+      reset();
+    },
+    /** Read the controls for one frame. */
+    read() {
+      const controls = {
+        right: Number(isDown('right')) - Number(isDown('left')),
+        forward: Number(isDown('forward')) - Number(isDown('back')),
+        sneak: isDown('sneak'),
+        jump: jumpTapped || isDown('jump'),
+      };
+      jumpTapped = false;
+      return controls;
+    },
+  };
+}
