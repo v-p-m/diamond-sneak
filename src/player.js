@@ -1,6 +1,7 @@
 // The player: a blocky character with walking, sneaking and jumping.
 
 import * as THREE from 'three';
+import { addBlock } from './blocks.js';
 import { moveWithCollisions } from './physics.js';
 
 const SIZE = { width: 0.7, height: 1.75 };
@@ -24,17 +25,6 @@ const COLORS = {
   hat: 0xff5da2,
   face: 0x23324d,
 };
-
-function addBlock(parent, color, [w, h, d], [x, y, z]) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshLambertMaterial({ color }),
-  );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
 
 /** An empty group at a joint, so that a limb swings from its top end. */
 function addJoint(parent, x, y) {
@@ -120,10 +110,20 @@ export function createPlayer() {
     get sneaking() {
       return sneaking;
     },
+    /** True while the player is inside a hiding spot. */
+    get hidden() {
+      return !model.root.visible;
+    },
+
+    /** A hidden player keeps the position from which they climbed in. */
+    setHidden(hidden) {
+      model.root.visible = !hidden;
+    },
 
     spawn({ x, z }) {
       position.set(x, 0, z);
       model.root.rotation.y = Math.PI;
+      model.root.visible = true;
       verticalSpeed = 0;
       grounded = true;
       sneaking = false;

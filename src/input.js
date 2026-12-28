@@ -13,12 +13,14 @@ const BINDINGS = {
   ShiftLeft: 'sneak',
   ShiftRight: 'sneak',
   Space: 'jump',
+  KeyE: 'interact',
 };
 
 export function createInput() {
   const held = new Set();
-  // Remembers a tap that starts and ends between two frames.
+  // Remember a tap that starts and ends between two frames.
   let jumpTapped = false;
+  let interactTapped = false;
   let enabled = false;
 
   const isDown = (action) =>
@@ -33,6 +35,7 @@ export function createInput() {
     event.preventDefault();
     held.add(event.code);
     if (action === 'jump' && !event.repeat) jumpTapped = true;
+    if (action === 'interact' && !event.repeat) interactTapped = true;
   }
 
   function onKeyUp(event) {
@@ -44,6 +47,7 @@ export function createInput() {
   function reset() {
     held.clear();
     jumpTapped = false;
+    interactTapped = false;
   }
 
   window.addEventListener('keydown', onKeyDown);
@@ -56,6 +60,10 @@ export function createInput() {
       enabled = next;
       reset();
     },
+    /** Same as pressing E, for the on-screen button. */
+    tapInteract() {
+      if (enabled) interactTapped = true;
+    },
     /** Read the controls for one frame. */
     read() {
       const controls = {
@@ -63,8 +71,11 @@ export function createInput() {
         forward: Number(isDown('forward')) - Number(isDown('back')),
         sneak: isDown('sneak'),
         jump: jumpTapped || isDown('jump'),
+        // Once per key press, so holding E does not hide and leave in turns.
+        interact: interactTapped,
       };
       jumpTapped = false;
+      interactTapped = false;
       return controls;
     },
   };

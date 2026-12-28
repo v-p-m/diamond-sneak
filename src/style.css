@@ -230,20 +230,37 @@ p {
   right: 12px;
 }
 
-.controls-hint {
+.game-messages {
   position: absolute;
-  bottom: 12px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 24px);
+  inset: auto 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  /* Drags between the messages still turn the camera. */
+  pointer-events: none;
+}
+
+.prompt {
+  font-size: 1.4rem;
+  pointer-events: auto;
+}
+
+/* Only a message, so keep it easy to read. */
+.prompt:disabled {
+  background: #fff;
+  opacity: 1;
+  cursor: default;
+  pointer-events: none;
+}
+
+.controls-hint {
   padding: 8px 16px;
-  transform: translateX(-50%);
   border-radius: 12px;
   background: rgb(35 50 77 / 80%);
   color: #fff;
   font-weight: 700;
   text-align: center;
-  pointer-events: none;
 }
 
 .no-webgl {

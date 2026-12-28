@@ -11,9 +11,10 @@ const state = {
   screen: 'menu',
   level: 1,
   levelComplete: false,
-  // Phase 3 updates these from the diamonds in the house.
+  // The game reports these three through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
+  prompt: null,
   webglFailed: false,
   consentOpen: false,
   updateAvailable: false,
@@ -47,7 +48,13 @@ async function checkForUpdate() {
 
 function startGame() {
   try {
-    game ??= createGame(ui.gameContainer);
+    game ??= createGame(ui.gameContainer, {
+      onStatus: (status) => {
+        Object.assign(state, status);
+        render();
+      },
+      onEscape: completeLevel,
+    });
   } catch (error) {
     console.error('Could not start the 3D view:', error);
     state.webglFailed = true;
@@ -91,6 +98,7 @@ ui.bindActions({
   openMenu,
   startLevel,
   completeLevel,
+  interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,

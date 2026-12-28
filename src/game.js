@@ -2,8 +2,10 @@
 
 import * as THREE from 'three';
 import { createCameraRig } from './camera.js';
+import { createDiamonds } from './diamonds.js';
 import { TEST_HOUSE, buildHouse } from './house.js';
 import { createInput } from './input.js';
+import { createInteractions } from './interactions.js';
 import { createPlayer } from './player.js';
 
 const SKY = 0x8fdcff;
@@ -22,8 +24,12 @@ function addLights(scene) {
   scene.add(sun);
 }
 
-/** Create the game inside `container`. Throws if the browser has no WebGL. */
-export function createGame(container) {
+/**
+ * Create the game inside `container`. Throws if the browser has no WebGL.
+ * `onStatus` gets { diamondsFound, diamondsTotal, prompt } when any of them
+ * changes. `onEscape` is called when the player leaves with all the diamonds.
+ */
+export function createGame(container, { onStatus, onEscape }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
@@ -35,11 +41,14 @@ export function createGame(container) {
 
   const house = buildHouse(TEST_HOUSE);
   const player = createPlayer();
-  scene.add(house.group, player.object);
+  const diamonds = createDiamonds(house.diamondSpots);
+  scene.add(house.group, player.object, diamonds.group);
+  const interactions = createInteractions({ house, player, diamonds, onEscape });
 
   const input = createInput();
   const rig = createCameraRig(canvas);
   let lastTime = null;
+  let lastStatus = '';
 
   function resize() {
     const { clientWidth, clientHeight } = container;
@@ -53,23 +62,51 @@ export function createGame(container) {
   }
   new ResizeObserver(resize).observe(container);
 
+  function reportStatus() {
+    const action = interactions.current();
+    const status = {
+      diamondsFound: diamonds.found,
+      diamondsTotal: diamonds.total,
+      prompt: action && { key: action.key, enabled: action.run !== null },
+    };
+    const serialized = JSON.stringify(status);
+    if (serialized === lastStatus) return;
+    lastStatus = serialized;
+    onStatus(status);
+  }
+
   function frame(time) {
     const delta = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, MAX_FRAME_SECONDS);
     lastTime = time;
-    player.update(delta, input.read(), rig.yaw, house.solids);
+    const controls = input.read();
+    if (controls.interact) interactions.current()?.run?.();
+    if (!player.hidden) {
+      player.update(delta, controls, rig.yaw, house.solids);
+      diamonds.collectNear(player.position);
+    }
+    house.exit.setOpen(diamonds.allFound);
+    house.animate(delta);
+    diamonds.animate(delta);
     rig.update(delta, player.position, house.solids);
     renderer.render(scene, rig.camera);
+    reportStatus();
   }
 
   return {
     /** Start the level from the beginning. */
     start() {
+      house.reset();
+      diamonds.reset();
+      interactions.reset();
       player.spawn(house.spawn);
       rig.reset();
       input.setEnabled(true);
       lastTime = null;
+      reportStatus();
       renderer.setAnimationLoop(frame);
     },
+    /** Do what the current prompt says, like pressing E. */
+    interact: input.tapInteract,
     /** Freeze the game. The last picture stays on screen. */
     stop() {
       input.setEnabled(false);

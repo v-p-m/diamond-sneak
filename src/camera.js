@@ -65,9 +65,13 @@ export function createCameraRig(canvas) {
     );
   }
 
-  function fade({ mesh, bounds }, delta) {
-    const { material } = mesh;
+  function fade({ materials, bounds }, delta) {
+    if (materials.length === 0) return;
     const goal = blocksView(bounds) ? FADED_OPACITY : 1;
+    materials.forEach((material) => fadeMaterial(material, goal, delta));
+  }
+
+  function fadeMaterial(material, goal, delta) {
     material.opacity += (goal - material.opacity) * (1 - Math.exp(-FADE_RATE * delta));
     if (Math.abs(goal - material.opacity) < 0.01) material.opacity = goal;
     const transparent = material.opacity < 1;

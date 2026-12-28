@@ -46,7 +46,12 @@
       <!-- src/game.js adds the Three.js canvas here. -->
       <div id="game-view" class="game-view">
         <p id="no-webgl" class="no-webgl" data-i18n="noWebgl" hidden></p>
-        <p id="controls-hint" class="controls-hint" data-i18n="controls"></p>
+        <div class="game-messages">
+          <div aria-live="polite">
+            <button type="button" id="btn-prompt" class="btn btn-yellow prompt" hidden></button>
+          </div>
+          <p id="controls-hint" class="controls-hint" data-i18n="controls"></p>
+        </div>
         <button type="button" id="btn-debug-complete" class="btn btn-debug" data-i18n="debugComplete"></button>
       </div>
     </main>

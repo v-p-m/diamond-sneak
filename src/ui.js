@@ -15,6 +15,7 @@ const elements = {
   gameView: byId('game-view'),
   noWebgl: byId('no-webgl'),
   controlsHint: byId('controls-hint'),
+  prompt: byId('btn-prompt'),
   consent: byId('consent-banner'),
   complete: byId('dialog-complete'),
   completeMessage: byId('complete-message'),
@@ -33,6 +34,7 @@ export function bindActions(actions) {
   onClick('btn-complete-menu', actions.openMenu);
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.completeLevel);
+  onClick('btn-prompt', actions.interact);
   onClick('btn-update', actions.update);
   onClick('btn-storage', actions.openConsent);
   onClick('btn-consent-accept', actions.acceptStorage);
@@ -77,6 +79,12 @@ export function render(state) {
 
   elements.noWebgl.hidden = !state.webglFailed;
   elements.controlsHint.hidden = state.webglFailed;
+  elements.prompt.hidden = !state.prompt;
+  if (state.prompt) {
+    elements.prompt.textContent = t(state.prompt.key);
+    // Without an action the prompt is only a message.
+    elements.prompt.disabled = !state.prompt.enabled;
+  }
 
   elements.next.hidden = !state.hasNextLevel;
   elements.completeMessage.textContent = state.hasNextLevel
