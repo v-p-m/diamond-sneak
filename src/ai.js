@@ -2,6 +2,7 @@
 // goes to clean up when there is a mess.
 
 import * as THREE from 'three';
+import { playSound } from './audio.js';
 import { addBlock } from './blocks.js';
 import { createCharacter } from './character.js';
 import { createPathFinder } from './floorplan.js';
@@ -19,6 +20,9 @@ const ALERT_SECONDS = 1;
 const CLEAN_SECONDS = 9;
 // Stand next to the mess, not in it.
 const CLEAN_DISTANCE = 0.9;
+const SCRUB_SPEED = 9;
+// Steps and scrubbing get louder as the homeowner comes closer.
+const HEARING_DISTANCE = 11;
 
 // How long the player can stay in sight. Sneaking gives more time to get away.
 const NOTICE_SECONDS = 0.45;
@@ -38,16 +42,16 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** A sleepy person in striped pyjamas, with a big moustache. */
-function createModel({ clothes, hat }) {
+function createModel({ clothes, hat }, onStep) {
   const colors = { ...COLORS, shirt: clothes, trousers: clothes, hat };
-  const model = createCharacter(colors, HURRY_SPEED);
+  const model = createCharacter(colors, HURRY_SPEED, onStep);
   addBlock(model.head, 0x8a5a33, [0.3, 0.08, 0.06], [0, 0.18, 0.23]);
   return model;
 }
 
 export function createHomeowner({ solids, patrol, messes, homeowner }) {
   const group = new THREE.Group();
-  const model = createModel(homeowner);
+  const model = createModel(homeowner, () => playSound('homeownerStep', { volume: loudness }));
   const { position, rotation } = model.root;
   const vision = createVision(solids);
   const paths = createPathFinder(solids, BODY_RADIUS);
@@ -62,6 +66,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let lookHeading = 0;
   let mess = null;
   let notice = 0;
+  let loudness = 0;
 
   function enter(next) {
     state = next;
@@ -106,7 +111,10 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
 
     if (state === 'patrol' || state === 'look') {
       mess = messes.find(({ needsCleaning }) => needsCleaning) ?? null;
-      if (mess) enter('alert');
+      if (mess) {
+        enter('alert');
+        playSound('alert');
+      }
     }
 
     switch (state) {
@@ -141,10 +149,15 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       }
       case 'clean': {
         turnTo(headingTo(position, mess.spill), delta);
+        const strokes = (time) => Math.floor((time * SCRUB_SPEED) / Math.PI);
+        if (strokes(stateTime) !== strokes(stateTime - delta)) {
+          playSound('scrub', { volume: loudness });
+        }
         const progress = Math.min(stateTime / CLEAN_SECONDS, 1);
         mess.clean(progress);
         if (progress === 1) {
           mess = null;
+          playSound('tidy', { volume: loudness });
           startPatrol();
         }
         return 0;
@@ -156,7 +169,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   function poseCleaning() {
     model.upper.rotation.x = 0.7;
     model.arms.forEach((arm, index) => {
-      arm.rotation.x = -1.2 + Math.sin(stateTime * 9 + index * Math.PI) * 0.35;
+      arm.rotation.x = -1.2 + Math.sin(stateTime * SCRUB_SPEED + index * Math.PI) * 0.35;
     });
   }
 
@@ -164,6 +177,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     // Eyes are on the mess while cleaning, so the player can slip past.
     const seen =
       !player.hidden && state !== 'clean' && vision.canSee(position, rotation.y, player.position);
+    if (seen && notice === 0) playSound('noticed');
     const rate = seen
       ? 1 / (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS)
       : -1 / FORGET_SECONDS;
@@ -203,6 +217,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
 
     /** Advance one frame. Returns true when the player gets caught. */
     update(delta, player) {
+      loudness = Math.max(1 - flatDistance(position, player.position) / HEARING_DISTANCE, 0);
       const speed = act(delta);
       model.animate(delta, speed);
       if (state === 'clean') poseCleaning();

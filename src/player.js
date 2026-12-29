@@ -1,5 +1,6 @@
 // The player: a blocky character with walking, sneaking and jumping.
 
+import { playSound } from './audio.js';
 import { createCharacter } from './character.js';
 import { moveWithCollisions } from './physics.js';
 
@@ -9,6 +10,7 @@ const SNEAK_SPEED = 2;
 const JUMP_SPEED = 7;
 const GRAVITY = 20;
 const TURN_RATE = 14;
+const SNEAK_STEP_VOLUME = 0.25;
 
 const COLORS = {
   skin: 0xffd23f,
@@ -21,7 +23,9 @@ const COLORS = {
 };
 
 export function createPlayer() {
-  const model = createCharacter(COLORS, WALK_SPEED);
+  const model = createCharacter(COLORS, WALK_SPEED, () => {
+    playSound('step', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 });
+  });
   const position = model.root.position;
   let verticalSpeed = 0;
   let grounded = true;
@@ -58,15 +62,19 @@ export function createPlayer() {
       sneaking = controls.sneak;
 
       const { right, forward } = controls;
-      // Diagonal movement must not be faster than straight movement.
-      const length = Math.hypot(right, forward) || 1;
+      // Diagonal movement must not be faster than straight movement. A joystick
+      // that is only pushed a little gives a slower walk.
+      const length = Math.max(Math.hypot(right, forward), 1);
       const sin = Math.sin(cameraYaw);
       const cos = Math.cos(cameraYaw);
       const directionX = (right * cos - forward * sin) / length;
       const directionZ = (-right * sin - forward * cos) / length;
       const speed = sneaking ? SNEAK_SPEED : WALK_SPEED;
 
-      if (controls.jump && grounded) verticalSpeed = JUMP_SPEED;
+      if (controls.jump && grounded) {
+        verticalSpeed = JUMP_SPEED;
+        playSound('jump');
+      }
       verticalSpeed -= GRAVITY * delta;
 
       const { x: startX, z: startZ } = position;
@@ -76,6 +84,7 @@ export function createPlayer() {
         SIZE,
         solids,
       );
+      if (result.grounded && !grounded) playSound('land');
       grounded = result.grounded;
       if (grounded || result.bumpedHead) verticalSpeed = 0;
 

@@ -1,6 +1,7 @@
 // Spinning diamonds that the player picks up by touching them.
 
 import * as THREE from 'three';
+import { playSound } from './audio.js';
 
 const FLOAT_HEIGHT = 0.6;
 const PICKUP_DISTANCE = 0.6;
@@ -68,7 +69,10 @@ export function createDiamonds(spots) {
 
     collectNear(playerPosition) {
       diamonds.forEach((diamond) => {
-        if (!diamond.found && isTouching(diamond, playerPosition)) diamond.found = true;
+        if (diamond.found || !isTouching(diamond, playerPosition)) return;
+        diamond.found = true;
+        playSound('diamond', { count: this.found });
+        if (this.allFound) playSound('doorOpen', { delay: 0.4 });
       });
     },
 

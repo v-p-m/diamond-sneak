@@ -1,10 +1,12 @@
 // Application entry point: owns the state and connects the modules.
 
+import * as audio from './audio.js';
 import { createGame } from './game.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import * as progress from './progress.js';
 import * as storage from './storage.js';
+import { watchTouchMode } from './touch.js';
 import * as ui from './ui.js';
 import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
 
@@ -18,6 +20,9 @@ const state = {
   diamondsTotal: 0,
   prompt: null,
   webglFailed: false,
+  touch: false,
+  // Open the game with ?debug in the address to get the debug button.
+  debug: new URLSearchParams(window.location.search).has('debug'),
   consentOpen: false,
   updateAvailable: false,
   updating: false,
@@ -30,6 +35,7 @@ function render() {
   ui.render({
     ...state,
     version: CURRENT_VERSION,
+    muted: audio.isMuted(),
     levelCount: progress.LEVEL_COUNT,
     unlockedLevel: progress.getUnlockedLevel(),
     hasNextLevel: progress.hasNextLevel(state.level),
@@ -90,6 +96,7 @@ function completeLevel() {
   game?.stop();
   progress.completeLevel(state.level);
   state.levelComplete = true;
+  audio.playSound('levelComplete');
   save();
   render();
 }
@@ -114,6 +121,14 @@ ui.bindActions({
   tryAgain: () => startLevel(state.level),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
+  toggleSound: () => {
+    audio.toggleMuted();
+    render();
+  },
+  clickSound: async () => {
+    await audio.unlockAudio();
+    audio.playSound('click');
+  },
   openConsent: () => setConsentOpen(true),
   acceptStorage: () => {
     storage.acceptStorage();
@@ -131,6 +146,12 @@ ui.bindActions({
   },
 });
 
+// Any of these may be the first thing the player does, or wake up the sound
+// after the phone has paused it.
+for (const type of ['pointerup', 'keydown']) {
+  window.addEventListener(type, () => audio.unlockAudio());
+}
+
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 i18n.setLanguage(i18n.isLanguage(saved?.language) ? saved.language : i18n.detectLanguage());
@@ -139,4 +160,8 @@ i18n.onLanguageChange(() => {
   render();
 });
 state.consentOpen = !storage.hasConsent();
+watchTouchMode((touch) => {
+  state.touch = touch;
+  render();
+});
 openMenu();

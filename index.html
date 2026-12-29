@@ -11,7 +11,10 @@
   <body>
     <!-- Text comes from src/i18n.js through the data-i18n attributes. -->
     <main id="screen-menu" class="screen menu">
-      <button type="button" class="btn btn-small lang-toggle" data-action="toggle-language"></button>
+      <div class="menu-settings">
+        <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
+        <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+      </div>
 
       <div class="menu-card">
         <img class="logo" src="./diamond.svg" alt="" width="96" height="96" />
@@ -40,19 +43,30 @@
         <button type="button" id="btn-menu" class="btn btn-small" data-i18n="menu"></button>
         <span id="hud-house" class="hud-pill"></span>
         <span id="hud-diamonds" class="hud-pill"></span>
-        <button type="button" class="btn btn-small lang-toggle" data-action="toggle-language"></button>
+        <div class="hud-settings">
+          <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
+          <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+        </div>
       </header>
 
       <!-- src/game.js adds the Three.js canvas here. -->
       <div id="game-view" class="game-view">
         <p id="no-webgl" class="no-webgl" data-i18n="noWebgl" hidden></p>
+        <!-- Only shown to players who use touch. Works through src/touch.js. -->
+        <div id="touch-controls" class="touch-controls game-controls" hidden>
+          <div class="stick" data-touch="stick" aria-hidden="true">
+            <div class="stick-knob" data-touch="knob"></div>
+          </div>
+          <button type="button" class="btn touch-button" data-touch="sneak" data-i18n="sneak"></button>
+          <button type="button" class="btn btn-green touch-button" data-touch="jump" data-i18n="jump"></button>
+        </div>
         <div class="game-messages">
-          <div aria-live="polite">
+          <div class="game-controls" aria-live="polite">
             <button type="button" id="btn-prompt" class="btn btn-yellow prompt" hidden></button>
           </div>
-          <p id="controls-hint" class="controls-hint" data-i18n="controls"></p>
+          <p id="controls-hint" class="controls-hint"></p>
         </div>
-        <button type="button" id="btn-debug-complete" class="btn btn-debug" data-i18n="debugComplete"></button>
+        <button type="button" id="btn-debug-complete" class="btn btn-debug" data-i18n="debugComplete" hidden></button>
       </div>
     </main>
 

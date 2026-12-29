@@ -1,5 +1,7 @@
-// Keyboard state for the game. Uses physical key codes, so WASD stays in the
-// same place on every keyboard layout.
+// Keyboard and touch state for the game. Uses physical key codes, so WASD stays
+// in the same place on every keyboard layout.
+
+import { onPress } from './touch.js';
 
 const BINDINGS = {
   KeyW: 'forward',
@@ -16,7 +18,8 @@ const BINDINGS = {
   KeyE: 'interact',
 };
 
-export function createInput() {
+/** `touch` comes from createTouchControls() in src/touch.js. */
+export function createInput(touch) {
   const held = new Set();
   // Remember a tap that starts and ends between two frames.
   let jumpTapped = false;
@@ -33,6 +36,8 @@ export function createInput() {
     if (!action) return;
     // Stops page scrolling, and Space from pressing a focused HUD button.
     event.preventDefault();
+    // The touch controls disappear, so nothing there may stay switched on.
+    touch.reset();
     held.add(event.code);
     if (action === 'jump' && !event.repeat) jumpTapped = true;
     if (action === 'interact' && !event.repeat) interactTapped = true;
@@ -46,6 +51,7 @@ export function createInput() {
 
   function reset() {
     held.clear();
+    touch.reset();
     jumpTapped = false;
     interactTapped = false;
   }
@@ -54,6 +60,9 @@ export function createInput() {
   window.addEventListener('keyup', onKeyUp);
   // Key releases are not reported while the window is in the background.
   window.addEventListener('blur', reset);
+  onPress(touch.jumpButton, () => {
+    if (enabled) jumpTapped = true;
+  });
 
   return {
     setEnabled(next) {
@@ -67,10 +76,10 @@ export function createInput() {
     /** Read the controls for one frame. */
     read() {
       const controls = {
-        right: Number(isDown('right')) - Number(isDown('left')),
-        forward: Number(isDown('forward')) - Number(isDown('back')),
-        sneak: isDown('sneak'),
-        jump: jumpTapped || isDown('jump'),
+        right: Number(isDown('right')) - Number(isDown('left')) + touch.right,
+        forward: Number(isDown('forward')) - Number(isDown('back')) + touch.forward,
+        sneak: isDown('sneak') || touch.sneak,
+        jump: jumpTapped || isDown('jump') || touch.jump,
         // Once per key press, so holding E does not hide and leave in turns.
         interact: interactTapped,
       };

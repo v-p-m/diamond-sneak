@@ -1,6 +1,7 @@
 // Things the player can mess up once: a juice pitcher and a stack of books.
 
 import * as THREE from 'three';
+import { playSound } from './audio.js';
 import { addBlock } from './blocks.js';
 
 const JUICE = 0xff9f1c;
@@ -72,6 +73,7 @@ function createScatteredBooks() {
   return books;
 }
 
+// Each kind also has a sound with the same name in src/audio.js.
 const KINDS = {
   juice: { createTidy: createPitcher, createMessy: createSpilledJuice },
   books: { createTidy: createBookStack, createMessy: createScatteredBooks },
@@ -125,6 +127,7 @@ export function createMess({ type, x, y, z, spill }) {
       messy.scale.setScalar(0.2);
       // An empty box never overlaps the player.
       box.makeEmpty();
+      playSound(type);
     },
 
     /** Shrink the mess as cleaning goes on. `progress` runs from 0 to 1. */

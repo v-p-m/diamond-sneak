@@ -2,12 +2,14 @@
 
 import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
+import { playSound } from './audio.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
 import { createPlayer } from './player.js';
+import { createTouchControls } from './touch.js';
 
 // After a pause, such as a hidden tab, continue with a normal-sized step.
 const MAX_FRAME_SECONDS = 0.05;
@@ -63,7 +65,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let homeowner = null;
   let interactions = null;
 
-  const input = createInput();
+  const input = createInput(createTouchControls(container.querySelector('.touch-controls')));
   const rig = createCameraRig(canvas);
   let lastTime = null;
   let lastStatus = '';
@@ -125,6 +127,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       homeowner.pointAt(delta, player.position);
     } else if (homeowner.update(delta, player)) {
       caughtTime = 0;
+      playSound('caught');
     }
     house.exit.setOpen(diamonds.allFound);
     house.animate(delta);

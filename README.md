@@ -1,0 +1,109 @@
+# Diamond Sneak / Timanttihiippari
+
+A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
+the house, collect every diamond, and slip out of the front door before the
+sleepy homeowner spots you. Nothing scary, no violence.
+
+- Three houses, each unlocked by finishing the one before it
+- English and Finnish, switched at any time with one button
+- Keyboard and mouse, or touch controls on phones and tablets
+- Runs in the browser as a static site, with no external services
+
+## How to play
+
+1. Collect all the diamonds in the house.
+2. Stay out of the light on the floor: that is what the homeowner can see.
+   Sneaking gives you more time to get away when you are spotted.
+3. Hide in wardrobes, beds and sofas.
+4. Spill the juice or knock over the books to send the homeowner off to clean
+   up for a while. Each one works only once per try.
+5. When you have every diamond, escape through the front door.
+
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | WASD or arrow keys | Joystick |
+| Sneak | Hold Shift | Tap **Sneak** to switch on or off |
+| Jump | Space | **Jump** button |
+| Hide, mess up, escape | E, or click the yellow button | Tap the yellow button |
+| Look around | Drag | Drag the picture |
+| Zoom | Scroll | Pinch |
+
+The touch controls appear on touch devices, and disappear when a key is
+pressed. The speaker button turns the sound off and on.
+
+## Development
+
+You need [Node.js](https://nodejs.org/) 22.12 or newer.
+
+```sh
+npm install
+npm run dev      # development server at http://localhost:5173
+npm run build    # production build in dist/
+npm run preview  # serve dist/ at http://localhost:4173
+```
+
+Add `?debug` to the address, for example `http://localhost:5173/?debug`, to show
+a button that completes the current house at once. It works in every build.
+
+The only runtime dependency is [three](https://threejs.org/), which is bundled
+into the build. Nothing is loaded from a CDN.
+
+## Deployment
+
+Run `npm run build` and copy the contents of `dist/` to any static web server.
+All addresses are relative, so the game also works in a subfolder. It must be
+served over HTTP or HTTPS; opening `index.html` directly from disk does not work.
+
+### Releasing a new version
+
+1. Change the version in `public/version.json`, for example to `0.2.0`.
+2. Build and upload `dist/`.
+
+The build stores this version in the game, and the main menu compares it with
+the `version.json` on the server. Players with an older copy get an
+**Update Now** button that reloads the game and keeps their progress. If the
+version is not changed, they are not told about the update.
+
+## Saved data
+
+The game asks before it saves anything. If the player accepts, the unlocked
+houses and the language are kept in `localStorage` on that device. If not, the
+game still works, but forgets the progress when it is closed. The choice can be
+changed under **Storage settings** in the main menu. The sound setting is never
+saved. Nothing is sent to a server.
+
+## Project structure
+
+| File | Purpose |
+| --- | --- |
+| `src/main.js` | Entry point: state, and connections between modules |
+| `src/ui.js`, `src/style.css` | Menu, HUD, dialogs and banners |
+| `src/i18n.js` | All text in English and Finnish |
+| `src/storage.js`, `src/progress.js` | Consent, saving and unlocked houses |
+| `src/updater.js` | Update check |
+| `src/game.js` | 3D scene and frame loop |
+| `src/levels.js` | The houses, as plain data |
+| `src/house.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
+| `src/player.js`, `src/character.js`, `src/physics.js` | Player movement, character model and collisions |
+| `src/camera.js` | Third-person camera |
+| `src/input.js`, `src/touch.js` | Keyboard and touch controls |
+| `src/interactions.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
+| `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, sight, path finding and signs |
+| `src/audio.js` | Sound effects |
+
+### Adding a house
+
+Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
+explains the units and the rules for a fair house. The menu and the progression
+pick up the new house automatically.
+
+### Adding a sound
+
+All sounds are generated in code with the Web Audio API, so there are no sound
+files. Add a function to `SOUNDS` in `src/audio.js` and call
+`playSound('name')` where it happens.
+
+### Adding a language
+
+Add a block to `STRINGS` in `src/i18n.js`. The language button in `src/ui.js`
+switches between two languages, so a third one also needs a new button.

@@ -1,0 +1,176 @@
+// Sound effects, made on the spot with the Web Audio API. No sound files.
+//
+// Browsers only allow sound after a click, a tap or a key press, so nothing
+// plays before unlockAudio() has been called from one of those.
+
+const MASTER_VOLUME = 0.5;
+// Exponential fades cannot reach zero.
+const SILENCE = 0.0001;
+const ATTACK_SECONDS = 0.008;
+
+let context = null;
+let output = null;
+let noiseBuffer = null;
+let muted = false;
+
+function createContext() {
+  context = new AudioContext();
+  // The compressor keeps many sounds at once from crackling.
+  const compressor = context.createDynamicsCompressor();
+  output = context.createGain();
+  output.gain.value = muted ? 0 : MASTER_VOLUME;
+  output.connect(compressor).connect(context.destination);
+
+  noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
+  const samples = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1;
+}
+
+/** Start `source`, fade it out over `duration`, and send it to the speakers. */
+function playSource(source, lastNode, { at = 0, duration, volume }) {
+  const start = context.currentTime + at;
+  const envelope = context.createGain();
+  envelope.gain.setValueAtTime(SILENCE, start);
+  envelope.gain.linearRampToValueAtTime(Math.max(volume, SILENCE), start + ATTACK_SECONDS);
+  envelope.gain.exponentialRampToValueAtTime(SILENCE, start + duration);
+  lastNode.connect(envelope).connect(output);
+  source.start(start);
+  source.stop(start + duration);
+}
+
+/** Slide a frequency from one value to another during a sound. */
+function slide(param, { at = 0, duration, from, to = from }) {
+  const start = context.currentTime + at;
+  param.setValueAtTime(from, start);
+  param.exponentialRampToValueAtTime(to, start + duration);
+}
+
+/** A note. `from` and `to` are in hertz. */
+function tone({ wave = 'sine', ...options }) {
+  const oscillator = context.createOscillator();
+  oscillator.type = wave;
+  slide(oscillator.frequency, options);
+  playSource(oscillator, oscillator, options);
+}
+
+/** A hiss or a thud: noise around the frequencies `from` and `to`. */
+function noise({ filter = 'bandpass', q = 1, ...options }) {
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer;
+  source.loop = true;
+  const filterNode = context.createBiquadFilter();
+  filterNode.type = filter;
+  filterNode.Q.value = q;
+  slide(filterNode.frequency, options);
+  source.connect(filterNode);
+  playSource(source, filterNode, options);
+}
+
+function melody(notes, { gap, delay = 0, ...options }) {
+  notes.forEach((from, index) => tone({ ...options, from, at: delay + index * gap }));
+}
+
+const semitones = (count) => 2 ** (count / 12);
+// A major scale, so that every diamond sounds higher than the one before.
+const SCALE = [0, 2, 4, 5, 7, 9, 11, 12];
+
+// Each sound gets the options of playSound(), with `volume` always filled in.
+const SOUNDS = {
+  click: ({ volume }) => tone({ wave: 'triangle', from: 520, to: 780, duration: 0.08, volume: 0.25 * volume }),
+
+  step: ({ volume }) =>
+    noise({ filter: 'lowpass', from: 420 + Math.random() * 160, to: 120, duration: 0.09, volume: 0.5 * volume }),
+  // Lower than the player's steps, to tell who is walking.
+  homeownerStep: ({ volume }) => {
+    tone({ from: 115, to: 60, duration: 0.13, volume: 0.7 * volume });
+    noise({ filter: 'lowpass', from: 260, to: 90, duration: 0.1, volume: 0.4 * volume });
+  },
+  jump: ({ volume }) => tone({ wave: 'triangle', from: 240, to: 620, duration: 0.2, volume: 0.35 * volume }),
+  land: ({ volume }) => tone({ from: 170, to: 65, duration: 0.13, volume: 0.6 * volume }),
+
+  diamond: ({ volume, count = 1 }) => {
+    const step = count - 1;
+    const octave = Math.floor(step / SCALE.length);
+    const base = 880 * semitones(SCALE[step % SCALE.length] + octave * 12);
+    tone({ from: base, duration: 0.16, volume: 0.35 * volume });
+    tone({ from: base * 1.5, at: 0.07, duration: 0.35, volume: 0.35 * volume });
+    tone({ wave: 'triangle', from: base * 3, at: 0.07, duration: 0.25, volume: 0.08 * volume });
+  },
+  doorOpen: ({ volume, delay = 0 }) =>
+    melody([523, 659, 784], { delay, gap: 0.11, duration: 0.3, wave: 'triangle', volume: 0.35 * volume }),
+
+  hide: ({ volume }) => {
+    noise({ from: 1800, to: 400, duration: 0.25, volume: 0.45 * volume });
+    tone({ from: 420, to: 200, duration: 0.2, volume: 0.3 * volume });
+  },
+  leaveHiding: ({ volume }) => {
+    noise({ from: 400, to: 1800, duration: 0.22, volume: 0.45 * volume });
+    tone({ from: 200, to: 420, duration: 0.2, volume: 0.3 * volume });
+  },
+
+  juice: ({ volume }) => {
+    noise({ from: 2400, to: 350, duration: 0.45, volume: 0.7 * volume });
+    // Drops.
+    [620, 880, 740].forEach((from, index) =>
+      tone({ from, to: from * 1.7, at: 0.2 + index * 0.11, duration: 0.08, volume: 0.3 * volume }),
+    );
+  },
+  books: ({ volume }) => {
+    [0, 0.09, 0.2, 0.27, 0.4].forEach((at, index) => {
+      noise({ filter: 'lowpass', from: 900, to: 150, at, duration: 0.11, volume: 0.6 * volume });
+      tone({ from: 190 - index * 14, to: 75, at, duration: 0.11, volume: 0.5 * volume });
+    });
+  },
+
+  // The homeowner says "Hm?"
+  alert: ({ volume }) => {
+    tone({ wave: 'triangle', from: 330, duration: 0.12, volume: 0.4 * volume });
+    tone({ wave: 'triangle', from: 400, to: 690, at: 0.14, duration: 0.28, volume: 0.45 * volume });
+  },
+  scrub: ({ volume }) => noise({ from: 1300, to: 2300, q: 2, duration: 0.2, volume: 0.35 * volume }),
+  tidy: ({ volume }) => melody([988, 1319], { gap: 0.09, duration: 0.25, volume: 0.25 * volume }),
+  // The homeowner starts to see the player.
+  noticed: ({ volume }) => melody([740, 740], { gap: 0.11, duration: 0.09, wave: 'triangle', volume: 0.4 * volume }),
+
+  // A silly trombone, not a scary alarm.
+  caught: ({ volume }) => {
+    [311, 294, 277].forEach((from, index) =>
+      tone({ wave: 'triangle', from, to: from * 0.97, at: index * 0.24, duration: 0.24, volume: 0.5 * volume }),
+    );
+    tone({ wave: 'triangle', from: 262, to: 196, at: 0.72, duration: 0.6, volume: 0.5 * volume });
+  },
+  levelComplete: ({ volume }) => {
+    melody([523, 659, 784, 1047], { gap: 0.12, duration: 0.28, wave: 'triangle', volume: 0.4 * volume });
+    [523, 659, 784, 1047].forEach((from) =>
+      tone({ from, at: 0.52, duration: 0.9, volume: 0.18 * volume }),
+    );
+  },
+};
+
+/** Call from a click, tap or key press. Resolves when sound can be heard. */
+export async function unlockAudio() {
+  try {
+    if (!context) createContext();
+    // Phones also pause the sound, for example during a call.
+    if (context.state !== 'running') await context.resume();
+  } catch (error) {
+    // The game works without sound too.
+    console.warn('Could not start the sound:', error);
+  }
+}
+
+/** Play one of SOUNDS. `volume` runs from 0 to 1. */
+export function playSound(name, { volume = 1, ...options } = {}) {
+  if (muted || volume <= 0 || context?.state !== 'running') return;
+  SOUNDS[name]({ volume, ...options });
+}
+
+export function isMuted() {
+  return muted;
+}
+
+export function toggleMuted() {
+  muted = !muted;
+  // Also silences what is already playing.
+  if (context) output.gain.setTargetAtTime(muted ? 0 : MASTER_VOLUME, context.currentTime, 0.01);
+}

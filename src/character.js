@@ -56,19 +56,24 @@ function createModel(colors) {
 
 /**
  * The model faces +z, with its feet at y = 0. Its legs swing fully at
- * `fullSpeed`, in metres per second.
+ * `fullSpeed`, in metres per second. `onStep` is called when a foot lands.
  */
-export function createCharacter(colors, fullSpeed) {
+export function createCharacter(colors, fullSpeed, onStep) {
   const model = createModel(colors);
   let crouch = 0;
   let stride = 0;
   let swing = 0;
 
+  // A foot lands when the legs are farthest apart, twice per full swing.
+  const countSteps = () => Math.floor(stride / Math.PI + 0.5);
+
   function animate(delta, speed, { sneaking = false, grounded = true } = {}) {
     const ease = 1 - Math.exp(-POSE_RATE * delta);
     crouch += (Number(sneaking) - crouch) * ease;
     swing += ((grounded ? Math.min(speed / fullSpeed, 1) : 0) - swing) * ease;
+    const stepsBefore = countSteps();
     stride += speed * delta * 2.6;
+    if (grounded && countSteps() !== stepsBefore) onStep();
 
     const angle = Math.sin(stride) * swing * 0.9;
     const legScale = 1 - crouch * 0.3;

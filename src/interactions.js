@@ -1,6 +1,7 @@
 // Decides what the E key does right now: hide, leave, mess up or escape.
 
 import * as THREE from 'three';
+import { playSound } from './audio.js';
 
 // Measured from the middle of the player to the nearest side of the object.
 const REACH = 1.1;
@@ -31,12 +32,14 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
     hidingSpot = spot;
     spot.setOccupied(true);
     player.setHidden(true);
+    playSound('hide');
   }
 
   function leave() {
     hidingSpot.setOccupied(false);
     hidingSpot = null;
     player.setHidden(false);
+    playSound('leaveHiding');
   }
 
   function* options() {

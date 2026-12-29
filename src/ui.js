@@ -1,6 +1,7 @@
 // DOM rendering for the menu, HUD, dialogs and banners. Holds no game rules.
 
 import { applyTranslations, getLanguage, t } from './i18n.js';
+import { onPress } from './touch.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -15,7 +16,9 @@ const elements = {
   gameView: byId('game-view'),
   noWebgl: byId('no-webgl'),
   controlsHint: byId('controls-hint'),
+  touchControls: byId('touch-controls'),
   prompt: byId('btn-prompt'),
+  debugComplete: byId('btn-debug-complete'),
   consent: byId('consent-banner'),
   complete: byId('dialog-complete'),
   completeMessage: byId('complete-message'),
@@ -37,7 +40,7 @@ export function bindActions(actions) {
   onClick('btn-caught-menu', actions.openMenu);
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.completeLevel);
-  onClick('btn-prompt', actions.interact);
+  onPress(elements.prompt, () => actions.interact());
   onClick('btn-update', actions.update);
   onClick('btn-storage', actions.openConsent);
   onClick('btn-consent-accept', actions.acceptStorage);
@@ -45,6 +48,14 @@ export function bindActions(actions) {
 
   document.querySelectorAll('[data-action="toggle-language"]').forEach((button) => {
     button.addEventListener('click', () => actions.toggleLanguage());
+  });
+  document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
+    button.addEventListener('click', () => actions.toggleSound());
+  });
+  // The buttons inside the game have sounds of their own.
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button && !button.closest('.game-controls')) actions.clickSound();
   });
   elements.houseList.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-level]');
@@ -76,6 +87,11 @@ export function render(state) {
     button.lang = isEnglish ? 'fi' : 'en';
   });
 
+  document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
+    button.textContent = state.muted ? '🔇' : '🔊';
+    button.setAttribute('aria-label', t(state.muted ? 'soundOn' : 'soundOff'));
+  });
+
   elements.menu.hidden = state.screen !== 'menu';
   elements.game.hidden = state.screen !== 'game';
   elements.version.textContent = `v${state.version}`;
@@ -89,9 +105,15 @@ export function render(state) {
 
   elements.noWebgl.hidden = !state.webglFailed;
   elements.controlsHint.hidden = state.webglFailed;
+  elements.controlsHint.textContent = t(state.touch ? 'controlsTouch' : 'controls');
+  elements.touchControls.hidden = !state.touch || state.webglFailed;
+  elements.gameView.classList.toggle('touch', state.touch);
+  elements.debugComplete.hidden = !state.debug;
   elements.prompt.hidden = !state.prompt;
   if (state.prompt) {
-    elements.prompt.textContent = t(state.prompt.key);
+    const text = t(state.prompt.key);
+    // There is no E key on a phone.
+    elements.prompt.textContent = state.touch ? text.replace('[E] ', '') : text;
     // Without an action the prompt is only a message.
     elements.prompt.disabled = !state.prompt.enabled;
   }
