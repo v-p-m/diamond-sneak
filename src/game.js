@@ -1,6 +1,7 @@
 // The 3D game: owns the renderer, the scene and the frame loop.
 
 import * as THREE from 'three';
+import { createHomeowner } from './ai.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
 import { TEST_HOUSE, buildHouse } from './house.js';
@@ -11,6 +12,9 @@ import { createPlayer } from './player.js';
 const SKY = 0x8fdcff;
 // After a pause, such as a hidden tab, continue with a normal-sized step.
 const MAX_FRAME_SECONDS = 0.05;
+// Time to see what happened before the "Caught!" dialog opens.
+const CAUGHT_SECONDS = 1.3;
+const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 
 function addLights(scene) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xffe2b8, 2));
@@ -27,9 +31,10 @@ function addLights(scene) {
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `onStatus` gets { diamondsFound, diamondsTotal, prompt } when any of them
- * changes. `onEscape` is called when the player leaves with all the diamonds.
+ * changes. `onEscape` is called when the player leaves with all the diamonds,
+ * and `onCaught` when the homeowner has caught the player.
  */
-export function createGame(container, { onStatus, onEscape }) {
+export function createGame(container, { onStatus, onEscape, onCaught }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   const canvas = renderer.domElement;
@@ -42,13 +47,15 @@ export function createGame(container, { onStatus, onEscape }) {
   const house = buildHouse(TEST_HOUSE);
   const player = createPlayer();
   const diamonds = createDiamonds(house.diamondSpots);
-  scene.add(house.group, player.object, diamonds.group);
+  const homeowner = createHomeowner(house);
+  scene.add(house.group, player.object, diamonds.group, homeowner.group);
   const interactions = createInteractions({ house, player, diamonds, onEscape });
 
   const input = createInput();
   const rig = createCameraRig(canvas);
   let lastTime = null;
   let lastStatus = '';
+  let caughtTime = null;
 
   function resize() {
     const { clientWidth, clientHeight } = container;
@@ -63,7 +70,7 @@ export function createGame(container, { onStatus, onEscape }) {
   new ResizeObserver(resize).observe(container);
 
   function reportStatus() {
-    const action = interactions.current();
+    const action = caughtTime === null ? interactions.current() : null;
     const status = {
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
@@ -78,11 +85,18 @@ export function createGame(container, { onStatus, onEscape }) {
   function frame(time) {
     const delta = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, MAX_FRAME_SECONDS);
     lastTime = time;
-    const controls = input.read();
+    const wasCaught = caughtTime !== null;
+    const controls = wasCaught ? NO_CONTROLS : input.read();
     if (controls.interact) interactions.current()?.run?.();
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, house.solids);
-      diamonds.collectNear(player.position);
+      if (!wasCaught) diamonds.collectNear(player.position);
+    }
+    if (wasCaught) {
+      caughtTime += delta;
+      homeowner.pointAt(delta, player.position);
+    } else if (homeowner.update(delta, player)) {
+      caughtTime = 0;
     }
     house.exit.setOpen(diamonds.allFound);
     house.animate(delta);
@@ -90,6 +104,7 @@ export function createGame(container, { onStatus, onEscape }) {
     rig.update(delta, player.position, house.solids);
     renderer.render(scene, rig.camera);
     reportStatus();
+    if (caughtTime >= CAUGHT_SECONDS) onCaught();
   }
 
   return {
@@ -98,6 +113,8 @@ export function createGame(container, { onStatus, onEscape }) {
       house.reset();
       diamonds.reset();
       interactions.reset();
+      homeowner.reset();
+      caughtTime = null;
       player.spawn(house.spawn);
       rig.reset();
       input.setEnabled(true);

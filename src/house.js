@@ -50,6 +50,17 @@ export const TEST_HOUSE = {
     { type: 'juice', x: -1.5, y: 0.8, z: -4, spill: { x: -1.5, z: -2.7 } },
     { type: 'books', x: 5.8, y: 0.8, z: -3.3, spill: { x: 5.8, z: -2 } },
   ],
+  // The homeowner starts at the first point and walks round the list for ever.
+  // The route never looks at the starting point of the player.
+  patrol: [
+    { x: 4.2, z: -1.5 },
+    { x: 6.8, z: 1.5 },
+    { x: 3.2, z: 3 },
+    { x: 2, z: 0 },
+    { x: -1.2, z: -0.5 },
+    { x: -4.8, z: -2.4 },
+    { x: -1.2, z: -1.5 },
+  ],
   // y is the height of whatever the diamond floats above.
   diamonds: [
     { x: -4, z: 0 },
@@ -188,6 +199,7 @@ export function buildHouse(layout) {
     messes,
     exit,
     spawn: layout.spawn,
+    patrol: layout.patrol,
     diamondSpots: layout.diamonds,
 
     /** Tidy everything up for a new try. */

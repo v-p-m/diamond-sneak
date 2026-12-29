@@ -11,6 +11,7 @@ const state = {
   screen: 'menu',
   level: 1,
   levelComplete: false,
+  caught: false,
   // The game reports these three through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
@@ -54,6 +55,7 @@ function startGame() {
         render();
       },
       onEscape: completeLevel,
+      onCaught: showCaught,
     });
   } catch (error) {
     console.error('Could not start the 3D view:', error);
@@ -68,6 +70,7 @@ function openMenu() {
   game?.stop();
   state.screen = 'menu';
   state.levelComplete = false;
+  state.caught = false;
   render();
   checkForUpdate();
 }
@@ -77,6 +80,7 @@ function startLevel(level) {
   state.screen = 'game';
   state.level = level;
   state.levelComplete = false;
+  state.caught = false;
   render();
   startGame();
 }
@@ -86,6 +90,12 @@ function completeLevel() {
   progress.completeLevel(state.level);
   state.levelComplete = true;
   save();
+  render();
+}
+
+function showCaught() {
+  game.stop();
+  state.caught = true;
   render();
 }
 
@@ -100,6 +110,7 @@ ui.bindActions({
   completeLevel,
   interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
+  tryAgain: () => startLevel(state.level),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
   openConsent: () => setConsentOpen(true),

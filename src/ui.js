@@ -19,6 +19,7 @@ const elements = {
   consent: byId('consent-banner'),
   complete: byId('dialog-complete'),
   completeMessage: byId('complete-message'),
+  caught: byId('dialog-caught'),
   next: byId('btn-next'),
   version: byId('version-label'),
 };
@@ -32,6 +33,8 @@ export function bindActions(actions) {
   onClick('btn-play', actions.play);
   onClick('btn-menu', actions.openMenu);
   onClick('btn-complete-menu', actions.openMenu);
+  onClick('btn-try-again', actions.tryAgain);
+  onClick('btn-caught-menu', actions.openMenu);
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.completeLevel);
   onClick('btn-prompt', actions.interact);
@@ -49,10 +52,17 @@ export function bindActions(actions) {
   });
   // Escape closes a dialog by default, which would leave the player in a
   // finished level. Treat it as going back to the menu.
-  elements.complete.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    actions.openMenu();
-  });
+  for (const dialog of [elements.complete, elements.caught]) {
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      actions.openMenu();
+    });
+  }
+}
+
+function setDialogOpen(dialog, open) {
+  if (open && !dialog.open) dialog.showModal();
+  if (!open && dialog.open) dialog.close();
 }
 
 /** Redraw all text and state-dependent parts from the given state. */
@@ -90,8 +100,8 @@ export function render(state) {
   elements.completeMessage.textContent = state.hasNextLevel
     ? t('houseUnlocked', { number: state.level + 1 })
     : t('allComplete');
-  if (state.levelComplete && !elements.complete.open) elements.complete.showModal();
-  if (!state.levelComplete && elements.complete.open) elements.complete.close();
+  setDialogOpen(elements.complete, state.levelComplete);
+  setDialogOpen(elements.caught, state.caught);
 
   elements.consent.hidden = !state.consentOpen;
   elements.updateNotice.hidden = !state.updateAvailable;

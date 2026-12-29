@@ -79,7 +79,7 @@ const KINDS = {
 
 /**
  * `y` is the height of the table top. `spill` is the place on the floor where
- * the mess lands, and where the homeowner will clean it up in Phase 4.
+ * the mess lands, and where the homeowner comes to clean it up.
  */
 export function createMess({ type, x, y, z, spill }) {
   const tidy = KINDS[type].createTidy();
@@ -92,6 +92,7 @@ export function createMess({ type, x, y, z, spill }) {
   const bounds = new THREE.Box3().setFromObject(tidy);
   const box = bounds.clone();
   let used = false;
+  let cleaned = false;
   let pop = 0;
 
   return {
@@ -103,9 +104,14 @@ export function createMess({ type, x, y, z, spill }) {
     get used() {
       return used;
     },
+    /** True from the moment of the mess until it has been cleaned up. */
+    get needsCleaning() {
+      return used && !cleaned;
+    },
 
     reset() {
       used = false;
+      cleaned = false;
       tidy.visible = true;
       messy.visible = false;
       box.copy(bounds);
@@ -119,6 +125,15 @@ export function createMess({ type, x, y, z, spill }) {
       messy.scale.setScalar(0.2);
       // An empty box never overlaps the player.
       box.makeEmpty();
+    },
+
+    /** Shrink the mess as cleaning goes on. `progress` runs from 0 to 1. */
+    clean(progress) {
+      pop = 1;
+      messy.scale.setScalar(1 - 0.7 * progress);
+      if (progress < 1) return;
+      cleaned = true;
+      messy.visible = false;
     },
 
     animate(delta) {

@@ -272,7 +272,7 @@ p {
   text-align: center;
 }
 
-/* Level complete */
+/* Level complete and caught */
 .dialog {
   width: min(calc(100% - 32px), 400px);
   padding: 28px;
