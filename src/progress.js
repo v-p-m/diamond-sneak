@@ -1,7 +1,8 @@
 // Level progression. Levels are numbered from 1.
 
-// Phase 5 replaces this with the number of houses defined in src/levels.js.
-export const LEVEL_COUNT = 2;
+import { LEVELS } from './levels.js';
+
+export const LEVEL_COUNT = LEVELS.length;
 
 let unlockedLevel = 1;
 

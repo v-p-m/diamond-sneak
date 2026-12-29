@@ -8,69 +8,6 @@ import { createMess } from './messes.js';
 
 const WALL_HEIGHT = 2.6;
 
-// All sizes are in metres. x and z are the centre of each piece, w is its size
-// along x and d its size along z. `turn` counts quarter turns: 0 faces +z,
-// 1 faces +x, 2 faces -z and 3 faces -x. Phase 5 moves layouts to src/levels.js.
-export const TEST_HOUSE = {
-  spawn: { x: -5, z: 4 },
-  floors: [
-    { x: -3.5, z: 0, w: 9, d: 12, colors: [0xffd9a0, 0xffcb85] },
-    { x: 4.5, z: 0, w: 7, d: 12, colors: [0xbfeaff, 0xa3dcf7] },
-  ],
-  rugs: [
-    { x: -4, z: 0, w: 4, d: 3, color: 0xff7eb6 },
-    { x: 4.8, z: 2.5, w: 3, d: 3, color: 0x9b7bff },
-  ],
-  walls: [
-    { x: 0, z: -6.15, w: 16.6, d: 0.3 },
-    { x: 0, z: 6.15, w: 16.6, d: 0.3 },
-    { x: -8.15, z: 0, w: 0.3, d: 12 },
-    { x: 8.15, z: 0, w: 0.3, d: 12 },
-    // Inner wall with a doorway in the middle.
-    { x: 1, z: -3.5, w: 0.3, d: 5 },
-    { x: 1, z: 3.5, w: 0.3, d: 5 },
-  ],
-  blocks: [
-    { x: -6.8, z: -4.8, w: 1.2, h: 0.8, d: 1.2, color: 0xff5d5d },
-    { x: -5.6, z: -4.8, w: 1.2, h: 1.5, d: 1.2, color: 0xffd43b },
-  ],
-  // The front door sits inside the wall behind the starting point.
-  exit: { x: -5, z: 6.15, turn: 2 },
-  furniture: [
-    { type: 'table', x: -1.5, z: -4.2 },
-    { type: 'table', x: 5.8, z: -3.5 },
-  ],
-  hidingSpots: [
-    { type: 'sofa', x: -7.45, z: 0, turn: 1 },
-    { type: 'wardrobe', x: 0.35, z: 4, turn: 3 },
-    { type: 'wardrobe', x: 3, z: -5.5 },
-    { type: 'bed', x: 6.7, z: 4.4, turn: 3 },
-  ],
-  messes: [
-    { type: 'juice', x: -1.5, y: 0.8, z: -4, spill: { x: -1.5, z: -2.7 } },
-    { type: 'books', x: 5.8, y: 0.8, z: -3.3, spill: { x: 5.8, z: -2 } },
-  ],
-  // The homeowner starts at the first point and walks round the list for ever.
-  // The route never looks at the starting point of the player.
-  patrol: [
-    { x: 4.2, z: -1.5 },
-    { x: 6.8, z: 1.5 },
-    { x: 3.2, z: 3 },
-    { x: 2, z: 0 },
-    { x: -1.2, z: -0.5 },
-    { x: -4.8, z: -2.4 },
-    { x: -1.2, z: -1.5 },
-  ],
-  // y is the height of whatever the diamond floats above.
-  diamonds: [
-    { x: -4, z: 0 },
-    { x: -5.6, y: 1.5, z: -4.8 },
-    { x: -1.5, z: -5.4 },
-    { x: 7.2, z: -5.2 },
-    { x: 2.4, z: 4.8 },
-  ],
-};
-
 /** Two-colour checkerboard with one-metre tiles. */
 function createTileTexture(colors, width, depth) {
   const [a, b] = colors.map((color) => [
@@ -157,11 +94,12 @@ function createExit(layout) {
   };
 }
 
+/** `layout` is one of the houses in src/levels.js. */
 export function buildHouse(layout) {
   const group = new THREE.Group();
 
   // The small height steps keep the flat layers from flickering.
-  group.add(createFlat({ x: 0, z: 0, w: 120, d: 120 }, -0.04, { color: 0x6fd35a }));
+  group.add(createFlat({ x: 0, z: 0, w: 120, d: 120 }, -0.04, { color: layout.ground }));
   for (const floor of layout.floors) {
     group.add(createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d) }));
   }
@@ -170,7 +108,7 @@ export function buildHouse(layout) {
   }
 
   const walls = layout.walls.map((wall) =>
-    makeUnclimbable(createBlock({ ...wall, h: WALL_HEIGHT, color: 0xfff3d6 })),
+    makeUnclimbable(createBlock({ ...wall, h: WALL_HEIGHT, color: layout.wallColor })),
   );
   const hidingSolids = layout.hidingSpots.map((spot) => createSolid(createFurniture(spot)));
   const hidingSpots = hidingSolids.map(createHidingSpot);
@@ -200,6 +138,7 @@ export function buildHouse(layout) {
     exit,
     spawn: layout.spawn,
     patrol: layout.patrol,
+    homeowner: layout.homeowner,
     diamondSpots: layout.diamonds,
 
     /** Tidy everything up for a new try. */

@@ -4,12 +4,11 @@ import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
-import { TEST_HOUSE, buildHouse } from './house.js';
+import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
 import { createPlayer } from './player.js';
 
-const SKY = 0x8fdcff;
 // After a pause, such as a hidden tab, continue with a normal-sized step.
 const MAX_FRAME_SECONDS = 0.05;
 // Time to see what happened before the "Caught!" dialog opens.
@@ -28,6 +27,15 @@ function addLights(scene) {
   scene.add(sun);
 }
 
+/** Free the graphics memory of everything inside `object`. */
+function disposeModels(object) {
+  object.traverse((part) => {
+    part.geometry?.dispose();
+    part.material?.map?.dispose();
+    part.material?.dispose();
+  });
+}
+
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `onStatus` gets { diamondsFound, diamondsTotal, prompt } when any of them
@@ -41,21 +49,41 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   container.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
+  scene.background = new THREE.Color();
   addLights(scene);
 
-  const house = buildHouse(TEST_HOUSE);
   const player = createPlayer();
-  const diamonds = createDiamonds(house.diamondSpots);
-  const homeowner = createHomeowner(house);
-  scene.add(house.group, player.object, diamonds.group, homeowner.group);
-  const interactions = createInteractions({ house, player, diamonds, onEscape });
+  scene.add(player.object);
+
+  // These belong to the current level. loadLevel() replaces them.
+  let currentLayout = null;
+  let levelGroup = null;
+  let house = null;
+  let diamonds = null;
+  let homeowner = null;
+  let interactions = null;
 
   const input = createInput();
   const rig = createCameraRig(canvas);
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
+
+  function loadLevel(layout) {
+    if (levelGroup) {
+      scene.remove(levelGroup);
+      disposeModels(levelGroup);
+    }
+    currentLayout = layout;
+    house = buildHouse(layout);
+    diamonds = createDiamonds(house.diamondSpots);
+    homeowner = createHomeowner(house);
+    interactions = createInteractions({ house, player, diamonds, onEscape });
+    levelGroup = new THREE.Group();
+    levelGroup.add(house.group, diamonds.group, homeowner.group);
+    scene.add(levelGroup);
+    scene.background.set(layout.sky);
+  }
 
   function resize() {
     const { clientWidth, clientHeight } = container;
@@ -108,8 +136,10 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   }
 
   return {
-    /** Start the level from the beginning. */
-    start() {
+    /** Start a house from src/levels.js from the beginning. */
+    start(layout) {
+      // Trying the same house again only needs the reset below.
+      if (layout !== currentLayout) loadLevel(layout);
       house.reset();
       diamonds.reset();
       interactions.reset();

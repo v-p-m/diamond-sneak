@@ -8,7 +8,6 @@ import { createPathFinder } from './floorplan.js';
 import { createSigns } from './signs.js';
 import { createVision } from './vision.js';
 
-const PATROL_SPEED = 1.6;
 const HURRY_SPEED = 2.4;
 const TURN_SPEED = 3.5;
 const BODY_RADIUS = 0.4;
@@ -30,11 +29,8 @@ const PLAYER_JUMP_CLEARANCE = 1.7;
 
 const COLORS = {
   skin: 0xffb98a,
-  shirt: 0x3fb8c9,
   stripe: 0xffffff,
-  trousers: 0x3fb8c9,
   shoes: 0xff9f1c,
-  hat: 0x3f7de0,
   face: 0x23324d,
 };
 
@@ -42,15 +38,16 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** A sleepy person in striped pyjamas, with a big moustache. */
-function createModel() {
-  const model = createCharacter(COLORS, HURRY_SPEED);
+function createModel({ clothes, hat }) {
+  const colors = { ...COLORS, shirt: clothes, trousers: clothes, hat };
+  const model = createCharacter(colors, HURRY_SPEED);
   addBlock(model.head, 0x8a5a33, [0.3, 0.08, 0.06], [0, 0.18, 0.23]);
   return model;
 }
 
-export function createHomeowner({ solids, patrol, messes }) {
+export function createHomeowner({ solids, patrol, messes, homeowner }) {
   const group = new THREE.Group();
-  const model = createModel();
+  const model = createModel(homeowner);
   const { position, rotation } = model.root;
   const vision = createVision(solids);
   const paths = createPathFinder(solids, BODY_RADIUS);
@@ -114,7 +111,7 @@ export function createHomeowner({ solids, patrol, messes }) {
 
     switch (state) {
       case 'patrol': {
-        const speed = walk(PATROL_SPEED, delta);
+        const speed = walk(homeowner.patrolSpeed, delta);
         if (path.length === 0) {
           lookHeading = rotation.y;
           enter('look');

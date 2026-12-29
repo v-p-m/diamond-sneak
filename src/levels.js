@@ -1,0 +1,254 @@
+// The houses, in playing order. This is plain data: src/house.js builds the 3D
+// house from it. Adding a house to LEVELS also adds it to the menu.
+//
+// All sizes are in metres. x and z are the centre of each piece, w is its size
+// along x and d its size along z. `turn` counts quarter turns: 0 faces +z,
+// 1 faces +x, 2 faces -z and 3 faces -x.
+//
+// Rules for a fair house:
+// - The front door is in the +z wall with the spawn point in front of it,
+//   because the player and the camera start out looking towards -z.
+// - The patrol never looks at the spawn point.
+// - A house fits in 20 x 14 metres, the area where the sun casts shadows.
+
+export const LEVELS = [
+  // House 1: two rooms and a slow homeowner.
+  {
+    sky: 0x8fdcff,
+    ground: 0x6fd35a,
+    wallColor: 0xfff3d6,
+    homeowner: { patrolSpeed: 1.6, clothes: 0x3fb8c9, hat: 0x3f7de0 },
+    spawn: { x: -5, z: 4 },
+    floors: [
+      { x: -3.5, z: 0, w: 9, d: 12, colors: [0xffd9a0, 0xffcb85] },
+      { x: 4.5, z: 0, w: 7, d: 12, colors: [0xbfeaff, 0xa3dcf7] },
+    ],
+    rugs: [
+      { x: -4, z: 0, w: 4, d: 3, color: 0xff7eb6 },
+      { x: 4.8, z: 2.5, w: 3, d: 3, color: 0x9b7bff },
+    ],
+    walls: [
+      { x: 0, z: -6.15, w: 16.6, d: 0.3 },
+      { x: 0, z: 6.15, w: 16.6, d: 0.3 },
+      { x: -8.15, z: 0, w: 0.3, d: 12 },
+      { x: 8.15, z: 0, w: 0.3, d: 12 },
+      // Inner wall with a doorway in the middle.
+      { x: 1, z: -3.5, w: 0.3, d: 5 },
+      { x: 1, z: 3.5, w: 0.3, d: 5 },
+    ],
+    blocks: [
+      { x: -6.8, z: -4.8, w: 1.2, h: 0.8, d: 1.2, color: 0xff5d5d },
+      { x: -5.6, z: -4.8, w: 1.2, h: 1.5, d: 1.2, color: 0xffd43b },
+    ],
+    // The front door sits inside the wall behind the starting point.
+    exit: { x: -5, z: 6.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: -1.5, z: -4.2 },
+      { type: 'table', x: 5.8, z: -3.5 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -7.45, z: 0, turn: 1 },
+      { type: 'wardrobe', x: 0.35, z: 4, turn: 3 },
+      { type: 'wardrobe', x: 3, z: -5.5 },
+      { type: 'bed', x: 6.7, z: 4.4, turn: 3 },
+    ],
+    messes: [
+      { type: 'juice', x: -1.5, y: 0.8, z: -4, spill: { x: -1.5, z: -2.7 } },
+      { type: 'books', x: 5.8, y: 0.8, z: -3.3, spill: { x: 5.8, z: -2 } },
+    ],
+    // The homeowner starts at the first point and walks round the list for ever.
+    // The route never looks at the starting point of the player.
+    patrol: [
+      { x: 4.2, z: -1.5 },
+      { x: 6.8, z: 1.5 },
+      { x: 3.2, z: 3 },
+      { x: 2, z: 0 },
+      { x: -1.2, z: -0.5 },
+      { x: -4.8, z: -2.4 },
+      { x: -1.2, z: -1.5 },
+    ],
+    // y is the height of whatever the diamond floats above.
+    diamonds: [
+      { x: -4, z: 0 },
+      { x: -5.6, y: 1.5, z: -4.8 },
+      { x: -1.5, z: -5.4 },
+      { x: 7.2, z: -5.2 },
+      { x: 2.4, z: 4.8 },
+    ],
+  },
+
+  // House 2: four rooms in a ring, so there is always another way round.
+  {
+    sky: 0xffd9c2,
+    ground: 0xa5d84a,
+    wallColor: 0xe3f6e5,
+    homeowner: { patrolSpeed: 1.8, clothes: 0xff8fb3, hat: 0xd6457f },
+    spawn: { x: -7, z: 4 },
+    floors: [
+      { x: -4.5, z: 3, w: 9, d: 6, colors: [0xffd9a0, 0xffcb85] },
+      { x: 4.5, z: 3, w: 9, d: 6, colors: [0xffffff, 0xffd1d1] },
+      { x: 4.5, z: -3, w: 9, d: 6, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: -4.5, z: -3, w: 9, d: 6, colors: [0xc9f2d0, 0xb0e8ba] },
+    ],
+    rugs: [
+      { x: -5.5, z: 2.2, w: 3, d: 2.4, color: 0x4dabf7 },
+      { x: 4.6, z: -2, w: 4, d: 2, color: 0xff7eb6 },
+      { x: -4.5, z: -3, w: 3, d: 2, color: 0xff9f1c },
+    ],
+    walls: [
+      { x: 0, z: -6.15, w: 18.6, d: 0.3 },
+      { x: 0, z: 6.15, w: 18.6, d: 0.3 },
+      { x: -9.15, z: 0, w: 0.3, d: 12 },
+      { x: 9.15, z: 0, w: 0.3, d: 12 },
+      // Left to right, with a doorway on both sides.
+      { x: -7.25, z: 0, w: 3.5, d: 0.3 },
+      { x: 0, z: 0, w: 7, d: 0.3 },
+      { x: 7.25, z: 0, w: 3.5, d: 0.3 },
+      // Back to front, with a doorway on both sides.
+      { x: 0, z: -5, w: 0.3, d: 2 },
+      { x: 0, z: -1.075, w: 0.3, d: 1.85 },
+      { x: 0, z: 1.075, w: 0.3, d: 1.85 },
+      { x: 0, z: 5, w: 0.3, d: 2 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 8.4, z: 0.9, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 8.4, z: 3.4, w: 1.2, h: 0.9, d: 3.6, color: 0xff9f6b },
+      // Steps to climb in the study.
+      { x: -8.3, z: -0.9, w: 1.2, h: 0.8, d: 1.2, color: 0x4dabf7 },
+      { x: -8.3, z: -2.1, w: 1.2, h: 1.5, d: 1.2, color: 0xff5d5d },
+    ],
+    exit: { x: -7, z: 6.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: -3.6, z: 4.8 },
+      { type: 'table', x: 4.5, z: 4 },
+      { type: 'table', x: -6.5, z: -4.9 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -8.45, z: 2, turn: 1 },
+      { type: 'wardrobe', x: -2, z: 0.6 },
+      { type: 'wardrobe', x: 1.6, z: 5.55, turn: 2 },
+      { type: 'bed', x: 4.6, z: -4.7 },
+      { type: 'bed', x: 7.6, z: -4.7 },
+      { type: 'wardrobe', x: 0.6, z: -1.05, turn: 1 },
+      { type: 'sofa', x: -2.2, z: -5.45 },
+    ],
+    messes: [
+      { type: 'juice', x: 4.5, y: 0.8, z: 3.8, spill: { x: 4.5, z: 2.5 } },
+      { type: 'books', x: -6.5, y: 0.8, z: -4.7, spill: { x: -6.5, z: -3.4 } },
+    ],
+    patrol: [
+      { x: 4.5, z: -2 },
+      { x: 1.8, z: -3 },
+      { x: -2.5, z: -3 },
+      { x: -6, z: -2.2 },
+      { x: -1.5, z: 2.4 },
+      { x: 2.5, z: 2 },
+      { x: 6.5, z: 1.6 },
+    ],
+    diamonds: [
+      { x: -5.5, z: 1.4 },
+      { x: 7, z: 5.3 },
+      { x: 8.4, y: 0.9, z: 2.6 },
+      { x: 6.1, z: -5.2 },
+      { x: -4.4, z: -5.2 },
+      { x: -8.3, y: 1.5, z: -2.1 },
+    ],
+  },
+
+  // House 3: five rooms along a hallway, and the fastest homeowner.
+  {
+    sky: 0xb9b5ff,
+    ground: 0x4fc48a,
+    wallColor: 0xffe6f0,
+    homeowner: { patrolSpeed: 2, clothes: 0xffc53d, hat: 0xff7a1a },
+    spawn: { x: -7, z: 5 },
+    floors: [
+      { x: 0, z: 0, w: 20, d: 3, colors: [0xffffff, 0xcfd8ff] },
+      { x: -5, z: 4.25, w: 10, d: 5.5, colors: [0xffd9a0, 0xffcb85] },
+      { x: 5, z: 4.25, w: 10, d: 5.5, colors: [0xc9f2d0, 0xb0e8ba] },
+      { x: -6.75, z: -4.25, w: 6.5, d: 5.5, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: 0, z: -4.25, w: 7, d: 5.5, colors: [0xffffff, 0xffd1d1] },
+      { x: 6.75, z: -4.25, w: 6.5, d: 5.5, colors: [0xbfeaff, 0xa3dcf7] },
+    ],
+    rugs: [
+      { x: 0, z: 0, w: 14, d: 1.4, color: 0xff5d5d },
+      { x: 6.8, z: 4.2, w: 3, d: 2.6, color: 0x9b7bff },
+      { x: -6.4, z: -3.4, w: 2.4, d: 2, color: 0x4dabf7 },
+      { x: 6.6, z: -3.2, w: 3, d: 1.8, color: 0xffd43b },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 14 },
+      { x: 10.15, z: 0, w: 0.3, d: 14 },
+      // Back side of the hallway, with three doorways.
+      { x: -8.85, z: -1.5, w: 2.3, d: 0.3 },
+      { x: -3.35, z: -1.5, w: 4.7, d: 0.3 },
+      { x: 3.35, z: -1.5, w: 4.7, d: 0.3 },
+      { x: 8.85, z: -1.5, w: 2.3, d: 0.3 },
+      // Front side of the hallway, with two doorways.
+      { x: -7, z: 1.5, w: 6, d: 0.3 },
+      { x: 1, z: 1.5, w: 6, d: 0.3 },
+      { x: 8, z: 1.5, w: 4, d: 0.3 },
+      // Between the two front rooms, with a doorway.
+      { x: 0, z: 2.425, w: 0.3, d: 1.55 },
+      { x: 0, z: 6.1, w: 0.3, d: 1.8 },
+      // Between the back rooms. Only the right one has a doorway.
+      { x: -3.5, z: -4.325, w: 0.3, d: 5.35 },
+      { x: 3.5, z: -6.25, w: 0.3, d: 1.5 },
+      { x: 3.5, z: -2.575, w: 0.3, d: 1.85 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: -2.7, z: -6.4, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: -0.2, z: -6.4, w: 3.6, h: 0.9, d: 1.2, color: 0xff9f6b },
+      // Steps to climb in the living room.
+      { x: 9.3, z: 2.4, w: 1.2, h: 0.8, d: 1.2, color: 0x58d64a },
+      { x: 9.3, z: 3.6, w: 1.2, h: 1.5, d: 1.2, color: 0xff7eb6 },
+    ],
+    exit: { x: -7, z: 7.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: -4, z: 5.9 },
+      { type: 'table', x: 4.2, z: 5.1 },
+      { type: 'table', x: -1.6, z: -4 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -9.45, z: 3.2, turn: 1 },
+      { type: 'wardrobe', x: -5.2, z: 2.1 },
+      { type: 'wardrobe', x: 1.3, z: 6.55, turn: 2 },
+      { type: 'sofa', x: 8, z: 6.45, turn: 2 },
+      { type: 'wardrobe', x: 9.4, z: 0, turn: 3 },
+      { type: 'bed', x: -8.8, z: -5.7 },
+      { type: 'wardrobe', x: -4.1, z: -4.5, turn: 3 },
+      { type: 'wardrobe', x: 2.9, z: -2.6, turn: 3 },
+      { type: 'bed', x: 6.6, z: -5.7 },
+      { type: 'wardrobe', x: 9, z: -2.1, turn: 2 },
+    ],
+    messes: [
+      { type: 'books', x: -4, y: 0.8, z: 5.7, spill: { x: -4, z: 4.4 } },
+      { type: 'juice', x: 4.2, y: 0.8, z: 4.9, spill: { x: 4.2, z: 3.6 } },
+      { type: 'juice', x: -1.2, y: 0.8, z: -4, spill: { x: 0.4, z: -4 } },
+    ],
+    patrol: [
+      { x: 6.7, z: -3 },
+      { x: 1.6, z: -4.5 },
+      { x: 0, z: 0 },
+      { x: -6.7, z: -3 },
+      { x: -1.5, z: 4 },
+      { x: 2.4, z: 3.8 },
+      { x: 6.8, z: 3.4 },
+      { x: 5, z: 0 },
+    ],
+    diamonds: [
+      { x: -1, z: 6.2 },
+      { x: 4.2, z: 6.4 },
+      { x: 9.3, y: 1.5, z: 3.6 },
+      { x: -8, z: 0 },
+      { x: -6.6, z: -6.2 },
+      { x: 0.6, y: 0.9, z: -6.4 },
+      { x: 4.6, z: -6.2 },
+      { x: 9.2, z: -4.6 },
+    ],
+  },
+];

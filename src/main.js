@@ -2,6 +2,7 @@
 
 import { createGame } from './game.js';
 import * as i18n from './i18n.js';
+import { LEVELS } from './levels.js';
 import * as progress from './progress.js';
 import * as storage from './storage.js';
 import * as ui from './ui.js';
@@ -63,7 +64,7 @@ function startGame() {
     render();
     return;
   }
-  game.start();
+  game.start(LEVELS[state.level - 1]);
 }
 
 function openMenu() {
