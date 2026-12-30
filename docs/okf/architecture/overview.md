@@ -1,0 +1,51 @@
+---
+type: Architecture
+title: "Architecture overview"
+description: "How the modules in src/ fit together, who owns which state, and where to look for a given change."
+tags: [architecture, modules]
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
+sources:
+  - { resource: "repository file src/main.js", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file src/game.js", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file src/house.js", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file src/ui.js", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file index.html", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file vite.config.js", last_modified: "2026-12-30T15:58:52Z" }
+---
+
+Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled by Vite, with `three` as the only runtime dependency. There is no framework, no server and no asset pipeline. Textures and sounds are generated in code.
+
+# Layers
+
+| Layer | Modules in `src/` | Rule |
+| --- | --- | --- |
+| Application state | `main.js` | Owns the `state` object and connects the top-level modules. |
+| DOM | `ui.js`, `i18n.js`, `style.css`, `index.html` | `ui.render(state)` redraws from state. Holds no game rules. |
+| Persistence | `storage.js`, `progress.js`, `updater.js` | Do not touch page elements or three.js. |
+| 3D game | `game.js` | Owns the renderer, the scene and the frame loop. Reports to `main.js` through callbacks only. |
+| Level data | `levels.js` | Plain data, no three.js import. |
+| House building | `house.js`, `walls.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
+| Actors | `player.js`, `ai.js`, `robots.js`, with `character.js`, `faces.js`, `outfits.js` | Move and animate. |
+| Senses and space | `vision.js`, `noise.js`, `floorplan.js`, `physics.js` | Sight, hearing, path finding, collision. |
+| Things to use | `interactions.js`, `highlight.js`, `diamonds.js`, `hiding.js`, `messes.js`, `locks.js`, `lights.js`, `squeaks.js` | See [interactive objects](../gameplay/interactive-objects.md) and [house mechanics](../gameplay/house-mechanics.md). |
+| Input and feedback | `input.js`, `touch.js`, `camera.js`, `fading.js`, `signs.js`, `tutorial.js`, `audio.js` | |
+| Drawing helpers | `blocks.js`, `textures.js` | See [rendering](rendering.md). |
+| Menu background | `menu-scene.js` | A second, independent three.js scene. |
+
+# Data flow
+
+1. `main.js` calls `createGame()` lazily, when the first level starts, so the menu works without WebGL. If creation throws, `state.webglFailed` is set and the player gets a message and a menu button.
+2. `game.start(LEVELS[n], { mode })` starts a try. The mode is read here, so changing it applies from the next try.
+3. The game reports back with `onStatus(status)`, `onEscape({ seconds, noticed })` and `onCaught()`.
+4. `main.js` merges the result into `state` and calls `ui.render()`.
+5. UI events go the other way, through the object passed to `ui.bindActions()`.
+
+`onStatus` fires only when the serialized status changes. `seconds` is rounded down, so an idle game re-renders the DOM about once a second, not every frame. Keep values that change every frame out of the status object, or every frame will rebuild the DOM.
+
+# Conventions
+
+- Modules export `createX()` factories that return an object with a small set of methods. There are no classes.
+- Tuning values are named constants at the top of the module that uses them.
+- Objects that change during a try have a `reset()`. See the [game loop](game-loop.md) for why it matters.
+- Lengths are metres, times are seconds, angles are radians, unless a name says otherwise (`UPDATE_CHECK_MS`).
+- Finding a module by task: use the [guides](../guides/index.md).
