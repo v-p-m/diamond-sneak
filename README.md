@@ -4,7 +4,7 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Three houses, each unlocked by finishing the one before it
+- Four houses, each unlocked by finishing the one before it
 - Up to three stars for every house
 - English and Finnish, switched at any time with one button
 - Keyboard and mouse, or touch controls on phones and tablets
@@ -20,6 +20,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
 3. Be quiet near the homeowner. Running and landing from a jump make noise, and
    the ring around you shows how far it carries, also through walls. A homeowner
    inside the ring stops, shows a `?` and comes to look. Sneaking is silent.
+   Orange floor tiles with a music note squeak under your feet, even when you
+   sneak. Walk around them, or jump over them.
 4. Hide in wardrobes, beds and sofas.
 5. Spill the juice or knock over the books to send the homeowner off to clean
    up for a while. Each one works only once per try.
@@ -102,6 +104,7 @@ saved. Nothing is sent to a server.
 | `src/input.js`, `src/touch.js` | Keyboard and touch controls |
 | `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
+| `src/squeaks.js` | Floor tiles that squeak |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/audio.js` | Sound effects |
 

@@ -88,6 +88,13 @@ const SOUNDS = {
   jump: ({ volume }) => tone({ wave: 'triangle', from: 240, to: 620, duration: 0.2, volume: 0.35 * volume }),
   land: ({ volume }) => tone({ from: 170, to: 65, duration: 0.13, volume: 0.6 * volume }),
 
+  // A floorboard that goes "eee-ip".
+  squeak: ({ volume }) => {
+    tone({ wave: 'triangle', from: 760, to: 1250, duration: 0.16, volume: 0.45 * volume });
+    tone({ wave: 'triangle', from: 1500, to: 1050, at: 0.13, duration: 0.14, volume: 0.4 * volume });
+    noise({ from: 1500, to: 2400, q: 6, duration: 0.24, volume: 0.3 * volume });
+  },
+
   diamond: ({ volume, count = 1 }) => {
     const step = count - 1;
     const octave = Math.floor(step / SCALE.length);

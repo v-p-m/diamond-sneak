@@ -11,6 +11,7 @@ import { createInteractions } from './interactions.js';
 import { createLighting } from './lighting.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
+import { createSqueakyTiles } from './squeaks.js';
 import { createTouchControls } from './touch.js';
 
 // After a pause, such as a hidden tab, continue with a normal-sized step.
@@ -57,6 +58,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let house = null;
   let diamonds = null;
   let homeowner = null;
+  let squeakyTiles = null;
   let interactions = null;
 
   const input = createInput(createTouchControls(container.querySelector('.touch-controls')));
@@ -78,9 +80,10 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     house = buildHouse(layout);
     diamonds = createDiamonds(house.diamondSpots);
     homeowner = createHomeowner(house);
+    squeakyTiles = createSqueakyTiles(house.squeakySpots, noise);
     interactions = createInteractions({ house, player, diamonds, onEscape: () => onEscape(runResult()) });
     levelGroup = new THREE.Group();
-    levelGroup.add(house.group, diamonds.group, homeowner.group);
+    levelGroup.add(house.group, diamonds.group, homeowner.group, squeakyTiles.group);
     scene.add(levelGroup);
     lighting.fitShadows(house.yardArea);
   }
@@ -120,6 +123,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     if (controls.interact) interactions.current()?.run?.();
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, house.solids);
+      squeakyTiles.step(player.position);
       if (!wasCaught) diamonds.collectNear(player.position);
     }
     noise.update(delta, player.position);
@@ -136,6 +140,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     house.exit.setOpen(diamonds.allFound);
     house.animate(delta);
     diamonds.animate(delta);
+    squeakyTiles.animate(delta);
     rig.update(delta, player.position, house.fadeable);
     renderer.render(scene, rig.camera);
     reportStatus();
@@ -158,6 +163,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       diamonds.reset();
       interactions.reset();
       homeowner.reset();
+      squeakyTiles.reset();
       caughtTime = null;
       elapsed = 0;
       player.spawn(house.spawn);

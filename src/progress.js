@@ -41,13 +41,20 @@ export function getBestStars() {
   return [...bestStars];
 }
 
-/** Restore saved stars, ignoring anything that is not valid. */
+/**
+ * Restore saved stars, ignoring anything that is not valid. Call this after
+ * restoreUnlockedLevel().
+ */
 export function restoreBestStars(values) {
   bestStars.forEach((_, index) => {
     const stars = Array.isArray(values) ? values[index] : 0;
     if (Number.isInteger(stars) && stars >= 0 && stars <= 3) bestStars[index] = stars;
     // Saves from before the stars: an earlier house has been escaped from.
     if (index + 1 < unlockedLevel) bestStars[index] = Math.max(bestStars[index], 1);
+    // Saves from before the next house was built: it opens now.
+    if (bestStars[index] > 0 && hasNextLevel(index + 1)) {
+      unlockedLevel = Math.max(unlockedLevel, index + 2);
+    }
   });
 }
 

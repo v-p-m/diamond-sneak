@@ -27,7 +27,7 @@ Build ONLY ONE phase per prompt/session and keep modules separated inside `src/`
 5. **Phase 5:** Multi-house level definitions (`src/levels.js`) with at least 2 distinct houses connected to progression.
 6. **Phase 6:** Web Audio API procedural sound effects (`src/audio.js`), mobile touch controls, and complete English `README.md`.
 
-Phases 1-8 are done. Next phases, in order:
+Phases 1-9 are done. Next phases, in order:
 
 7. **Phase 7:** Star ratings and pause. Up to three stars per house (escaped, never noticed, beat the target time), best result shown in the menu and saved under the existing consent rule. Pause button that keeps the current attempt.
 8. **Phase 8:** Noise. Running and landing from a jump nearby make the homeowner stop, show `?` and come to look; sneaking is silent. A soft ring around the player shows how far the noise carries.

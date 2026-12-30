@@ -145,6 +145,7 @@ export function buildHouse(layout) {
     patrol: layout.patrol,
     homeowner: layout.homeowner,
     diamondSpots: layout.diamonds,
+    squeakySpots: layout.squeakyTiles ?? [],
 
     /** Tidy everything up for a new try. */
     reset() {

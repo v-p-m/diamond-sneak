@@ -12,6 +12,9 @@
 // - A house of up to 20 x 14 metres keeps the shadows sharp.
 // - `targetSeconds` is the time to beat for a star. About five times a perfect
 //   run without any hiding leaves room for mistakes.
+// - `squeakyTiles` (optional) are one metre wide and make a noise when the player
+//   steps on them. Leave a way around, or make the row one tile deep so that it
+//   can be jumped over, also while sneaking.
 //
 // Windows, paintings and the yard are added automatically.
 
@@ -253,6 +256,124 @@ export const LEVELS = [
       { x: 0.6, y: 0.9, z: -6.4 },
       { x: 4.6, z: -6.2 },
       { x: 9.2, z: -4.6 },
+    ],
+  },
+
+  // House 4: a music room in the middle, and floor tiles that squeak.
+  {
+    targetSeconds: 90,
+    ground: 0x7fd6a0,
+    wallColor: 0xe6ecff,
+    homeowner: { patrolSpeed: 1.8, clothes: 0x9b7bff, hat: 0x58d64a },
+    spawn: { x: -7, z: 5 },
+    floors: [
+      { x: 0, z: 0, w: 8, d: 14, colors: [0xffffff, 0xcfe8ff] },
+      { x: -7, z: 4, w: 6, d: 6, colors: [0xc9f2d0, 0xb0e8ba] },
+      { x: 7, z: 4, w: 6, d: 6, colors: [0xffffff, 0xffd1d1] },
+      { x: -7, z: -3, w: 6, d: 8, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: 7, z: -3, w: 6, d: 8, colors: [0xbfeaff, 0xa3dcf7] },
+    ],
+    rugs: [
+      { x: 0, z: 0, w: 2, d: 2, color: 0xff7eb6 },
+      { x: -7.4, z: 3.6, w: 3, d: 2, color: 0x4dabf7 },
+      { x: 7, z: 3.6, w: 2.6, d: 2, color: 0x9b7bff },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 14 },
+      { x: 10.15, z: 0, w: 0.3, d: 14 },
+      // Both sides of the music room, with two doorways each.
+      { x: -4, z: -6, w: 0.3, d: 2 },
+      { x: -4, z: 0, w: 0.3, d: 6 },
+      { x: -4, z: 6, w: 0.3, d: 2 },
+      { x: 4, z: -6, w: 0.3, d: 2 },
+      { x: 4, z: 0, w: 0.3, d: 6 },
+      { x: 4, z: 6, w: 0.3, d: 2 },
+      // Between the front and back rooms, with a doorway on both sides.
+      { x: -9, z: 1, w: 2, d: 0.3 },
+      { x: -5.075, z: 1, w: 1.85, d: 0.3 },
+      { x: 5.075, z: 1, w: 1.85, d: 0.3 },
+      { x: 9, z: 1, w: 2, d: 0.3 },
+    ],
+    blocks: [
+      // Steps to climb in the kitchen.
+      { x: 8.1, z: 6.3, w: 1.2, h: 0.8, d: 1.2, color: 0x4dabf7 },
+      { x: 9.3, z: 6.3, w: 1.2, h: 1.5, d: 1.2, color: 0xffd43b },
+    ],
+    exit: { x: -7, z: 7.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: 5.2, z: 5.9 },
+      { type: 'table', x: 5.2, z: -1.2 },
+    ],
+    hidingSpots: [
+      { type: 'wardrobe', x: -5.05, z: 1.6 },
+      { type: 'sofa', x: -0.8, z: 6.45, turn: 2 },
+      { type: 'wardrobe', x: 2.6, z: 6.55, turn: 2 },
+      { type: 'wardrobe', x: -2.2, z: -6.55 },
+      { type: 'sofa', x: -9.45, z: -0.7, turn: 1 },
+      { type: 'wardrobe', x: -6.8, z: -6.55 },
+      { type: 'wardrobe', x: 5.1, z: -6.55 },
+      { type: 'bed', x: 8.7, z: -1.6, turn: 3 },
+      { type: 'wardrobe', x: 9.5, z: 2.7, turn: 3 },
+    ],
+    messes: [
+      { type: 'juice', x: 5.2, y: 0.8, z: 5.7, spill: { x: 5.2, z: 4.4 } },
+      { type: 'books', x: 5.2, y: 0.8, z: -1.4, spill: { x: 5.2, z: -2.7 } },
+    ],
+    squeakyTiles: [
+      // Half of the first doorway, to meet a tile that is easy to walk around.
+      { x: -4.5, z: 3.5 },
+      // A ring around the rug in the music room.
+      { x: -1.5, z: -1.5 },
+      { x: -0.5, z: -1.5 },
+      { x: 0.5, z: -1.5 },
+      { x: 1.5, z: -1.5 },
+      { x: -1.5, z: -0.5 },
+      { x: 1.5, z: -0.5 },
+      { x: -1.5, z: 0.5 },
+      { x: 1.5, z: 0.5 },
+      { x: -1.5, z: 1.5 },
+      { x: -0.5, z: 1.5 },
+      { x: 0.5, z: 1.5 },
+      { x: 1.5, z: 1.5 },
+      // The whole left doorway, and half of the right one.
+      { x: -7.5, z: 0.5 },
+      { x: -6.5, z: 0.5 },
+      { x: 6.5, z: 0.5 },
+      // Two rows to zigzag between in the back left room.
+      { x: -9.5, z: -2.5 },
+      { x: -8.5, z: -2.5 },
+      { x: -7.5, z: -2.5 },
+      { x: -6.5, z: -2.5 },
+      { x: -7.5, z: -4.5 },
+      { x: -6.5, z: -4.5 },
+      { x: -5.5, z: -4.5 },
+      { x: -4.5, z: -4.5 },
+      // A fence around the back right corner.
+      { x: 7.5, z: -6.5 },
+      { x: 7.5, z: -5.5 },
+      { x: 7.5, z: -4.5 },
+      { x: 8.5, z: -4.5 },
+      { x: 9.5, z: -4.5 },
+    ],
+    patrol: [
+      { x: 2.8, z: -3.6 },
+      { x: 6.4, z: -3.4 },
+      { x: 7.2, z: 2.6 },
+      { x: 2.8, z: 3.8 },
+      { x: -2.9, z: 0 },
+      { x: -2.6, z: -3.8 },
+      { x: -8.4, z: -3.5 },
+    ],
+    diamonds: [
+      { x: 0, z: 0 },
+      { x: -3.2, z: 6.2 },
+      { x: 9.3, y: 1.5, z: 6.3 },
+      { x: 4.8, z: 1.9 },
+      { x: 9, z: -6 },
+      { x: 1.5, z: -6.2 },
+      { x: -4.8, z: -6.2 },
     ],
   },
 ];
