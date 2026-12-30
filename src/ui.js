@@ -1,6 +1,7 @@
 // DOM rendering for the menu, HUD, dialogs and banners. Holds no game rules.
 
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
+import { LEVELS } from './levels.js';
 import { onPress } from './touch.js';
 
 const byId = (id) => document.getElementById(id);
@@ -36,6 +37,8 @@ const elements = {
 
 /** The element that holds the 3D canvas. */
 export const gameContainer = elements.gameView;
+/** The element behind the menu that holds its 3D picture. */
+export const menuSceneContainer = byId('menu-scene');
 
 export function bindActions(actions) {
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
@@ -208,29 +211,65 @@ function renderTutorialHint({ hint, touch, webglFailed }) {
   if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
 }
 
-function renderHouses({ levelCount, unlockedLevel, bestStars }) {
-  const buttons = Array.from({ length: levelCount }, (_, index) => {
+const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
+
+/** A little house in the colours of the level. More rooms make it wider. */
+function createHouseIcon({ wallColor, homeowner, floors }) {
+  const half = 13 + Math.min(floors.length, 6) * 1.6;
+  const icon = document.createElement('span');
+  icon.className = 'house-icon';
+  // Only numbers and colours from src/levels.js end up in this markup.
+  icon.innerHTML = `
+    <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"
+      stroke="#23324d" stroke-width="2.5" stroke-linejoin="round">
+      <rect x="${32 + half * 0.45}" y="6" width="6" height="14" fill="#c98a4b" />
+      <rect x="${32 - half}" y="21" width="${half * 2}" height="24" fill="${cssColor(wallColor)}" />
+      <path d="M${32 - half - 5} 23 L32 4 L${32 + half + 5} 23 Z" fill="${cssColor(homeowner.hat)}" />
+      <rect x="27.5" y="31" width="9" height="14" fill="#58d64a" />
+      <rect x="${32 - half + 4}" y="28" width="7" height="7" fill="#9fe6ff" stroke-width="2" />
+      <rect x="${32 + half - 11}" y="28" width="7" height="7" fill="#9fe6ff" stroke-width="2" />
+    </svg>`;
+  return icon;
+}
+
+function createSpan(className, ...content) {
+  const span = document.createElement('span');
+  span.className = className;
+  span.append(...content);
+  return span;
+}
+
+function renderHouses({ unlockedLevel, bestStars }) {
+  const buttons = LEVELS.map((level, index) => {
     const number = index + 1;
     const locked = number > unlockedLevel;
+    const stars = bestStars[index];
+    const difficulty = t(`difficulty-${level.difficulty}`);
+    const rooms = level.floors.length;
+
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'btn house';
     button.dataset.level = number;
     button.disabled = locked;
-    button.textContent = `${locked ? '🔒' : '🏠'} ${number}`;
-    const stars = bestStars[index];
-    button.setAttribute('aria-label', t(locked ? 'houseLocked' : 'houseStars', { number, stars }));
-    if (!locked) {
-      const row = document.createElement('span');
-      row.className = 'house-stars';
-      for (let place = 1; place <= 3; place += 1) {
-        const star = document.createElement('span');
-        star.className = place <= stars ? 'star' : 'star star-missing';
-        star.textContent = '⭐';
-        row.append(star);
-      }
-      button.append(row);
-    }
+    button.setAttribute(
+      'aria-label',
+      t(locked ? 'houseLocked' : 'houseStars', { number, difficulty, rooms, stars }),
+    );
+
+    const badge = locked
+      ? createSpan('house-lock', '🔒')
+      : createSpan(
+          'house-stars',
+          ...[1, 2, 3].map((place) => createSpan(place <= stars ? 'star' : 'star star-missing', '⭐')),
+        );
+    button.append(
+      createHouseIcon(level),
+      createSpan('house-name', t('house', { number })),
+      createSpan(`house-difficulty difficulty-${level.difficulty}`, difficulty),
+      createSpan('house-rooms', t('rooms', { rooms })),
+      badge,
+    );
     return button;
   });
   elements.houseList.replaceChildren(...buttons);

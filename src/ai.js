@@ -55,7 +55,7 @@ const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** A sleepy person in striped pyjamas, dressed by src/outfits.js. */
-function createModel({ clothes, hat }, onStep) {
+export function createHomeownerModel({ clothes, hat }, onStep) {
   const colors = { ...COLORS, shirt: clothes, trousers: clothes };
   const face = createHomeownerFace(colors.skin);
   const dress = (model) => dressHomeowner(model, { hat });
@@ -66,7 +66,7 @@ function createModel({ clothes, hat }, onStep) {
 
 export function createHomeowner({ solids, patrol, messes, homeowner }) {
   const group = new THREE.Group();
-  const model = createModel(homeowner, () => playSound('homeownerStep', { volume: loudness }));
+  const model = createHomeownerModel(homeowner, () => playSound('homeownerStep', { volume: loudness }));
   const { position, rotation } = model.root;
   const vision = createVision(solids);
   const paths = createPathFinder(solids, BODY_RADIUS);

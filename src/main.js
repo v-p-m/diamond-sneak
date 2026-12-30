@@ -4,6 +4,7 @@ import * as audio from './audio.js';
 import { createGame } from './game.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
+import { createMenuScene } from './menu-scene.js';
 import * as progress from './progress.js';
 import * as storage from './storage.js';
 import { watchTouchMode } from './touch.js';
@@ -39,6 +40,8 @@ const state = {
 
 // Created when the first level starts, so the menu also works without WebGL.
 let game = null;
+// Created after the menu has been drawn. Stays null without WebGL.
+let menuScene = null;
 
 function render() {
   ui.render({
@@ -93,6 +96,18 @@ function startGame() {
   game.start(LEVELS[state.level - 1], { easyMode: state.easyMode });
 }
 
+function showMenuScene() {
+  if (state.screen !== 'menu') return;
+  try {
+    menuScene ??= createMenuScene(ui.menuSceneContainer);
+  } catch (error) {
+    // The menu has a plain sky behind it, and works just as well.
+    console.warn('Could not start the menu background:', error);
+    return;
+  }
+  menuScene.start();
+}
+
 function openMenu() {
   game?.stop();
   state.screen = 'menu';
@@ -100,11 +115,14 @@ function openMenu() {
   state.caught = false;
   state.paused = false;
   render();
+  // Building the picture takes a moment, so let the menu appear first.
+  requestAnimationFrame(() => setTimeout(showMenuScene));
   checkForUpdate();
 }
 
 function startLevel(level) {
   if (level > progress.getUnlockedLevel()) return;
+  menuScene?.stop();
   state.screen = 'game';
   state.level = level;
   state.levelComplete = false;

@@ -109,7 +109,8 @@ saved. Nothing is sent to a server.
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and sun, sky and haze |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
-| `src/camera.js` | Third-person camera |
+| `src/camera.js`, `src/fading.js` | Third-person camera, and fading of things that block the view |
+| `src/menu-scene.js` | The living 3D picture behind the main menu |
 | `src/input.js`, `src/touch.js` | Keyboard and touch controls |
 | `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
@@ -121,7 +122,8 @@ saved. Nothing is sent to a server.
 ### Adding a house
 
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
-explains the units and the rules for a fair house, including the target time. The menu and the progression
+explains the units and the rules for a fair house, including the target time and
+the difficulty shown in the menu. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains.
 

@@ -136,7 +136,10 @@ export function buildHouse(layout) {
     solids: [...visibleSolids, ...messes.map(({ solid }) => solid)],
     /** Everything the camera fades when it is in front of the player. */
     fadeable: [...visibleSolids, ...yard.trees],
+    /** The area inside the outer walls and the area inside the fence. */
+    area,
     yardArea: yard.area,
+    trees: yard.trees,
     walls,
     hidingSpots,
     messes,

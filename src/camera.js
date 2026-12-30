@@ -2,6 +2,7 @@
 // Anything that blocks the view of the player turns see-through.
 
 import * as THREE from 'three';
+import { createFader } from './fading.js';
 import { onRelease } from './touch.js';
 
 const FIELD_OF_VIEW = 55;
@@ -11,17 +12,12 @@ const DISTANCE_RANGE = [3.5, 12];
 const DRAG_SPEED = 0.006;
 const ZOOM_SPEED = 0.0012;
 const TARGET_HEIGHT = 1.2;
-// The player's head and feet must both be visible.
-const VISIBLE_HEIGHTS = [0.1, 1.6];
-const FADED_OPACITY = 0.18;
-const FADE_RATE = 10;
 
 export function createCameraRig(canvas) {
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 150);
   const target = new THREE.Vector3();
   const direction = new THREE.Vector3();
-  const sightLines = VISIBLE_HEIGHTS.map(() => new THREE.Ray());
-  const hit = new THREE.Vector3();
+  const fader = createFader(camera);
   let { yaw, pitch, distance } = START;
   // The last place of the mouse or of each finger on the canvas, by pointer id.
   const pointers = new Map();
@@ -71,34 +67,6 @@ export function createCameraRig(canvas) {
     { passive: false },
   );
 
-  function blocksView(bounds) {
-    return sightLines.some(
-      (ray) =>
-        ray.intersectBox(bounds, hit) !== null &&
-        hit.distanceTo(ray.origin) < camera.position.distanceTo(ray.origin),
-    );
-  }
-
-  function fade({ materials, bounds }, delta) {
-    if (materials.length === 0) return;
-    const share = blocksView(bounds) ? FADED_OPACITY : 1;
-    for (const material of materials) {
-      // Glass is see-through to begin with.
-      fadeMaterial(material, share * (material.userData.opacity ?? 1), delta);
-    }
-  }
-
-  function fadeMaterial(material, goal, delta) {
-    material.opacity += (goal - material.opacity) * (1 - Math.exp(-FADE_RATE * delta));
-    if (Math.abs(goal - material.opacity) < 0.01) material.opacity = goal;
-    const transparent = material.opacity < 1;
-    if (material.transparent !== transparent) {
-      material.transparent = transparent;
-      material.depthWrite = !transparent;
-      material.needsUpdate = true;
-    }
-  }
-
   return {
     camera,
     get yaw() {
@@ -125,12 +93,7 @@ export function createCameraRig(canvas) {
       direction.setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);
       camera.position.copy(target).addScaledVector(direction, distance);
       camera.lookAt(target);
-      sightLines.forEach((ray, index) => {
-        ray.origin.copy(playerPosition);
-        ray.origin.y += VISIBLE_HEIGHTS[index];
-        ray.lookAt(camera.position);
-      });
-      fadeable.forEach((object) => fade(object, delta));
+      fader.update(delta, [playerPosition], fadeable);
     },
   };
 }

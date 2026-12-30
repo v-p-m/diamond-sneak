@@ -95,9 +95,41 @@ p {
 
 /* Main menu */
 .menu {
+  position: relative;
+  /* Keeps the 3D picture behind the menu, but in front of the page. */
+  isolation: isolate;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
+  gap: 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.menu-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.menu-scene canvas {
+  display: block;
+  animation: fade-in 0.6s ease-out;
+}
+
+/* Darker towards the edges and behind the card. */
+.menu-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 420px 460px at center, rgb(38 24 92 / 45%), transparent),
+    radial-gradient(ellipse at center, transparent 55%, rgb(24 20 70 / 50%));
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .menu-settings {
@@ -111,22 +143,52 @@ p {
 }
 
 .menu-card {
-  width: min(100%, 440px);
+  /* The title is sized by the width of the card. */
+  container-type: inline-size;
+  width: min(100%, 500px);
   margin: auto;
-  padding: 24px;
+  padding: 14px 24px 22px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  border-radius: 24px;
-  background: #fffbea;
-  box-shadow: 0 10px 0 var(--edge);
+  gap: 14px;
+  border: 5px solid #fff;
+  border-radius: 32px;
+  background: linear-gradient(rgb(108 60 224 / 80%), rgb(46 38 140 / 86%));
+  box-shadow:
+    0 8px 0 rgb(35 24 92 / 70%),
+    0 20px 40px rgb(20 16 60 / 35%);
+  color: #fff;
   text-align: center;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
 }
 
-.menu-card h1 {
-  font-size: clamp(1.8rem, 8vw, 2.5rem);
+.game-title {
+  --line: #2a1a6e;
+  color: #ffd93b;
+  font-family: 'Arial Rounded MT Bold', 'Chalkboard SE', 'Comic Sans MS', 'Trebuchet MS', Verdana, sans-serif;
+  /* Small enough for "Timanttihiippari" on one line. */
+  font-size: clamp(1.6rem, 10.5cqi, 3.2rem);
+  font-weight: 900;
   line-height: 1.1;
+  /* An outline all the way round, and a thick lower edge. */
+  text-shadow:
+    -3px -3px 0 var(--line),
+    0 -3px 0 var(--line),
+    3px -3px 0 var(--line),
+    -3px 0 0 var(--line),
+    3px 0 0 var(--line),
+    -3px 3px 0 var(--line),
+    0 3px 0 var(--line),
+    3px 3px 0 var(--line),
+    -3px 6px 0 var(--line),
+    0 7px 0 var(--line),
+    3px 6px 0 var(--line);
+}
+
+.tagline {
+  font-weight: 700;
 }
 
 .menu-card h2 {
@@ -134,36 +196,175 @@ p {
 }
 
 .logo {
-  animation: bob 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 12px rgb(120 240 255 / 80%));
+  animation: float 3.2s ease-in-out infinite;
 }
 
-@keyframes bob {
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-6deg);
+  }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-8px) rotate(6deg);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .logo {
-    animation: none;
+.btn-play {
+  border: 4px solid #fff;
+  border-radius: 22px;
+  background: linear-gradient(#8bf06c, #4ccb3c);
+  box-shadow: 0 9px 0 #23801f;
+  color: #0f3d14;
+  font-size: 2.2rem;
+  font-weight: 900;
+}
+
+.btn-play::before {
+  content: '';
+  display: inline-block;
+  margin-right: 14px;
+  border: solid transparent;
+  border-width: 0.36em 0 0.36em 0.58em;
+  border-left-color: currentcolor;
+}
+
+.btn-play:active:not(:disabled) {
+  transform: translateY(7px);
+  box-shadow: 0 2px 0 #23801f;
+}
+
+@media (hover: hover) {
+  .btn-play:hover:not(:active) {
+    animation: bounce 0.7s ease-in-out infinite;
   }
+}
+
+/* The lower edge stays in place while the button jumps. */
+@keyframes bounce {
+  50% {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 0 #23801f;
+  }
+}
+
+.house-heading {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .house-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
 }
 
 .house {
-  background: #ffc078;
+  min-width: 0;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border: 3px solid #ffb74d;
+  border-radius: 18px;
+  background: #fff6dd;
+}
+
+.house-icon svg {
+  display: block;
+}
+
+.house-difficulty {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.difficulty-1 {
+  background: #a5ec93;
+}
+
+.difficulty-2 {
+  background: #ffdc5c;
+}
+
+.difficulty-3 {
+  background: #ffab91;
+}
+
+.house-rooms {
+  font-size: 0.8rem;
+}
+
+.house-stars,
+.house-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  font-size: 1rem;
+}
+
+/* Grey instead of see-through, so the text stays easy to read. */
+.house:disabled {
+  border-color: #9aa3b8;
+  background: #d5dae6;
+  opacity: 1;
+}
+
+.house:disabled .house-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.house:disabled .house-difficulty {
+  background: #eef1f7;
+}
+
+.house-lock {
   font-size: 1.2rem;
 }
 
-.house-stars {
-  display: block;
-  font-size: 0.9rem;
+/* A narrow card has two houses side by side. */
+@container (max-width: 400px) {
+  .house-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* When there is room for it, the icon goes beside the text to save height. */
+@container (min-width: 290px) and (max-width: 400px) {
+  .house {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    justify-items: center;
+    gap: 3px;
+  }
+
+  .house-icon {
+    grid-row: 1 / span 4;
+  }
+
+  .house-icon svg {
+    width: 44px;
+    height: 33px;
+  }
+
+  .house > :not(.house-icon) {
+    grid-column: 2;
+  }
+
+  .house-stars,
+  .house-lock {
+    min-height: 20px;
+    font-size: 0.9rem;
+  }
 }
 
 .star-missing {
@@ -178,16 +379,62 @@ p {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  border-radius: 12px;
-  background: #d9ccff;
+  gap: 8px 12px;
+  border: 3px solid #ffd43b;
+  border-radius: 16px;
+  background: #fffbea;
+  color: var(--ink);
   font-weight: 700;
 }
 
 .menu-footer {
+  padding: 0 16px;
   display: flex;
   align-items: center;
   gap: 16px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 88%);
+}
+
+/* With room beside the card, the buttons do not push it down. */
+@media (min-width: 900px) {
+  .menu-settings {
+    position: absolute;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
+}
+
+/* A phone on its side: a wider card that needs less height. */
+@media (max-height: 560px) and (min-width: 640px) {
+  .menu-card {
+    width: min(100%, 600px);
+  }
+
+  .logo {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+@media (max-width: 420px) {
+  .menu-card {
+    padding: 14px 14px 18px;
+    gap: 12px;
+  }
+
+  .logo {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo,
+  .menu-scene canvas,
+  .btn-play:hover:not(:active) {
+    animation: none;
+  }
 }
 
 .link-button {

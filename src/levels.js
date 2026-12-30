@@ -12,6 +12,7 @@
 // - A house of up to 20 x 14 metres keeps the shadows sharp.
 // - `targetSeconds` is the time to beat for a star. About five times a perfect
 //   run without any hiding leaves room for mistakes.
+// - `difficulty` goes from 1 to 3 and is shown in the menu.
 // - `squeakyTiles` (optional) are one metre wide and make a noise when the player
 //   steps on them. Leave a way around, or make the row one tile deep so that it
 //   can be jumped over, also while sneaking.
@@ -23,6 +24,7 @@ export const LEVELS = [
   // House 1: two rooms and a slow homeowner.
   {
     tutorial: true,
+    difficulty: 1,
     targetSeconds: 60,
     ground: 0x6fd35a,
     wallColor: 0xfff3d6,
@@ -88,6 +90,7 @@ export const LEVELS = [
 
   // House 2: four rooms in a ring, so there is always another way round.
   {
+    difficulty: 2,
     targetSeconds: 70,
     ground: 0xa5d84a,
     wallColor: 0xe3f6e5,
@@ -167,6 +170,7 @@ export const LEVELS = [
 
   // House 3: five rooms along a hallway, and the fastest homeowner.
   {
+    difficulty: 3,
     targetSeconds: 90,
     ground: 0x4fc48a,
     wallColor: 0xffe6f0,
@@ -263,6 +267,7 @@ export const LEVELS = [
 
   // House 4: a music room in the middle, and floor tiles that squeak.
   {
+    difficulty: 3,
     targetSeconds: 90,
     ground: 0x7fd6a0,
     wallColor: 0xe6ecff,

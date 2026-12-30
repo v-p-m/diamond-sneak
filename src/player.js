@@ -26,15 +26,22 @@ const COLORS = {
   shoes: 0xff5d5d,
 };
 
-/** `noise` comes from src/noise.js. */
-export function createPlayer(noise) {
-  const model = createCharacter({
+/** The sneaky character. `onStep` is called when a foot lands. */
+export function createPlayerModel(onStep) {
+  return createCharacter({
     colors: COLORS,
     face: createPlayerFace(COLORS.skin),
     dress: dressPlayer,
     fullSpeed: WALK_SPEED,
-    onStep: () => playSound('step', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 }),
+    onStep,
   });
+}
+
+/** `noise` comes from src/noise.js. */
+export function createPlayer(noise) {
+  const model = createPlayerModel(() =>
+    playSound('step', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 }),
+  );
   const position = model.root.position;
   let verticalSpeed = 0;
   let grounded = true;
