@@ -11,6 +11,7 @@ import { createInteractions } from './interactions.js';
 import { createLighting } from './lighting.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
+import { createRobots } from './robots.js';
 import { createSqueakyTiles } from './squeaks.js';
 import { createTouchControls } from './touch.js';
 import { createTutorial } from './tutorial.js';
@@ -19,6 +20,8 @@ import { createTutorial } from './tutorial.js';
 const MAX_FRAME_SECONDS = 0.05;
 // Time to see what happened before the "Caught!" dialog opens.
 const CAUGHT_SECONDS = 1.3;
+// How long the hint about the new idea of a house is shown.
+const INTRO_SECONDS = 9;
 const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 
 /** Free the graphics memory of everything inside `object`. */
@@ -33,8 +36,8 @@ function disposeModels(object) {
 
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
- * `onStatus` gets { diamondsFound, diamondsTotal, prompt, hint, seconds, noticed }
- * when any of them changes. `onEscape` gets { seconds, noticed } when the player
+ * `onStatus` gets { diamondsFound, diamondsTotal, hasKey, prompt, hint, seconds,
+ * noticed } when any of them changes. `hasKey` is null in a house without a key. `onEscape` gets { seconds, noticed } when the player
  * leaves with all the diamonds, and `onCaught` is called when the homeowner has
  * caught the player.
  */
@@ -60,6 +63,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let diamonds = null;
   let homeowner = null;
   let squeakyTiles = null;
+  let robots = null;
   let interactions = null;
 
   const input = createInput(createTouchControls(container.querySelector('.touch-controls')));
@@ -83,11 +87,13 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     diamonds = createDiamonds(house.diamondSpots);
     homeowner = createHomeowner(house);
     squeakyTiles = createSqueakyTiles(house.squeakySpots, noise);
+    robots = createRobots(house.robots, noise);
     interactions = createInteractions({ house, player, diamonds, onEscape: () => onEscape(runResult()) });
     levelGroup = new THREE.Group();
-    levelGroup.add(house.group, diamonds.group, homeowner.group, squeakyTiles.group);
+    levelGroup.add(house.group, diamonds.group, homeowner.group, squeakyTiles.group, robots.group);
     scene.add(levelGroup);
     lighting.fitShadows(house.yardArea);
+    lighting.setNight(house.isNight);
   }
 
   function resize() {
@@ -102,10 +108,11 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   }
   new ResizeObserver(resize).observe(container);
 
-  /** The tutorial hint to show. It makes way for the last dash to the door. */
+  /** The hint to show. It makes way for the last dash to the door. */
   function currentHint() {
-    if (!currentLayout.tutorial || caughtTime !== null || diamonds.allFound) return null;
-    return tutorial.hint;
+    if (caughtTime !== null || diamonds.allFound) return null;
+    if (currentLayout.tutorial) return tutorial.hint;
+    return currentLayout.intro && elapsed < INTRO_SECONDS ? currentLayout.intro : null;
   }
 
   function reportStatus() {
@@ -114,6 +121,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     const status = {
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
+      hasKey: house.lock?.hasKey ?? null,
       prompt: action && { key: action.key, enabled: action.run !== null },
       hint: currentHint(),
       ...runResult(),
@@ -133,8 +141,12 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, house.solids);
       squeakyTiles.step(player.position);
-      if (!wasCaught) diamonds.collectNear(player.position);
+      if (!wasCaught) {
+        diamonds.collectNear(player.position);
+        house.lock?.collectNear(player.position);
+      }
     }
+    if (!wasCaught) robots.update(delta, player, homeowner.position);
     noise.update(delta, player.position);
     if (wasCaught) {
       caughtTime += delta;
@@ -158,6 +170,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     house.animate(delta);
     diamonds.animate(delta);
     squeakyTiles.animate(delta);
+    robots.animate(delta);
     rig.update(delta, player.position, house.fadeable);
     renderer.render(scene, rig.camera);
     reportStatus();
@@ -181,6 +194,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       interactions.reset();
       homeowner.reset({ mode });
       squeakyTiles.reset();
+      robots.reset();
       caughtTime = null;
       elapsed = 0;
       player.spawn(house.spawn);

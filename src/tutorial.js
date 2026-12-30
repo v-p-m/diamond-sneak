@@ -1,6 +1,7 @@
 // Short hints for new players, one at a time, in houses with `tutorial: true`.
 // A hint goes away when the player has done what it says, or after a while, so
-// nobody gets stuck. The texts are the `hint-` keys in src/i18n.js.
+// nobody gets stuck. Other houses can show one hint about their new idea, see
+// `intro` in src/levels.js. The texts are the `hint-` keys in src/i18n.js.
 
 // Time to read a hint, also when the player is quicker than the hint.
 const SHORTEST_SECONDS = 1.5;

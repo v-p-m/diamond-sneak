@@ -1,4 +1,5 @@
-// Decides what the E key does right now: hide, leave, mess up or escape.
+// Decides what the E key does right now: hide, leave, mess up,
+// open a lock, switch off a light or escape.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -50,6 +51,16 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
       if (mess.used) continue;
       yield { key: 'messUp', bounds: mess.bounds, run: () => mess.makeMess(), target: mess };
     }
+    if (house.lock && !house.lock.isOpen) {
+      const { lock } = house;
+      yield lock.hasKey
+        ? { key: 'unlock', bounds: lock.bounds, run: () => lock.unlock(), target: lock }
+        : { key: 'needKey', bounds: lock.bounds, run: null };
+    }
+    for (const light of house.lights) {
+      if (!light.isOn) continue;
+      yield { key: 'lightOff', bounds: light.bounds, run: () => light.switchOff(), target: light };
+    }
     yield diamonds.allFound
       ? { key: 'escape', bounds: house.exit.bounds, run: onEscape }
       : { key: 'needDiamonds', bounds: house.exit.bounds, run: null };
@@ -62,8 +73,8 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
 
     /**
      * What the player can do here: a text key, and `run` to do it. `run` is
-     * null when there is only something to tell. `target` is the hiding spot or
-     * mess that would be used, if any. Returns null if nothing is near.
+     * null when there is only something to tell. `target` is the object
+     * that would be used, if any. Returns null if nothing is near.
      */
     current() {
       if (hidingSpot) return { key: 'leaveHiding', run: leave };

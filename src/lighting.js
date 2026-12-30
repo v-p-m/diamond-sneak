@@ -1,30 +1,41 @@
-// Sun, sky light and haze.
+// Sun, sky light and haze, by day and by night.
 
 import * as THREE from 'three';
 
-const SKY_BLUE = 0x87ceeb;
 // Clear inside the house, while the far end of the meadow melts into the sky.
 const HAZE_DENSITY = 0.022;
 // Three.js uses physical light units, where a white surface needs an intensity
 // of PI to look white. The numbers below are easier to read without it.
 const FULL = Math.PI;
-const SKY_INTENSITY = 0.68;
-// Without a little warm fill, the cool bounce turns the cream walls grey.
-const FILL_INTENSITY = 0.17;
-const SUN_INTENSITY = 0.72;
+const DAY = {
+  sky: 0x87ceeb,
+  // Warm light from above, and a cool bounce from below.
+  above: { color: 0xfff6e5, intensity: 0.68 },
+  below: 0x7ec8e3,
+  // Without a little warm fill, the cool bounce turns the cream walls grey.
+  fill: { color: 0xffc896, intensity: 0.17 },
+  sun: { color: 0xffe9c4, intensity: 0.72 },
+};
+// A friendly blue night with a bright moon. Everything must stay easy to see.
+const NIGHT = {
+  sky: 0x27346e,
+  above: { color: 0x9fb2ff, intensity: 0.36 },
+  below: 0x5a6fc4,
+  fill: { color: 0xa796ff, intensity: 0.12 },
+  sun: { color: 0xbfd0ff, intensity: 0.26 },
+};
 const SUN_POSITION = [9, 13.5, 11];
 // Tall enough for the trees in the yard.
 const SCENERY_HEIGHT = 5;
 
 export function createLighting(scene) {
-  scene.background = new THREE.Color(SKY_BLUE);
-  scene.fog = new THREE.FogExp2(SKY_BLUE, HAZE_DENSITY);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.FogExp2(0xffffff, HAZE_DENSITY);
+  const sky = new THREE.HemisphereLight();
+  const fill = new THREE.AmbientLight();
+  scene.add(sky, fill);
 
-  // Warm light from above, and a cool bounce from below.
-  scene.add(new THREE.HemisphereLight(0xfff6e5, 0x7ec8e3, SKY_INTENSITY * FULL));
-  scene.add(new THREE.AmbientLight(0xffc896, FILL_INTENSITY * FULL));
-
-  const sun = new THREE.DirectionalLight(0xffe9c4, SUN_INTENSITY * FULL);
+  const sun = new THREE.DirectionalLight();
   sun.position.set(...SUN_POSITION);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -37,7 +48,23 @@ export function createLighting(scene) {
     .setPosition(sun.position)
     .invert();
 
+  function setNight(night) {
+    const look = night ? NIGHT : DAY;
+    scene.background.set(look.sky);
+    scene.fog.color.set(look.sky);
+    sky.color.set(look.above.color);
+    sky.groundColor.set(look.below);
+    sky.intensity = look.above.intensity * FULL;
+    fill.color.set(look.fill.color);
+    fill.intensity = look.fill.intensity * FULL;
+    sun.color.set(look.sun.color);
+    sun.intensity = look.sun.intensity * FULL;
+  }
+  setNight(false);
+
   return {
+    setNight,
+
     /** Aim the shadows at one area, which keeps them as sharp as possible. */
     fitShadows({ minX, maxX, minZ, maxZ }) {
       const seen = new THREE.Box3(

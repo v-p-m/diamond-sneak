@@ -51,9 +51,11 @@ function createLightTexture() {
 }
 
 export function createVision(solids) {
-  const blockers = solids
+  const tallSolids = solids
     .filter(({ bounds }) => bounds.max.y >= BLOCKING_HEIGHT)
-    .map(({ bounds }) => toRect(bounds));
+    .map((solid) => ({ solid, rect: toRect(solid.bounds) }));
+  // An open door no longer blocks the view.
+  const getBlockers = () => tallSolids.filter(({ solid }) => !solid.isOpen).map(({ rect }) => rect);
 
   // A fan: the eye first, then the points along the far edge.
   const points = new THREE.BufferAttribute(new Float32Array((SEGMENTS + 2) * 3), 3);
@@ -109,7 +111,7 @@ export function createVision(solids) {
       if (distance > range) return false;
       // The cosine of the angle between the two directions, times distance.
       const ahead = dx * Math.sin(heading) + dz * Math.cos(heading);
-      return ahead >= distance * Math.cos(HALF_ANGLE) && isLineClear(blockers, eye, target);
+      return ahead >= distance * Math.cos(HALF_ANGLE) && isLineClear(getBlockers(), eye, target);
     },
 
     /**
@@ -117,6 +119,7 @@ export function createVision(solids) {
      * `alarm` from 0 to 1 through yellow to red.
      */
     draw(eye, heading, curiosity, alarm) {
+      const blockers = getBlockers();
       setPoint(0, eye, heading, 0, 0);
       for (let index = 0; index <= SEGMENTS; index += 1) {
         const angle = HALF_ANGLE * ((index / SEGMENTS) * 2 - 1);

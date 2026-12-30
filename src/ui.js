@@ -12,6 +12,7 @@ const elements = {
   houseList: byId('house-list'),
   hudHouse: byId('hud-house'),
   hudDiamonds: byId('hud-diamonds'),
+  hudKey: byId('hud-key'),
   hudTime: byId('hud-time'),
   menuButton: byId('btn-menu'),
   pauseButton: byId('btn-pause'),
@@ -161,6 +162,9 @@ export function render(state) {
     found: state.diamondsFound,
     total: state.diamondsTotal,
   });
+  elements.hudKey.hidden = state.hasKey === null;
+  elements.hudKey.classList.toggle('hud-key-missing', !state.hasKey);
+  elements.hudKey.setAttribute('aria-label', t(state.hasKey ? 'keyFound' : 'keyMissing'));
   elements.hudTime.textContent = `⏱️ ${formatTime(state.seconds)}`;
   elements.pauseButton.setAttribute('aria-label', t('pause'));
   // Without a picture there is nothing to pause, only a way out.

@@ -25,6 +25,28 @@ const DRAWINGS = {
     }
     context.stroke();
   },
+  /** A keyhole. */
+  unlock(context) {
+    context.fillStyle = '#e09a00';
+    context.beginPath();
+    context.arc(64, 50, 17, 0, Math.PI * 2);
+    context.fill();
+    context.beginPath();
+    context.moveTo(64, 48);
+    context.lineTo(80, 94);
+    context.lineTo(48, 94);
+    context.closePath();
+    context.fill();
+  },
+  /** A moon: make it dark. */
+  light(context) {
+    context.fillStyle = '#5b4bc4';
+    context.beginPath();
+    context.arc(64, 64, 34, Math.PI * 0.3, Math.PI * 1.7);
+    context.arc(82, 64, 28, Math.PI * 1.55, Math.PI * 0.45, true);
+    context.closePath();
+    context.fill();
+  },
   /** A splat with drops around it. */
   mess(context) {
     context.fillStyle = '#ff7a1a';

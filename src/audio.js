@@ -106,6 +106,23 @@ const SOUNDS = {
   doorOpen: ({ volume, delay = 0 }) =>
     melody([523, 659, 784], { delay, gap: 0.11, duration: 0.3, wave: 'triangle', volume: 0.35 * volume }),
 
+  key: ({ volume }) =>
+    melody([1175, 1568, 2093], { gap: 0.07, duration: 0.22, wave: 'triangle', volume: 0.3 * volume }),
+  // Two clicks of the lock, and a door that swings open.
+  unlock: ({ volume }) => {
+    for (const at of [0, 0.12]) {
+      noise({ from: 2600, to: 900, q: 3, at, duration: 0.06, volume: 0.6 * volume });
+    }
+    tone({ wave: 'triangle', from: 220, to: 420, at: 0.22, duration: 0.35, volume: 0.3 * volume });
+  },
+  lightSwitch: ({ volume }) => {
+    noise({ from: 3000, to: 1200, q: 2, duration: 0.05, volume: 0.6 * volume });
+    tone({ from: 520, to: 180, at: 0.03, duration: 0.25, volume: 0.3 * volume });
+  },
+  // "Beep-boop-beep!"
+  robotBeep: ({ volume }) =>
+    melody([1319, 988, 1319], { gap: 0.13, duration: 0.12, wave: 'square', volume: 0.16 * volume }),
+
   hide: ({ volume }) => {
     noise({ from: 1800, to: 400, duration: 0.25, volume: 0.45 * volume });
     tone({ from: 420, to: 200, duration: 0.2, volume: 0.3 * volume });

@@ -28,6 +28,8 @@ const state = {
   // The game reports these through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
+  // Null in a house without a key.
+  hasKey: null,
   prompt: null,
   hint: null,
   seconds: 0,

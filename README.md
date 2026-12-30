@@ -4,7 +4,7 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Four houses, each unlocked by finishing the one before it
+- Seven houses, each unlocked by finishing the one before it, and each with its own idea
 - Up to three stars for every house
 - Short hints in the first house, and easy, normal and hard modes
 - English and Finnish, switched at any time with one button
@@ -26,14 +26,22 @@ sleepy homeowner spots you. Nothing scary, no violence.
 4. Hide in wardrobes, beds and sofas.
 5. Spill the juice or knock over the books to send the homeowner off to clean
    up for a while. Each one works only once per try.
-6. When you have every diamond, escape through the front door.
+6. Some houses have something special:
+   - **Locked room:** find the golden key, then unlock the door. The homeowner
+     has a key too, and can follow you in after a noise.
+   - **Robot vacuums:** they beep loudly when they bump into you. Stay out of
+     their way, or jump over them.
+   - **Night house:** switch off the light of a room, and the homeowner sees only
+     half as far while standing in that room.
+7. When you have every diamond, escape through the front door.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
 the most stars you have earned in one try.
 
 The first house shows short hints, one at a time. They continue where they left
-off after being caught, and start again when the page is reloaded.
+off after being caught, and start again when the page is reloaded. Houses 5 to 7
+start with one hint about their new idea.
 
 The mode button in the main menu, also shown after being caught, switches between
 three modes. They all earn the same stars.
@@ -50,7 +58,7 @@ three modes. They all earn the same stars.
 | Move | WASD or arrow keys | Joystick |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off |
 | Jump | Space | **Jump** button |
-| Hide, mess up, escape | E, or click the yellow button | Tap the yellow button |
+| Hide, mess up, unlock, switch off a light, escape | E, or click the yellow button | Tap the yellow button |
 | Look around | Drag | Drag the picture |
 | Zoom | Scroll | Pinch |
 | Pause | P or Escape, or the pause button | Pause button |
@@ -112,7 +120,7 @@ saved. Nothing is sent to a server.
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
 | `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
-| `src/yard.js`, `src/lighting.js` | Yard around the house, and sun, sky and haze |
+| `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
 | `src/camera.js`, `src/fading.js` | Third-person camera, and fading of things that block the view |
@@ -121,6 +129,9 @@ saved. Nothing is sent to a server.
 | `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
 | `src/squeaks.js` | Floor tiles that squeak |
+| `src/locks.js` | The key and the locked door |
+| `src/robots.js` | Robot vacuums |
+| `src/lights.js` | Room lights and their switches |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |
 | `src/audio.js` | Sound effects |
@@ -129,7 +140,8 @@ saved. Nothing is sent to a server.
 
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
 explains the units and the rules for a fair house, including the target time and
-the difficulty shown in the menu. The menu and the progression
+the difficulty shown in the menu. It also lists the optional extras: squeaky
+tiles, a locked room, robot vacuums and night-time. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains.
 

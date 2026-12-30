@@ -38,6 +38,10 @@ const NOTICE_SNEAKING_SECONDS = 1;
 const FORGET_SECONDS = 1.2;
 // How fast the light on the floor turns yellow and back.
 const CURIOSITY_RATE = 6;
+// How much of the light on the floor is left in a room without a lamp, and how
+// fast it changes in the doorway.
+const DARK_REACH = 0.5;
+const DARK_RATE = 5;
 // What the mode chosen by the player changes. `speed` and `notice` multiply the
 // walking speed and the time before the player is caught, and `reach` the size of
 // the light. With `followsGlimpses` the homeowner comes to look where the player
@@ -69,12 +73,13 @@ export function createHomeownerModel({ clothes, hat }, onStep) {
   return model;
 }
 
-export function createHomeowner({ solids, patrol, messes, homeowner }) {
+export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt }) {
   const group = new THREE.Group();
   const model = createHomeownerModel(homeowner, () => playSound('homeownerStep', { volume: loudness }));
   const { position, rotation } = model.root;
   const vision = createVision(solids);
-  const paths = createPathFinder(solids, BODY_RADIUS);
+  // The homeowner has a key to every door.
+  const paths = createPathFinder(solids.filter(({ isDoor }) => !isDoor), BODY_RADIUS);
   const signs = createSigns();
   group.add(model.root, vision.cone, signs.group);
 
@@ -92,6 +97,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let notice = 0;
   let hasNoticed = false;
   let curiosity = 0;
+  let eyesight = 1;
   let loudness = 0;
   let rules = MODES.normal;
 
@@ -241,6 +247,13 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     });
   }
 
+  /** See less in a dark room. */
+  function updateEyesight(delta) {
+    const goal = isDarkAt(position) ? DARK_REACH : 1;
+    eyesight += (goal - eyesight) * (1 - Math.exp(-DARK_RATE * delta));
+    vision.setReach(rules.reach * eyesight);
+  }
+
   function updateNotice(delta, player) {
     // Eyes are on the mess while cleaning, so the player can slip past.
     const seen =
@@ -274,6 +287,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
 
   return {
     group,
+    position,
     /** True once the player has been seen, even for a moment. */
     get hasNoticed() {
       return hasNoticed;
@@ -282,6 +296,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     /** Go back to the start of the round. `mode` is a key of MODES. */
     reset({ mode }) {
       rules = MODES[mode];
+      eyesight = 1;
       vision.setReach(rules.reach);
       position.set(patrol[0].x, 0, patrol[0].z);
       patrolIndex = 1 % patrol.length;
@@ -309,6 +324,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       model.setExpression(notice > 0.2 ? 'alarmed' : isCurious() ? 'curious' : 'calm');
       model.animate(delta, speed);
       if (state === 'clean') poseCleaning();
+      updateEyesight(delta);
       updateNotice(delta, player);
       signs.setSymbol(isCurious() ? '?' : null);
       signs.setTimer(state === 'clean' ? 1 - stateTime / rules.cleanSeconds : null);

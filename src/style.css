@@ -468,6 +468,12 @@ p {
   font-weight: 700;
 }
 
+/* A grey key until the player has found it. */
+.hud-key-missing {
+  background: #5d6880;
+  filter: grayscale(1);
+}
+
 .hud-time {
   /* Keeps the pill the same width while the numbers change. */
   font-variant-numeric: tabular-nums;

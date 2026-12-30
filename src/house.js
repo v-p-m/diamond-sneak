@@ -6,6 +6,8 @@ import { addBlock, createArrow } from './blocks.js';
 import { toRect } from './floorplan.js';
 import { createFurniture } from './furniture.js';
 import { createHidingSpot } from './hiding.js';
+import { createRoomLight, createSwitchModel } from './lights.js';
+import { createLock, createLockedDoorModel } from './locks.js';
 import { createMess } from './messes.js';
 import { createTileTexture } from './textures.js';
 import { createWalls, DECORATION_BOTTOM, getWallBounds } from './walls.js';
@@ -80,6 +82,15 @@ function createExit(layout) {
   };
 }
 
+/** The locked door and its key, or null for a house without them. */
+function createHouseLock(layout) {
+  if (!layout) return null;
+  const { object, leaf } = createLockedDoorModel(layout.door);
+  // The homeowner walks through it, see src/ai.js.
+  const solid = Object.assign(makeUnclimbable(createSolid(object)), { isDoor: true, isOpen: false });
+  return { solid, lock: createLock({ spot: layout.key, solid, leaf }) };
+}
+
 /** The area of the whole house, seen from above. */
 function getHouseArea(walls) {
   const bounds = new THREE.Box3();
@@ -95,12 +106,19 @@ export function buildHouse(layout) {
   const yard = createYard(area, layout.exit, layout.ground);
 
   // The small height steps keep the flat layers from flickering.
-  for (const floor of layout.floors) {
-    group.add(createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d) }));
-  }
-  for (const rug of layout.rugs) {
-    group.add(createFlat(rug, 0.015, { color: rug.color }));
-  }
+  const floors = layout.floors.map((floor) =>
+    createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d) }),
+  );
+  const rugs = layout.rugs.map((rug) => createFlat(rug, 0.015, { color: rug.color }));
+  group.add(...floors, ...rugs);
+
+  const isInRoom = ({ x, z }, room) =>
+    Math.abs(x - room.x) < room.w / 2 && Math.abs(z - room.z) < room.d / 2;
+  const lights = layout.floors.flatMap((room, index) => {
+    if (!room.lightSwitch) return [];
+    const surfaces = [floors[index], ...rugs.filter(({ position }) => isInRoom(position, room))];
+    return createRoomLight({ room, surfaces, model: createSwitchModel(room.lightSwitch) });
+  });
 
   const blocks = layout.blocks.map(createBlock);
   const furniture = layout.furniture.map((piece) => createSolid(createFurniture(piece)));
@@ -108,8 +126,10 @@ export function buildHouse(layout) {
   const hidingSpots = hidingSolids.map(createHidingSpot);
   const messes = layout.messes.map(createMess);
   const exit = createExit(layout.exit);
+  const doorWithLock = createHouseLock(layout.lock);
+  const lock = doorWithLock?.lock ?? null;
   // Low furniture may stand under a window or a painting.
-  const tallBounds = [...blocks, ...hidingSolids, exit]
+  const tallBounds = [...blocks, ...hidingSolids, ...lights, exit]
     .map(({ bounds }) => bounds)
     .filter(({ max }) => max.y > DECORATION_BOTTOM);
   const walls = createWalls(layout, area, tallBounds).map((object, index) =>
@@ -122,6 +142,7 @@ export function buildHouse(layout) {
     ...furniture,
     ...hidingSolids,
     exit.solid,
+    ...(doorWithLock ? [doorWithLock.solid] : []),
   ];
   group.add(
     yard.group,
@@ -129,6 +150,8 @@ export function buildHouse(layout) {
     ...hidingSpots.flatMap(({ arrow, icon }) => [arrow, icon]),
     ...messes.map((mess) => mess.group),
     ...exit.parts,
+    ...(lock?.parts ?? []),
+    ...lights.flatMap(({ object, parts }) => [object, ...parts]),
   );
 
   return {
@@ -144,25 +167,36 @@ export function buildHouse(layout) {
     hidingSpots,
     messes,
     exit,
+    lock,
+    lights,
+    isNight: layout.night ?? false,
+    /** Whether somebody has switched off the light in the room around a point. */
+    isDarkAt: (position) => lights.some((light) => !light.isOn && light.contains(position)),
     spawn: layout.spawn,
     patrol: layout.patrol,
     homeowner: layout.homeowner,
     diamondSpots: layout.diamonds,
     squeakySpots: layout.squeakyTiles ?? [],
+    robots: layout.robots ?? [],
 
     /** Tidy everything up for a new try. */
     reset() {
       hidingSpots.forEach((spot) => spot.reset());
       messes.forEach((mess) => mess.reset());
+      lights.forEach((light) => light.reset());
+      lock?.reset();
       exit.setOpen(false);
     },
-    /** Mark the hiding spot or mess that E would use, or none with null. */
+    /** Mark the object that E would use, or none with null. */
     highlight(target) {
-      [...hidingSpots, ...messes].forEach((item) => item.setHighlighted(item === target));
+      [...hidingSpots, ...messes, ...lights].forEach((item) => item.setHighlighted(item === target));
+      lock?.setHighlighted(lock === target);
     },
     animate(delta) {
       hidingSpots.forEach((spot) => spot.animate(delta));
       messes.forEach((mess) => mess.animate(delta));
+      lights.forEach((light) => light.animate(delta));
+      lock?.animate(delta);
       exit.animate(delta);
     },
   };
