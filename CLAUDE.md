@@ -18,7 +18,7 @@
 - **Storage & Consent:** Save unlocked level progression and language in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
 - **Update Checker:** Main menu fetches `./version.json?t=<timestamp>`, compares against `CURRENT_VERSION`, and shows a bilingual `[Update Now]` / `[Päivitä nyt]` button that performs a cache-busted reload while keeping `localStorage`.
 
-## 6-Phase Modular Roadmap
+## Modular Roadmap
 Build ONLY ONE phase per prompt/session and keep modules separated inside `src/`:
 1. **Phase 1:** Vite setup (`package.json`, `vite.config.js` with `base: './'`, `public/version.json`), bilingual UI, Cookie Consent, `localStorage` progression, Main Menu update checker, and a debug "Simulate Level Complete" button.
 2. **Phase 2:** Three.js scene (`src/game.js`), room walls/floor, blocky Roblox-style player, 3rd-person rotatable camera, WASD/Arrow movement, Shift sneak, Space jump, and wall collision.
@@ -26,6 +26,15 @@ Build ONLY ONE phase per prompt/session and keep modules separated inside `src/`
 4. **Phase 4:** Homeowner AI (`src/ai.js`), waypoint patrol, visible floor vision-cone, catch state, and mess distraction behavior (`?` alert + 8–10s cleanup timer bar).
 5. **Phase 5:** Multi-house level definitions (`src/levels.js`) with at least 2 distinct houses connected to progression.
 6. **Phase 6:** Web Audio API procedural sound effects (`src/audio.js`), mobile touch controls, and complete English `README.md`.
+
+Phases 1-6 are done. Next phases, in order:
+
+7. **Phase 7:** Star ratings and pause. Up to three stars per house (escaped, never noticed, beat the target time), best result shown in the menu and saved under the existing consent rule. Pause button that keeps the current attempt.
+8. **Phase 8:** Noise. Running and landing from a jump nearby make the homeowner stop, show `?` and come to look; sneaking is silent. A soft ring around the player shows how far the noise carries.
+9. **Phase 9:** Squeaky-floor house: a new house with floor tiles that make noise when stepped on (uses Phase 8).
+10. **Phase 10:** Help for young players: short bilingual tutorial hints in the first house, and an easy mode with a slower homeowner and more time before being caught.
+11. **Phase 11:** More houses, each with one new idea: key and locked room, sleepy dog or robot vacuum, night house with light switches that shrink the homeowner's vision.
+12. **Phase 12:** Extras: hats and outfits unlocked with stars, and quiet procedural background music that gets tenser when the player is nearly spotted (never scary).
 
 ## Headless Browser Testing (Chromium)
 - When verifying UI or 3D WebGL rendering via headless Chromium inside this container, always pass:
