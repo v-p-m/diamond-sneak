@@ -10,6 +10,9 @@ import { watchTouchMode } from './touch.js';
 import * as ui from './ui.js';
 import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
 
+// How often an open menu looks for a new version.
+const UPDATE_CHECK_MS = 60_000;
+
 const state = {
   screen: 'menu',
   level: 1,
@@ -60,8 +63,15 @@ function save() {
 }
 
 async function checkForUpdate() {
-  state.updateAvailable = await isUpdateAvailable();
+  // Once found, an update stays available, even if a later check has no network.
+  if (state.updateAvailable || !(await isUpdateAvailable())) return;
+  state.updateAvailable = true;
   render();
+}
+
+/** For a menu that is already open: opening it makes a check of its own. */
+function recheckForUpdate() {
+  if (state.screen === 'menu' && !document.hidden) checkForUpdate();
 }
 
 function startGame() {
@@ -187,6 +197,14 @@ ui.bindActions({
 for (const type of ['pointerup', 'keydown']) {
   window.addEventListener(type, () => audio.unlockAudio());
 }
+
+// Tablets keep the page alive in the background for days, and bring it back
+// without loading it again.
+document.addEventListener('visibilitychange', recheckForUpdate);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) recheckForUpdate();
+});
+setInterval(recheckForUpdate, UPDATE_CHECK_MS);
 
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
