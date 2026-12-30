@@ -5,7 +5,7 @@ description: "What is implemented, and where documents and code disagree."
 tags: [roadmap, status]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
-  - { resource: "repository file CLAUDE.md", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file docs/roadmap.md", last_modified: "2026-12-30T18:47:26Z" }
   - { resource: "repository file README.md", last_modified: "2026-12-30T18:47:26Z" }
   - { resource: "repository file src/outfits.js", last_modified: "2026-12-30T15:58:52Z" }
   - { resource: "repository file src/audio.js", last_modified: "2026-12-30T18:47:26Z" }
@@ -14,7 +14,7 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `CLAUDE.md`. This page records what the code contains after phase 12.
+The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records what the code contains after phase 12.
 
 # Done: phases 1 to 12
 
@@ -40,7 +40,7 @@ The code is the authority for behaviour.
 
 | Document | Says | Code or practice |
 | --- | --- | --- |
-| `CLAUDE.md`, phase 4 | Cleaning takes 8 to 10 s | 9 s in easy and normal, 6 s in hard |
+| `docs/roadmap.md`, phase 4 | Cleaning takes 8 to 10 s | 9 s in easy and normal, 6 s in hard |
 | `README.md`, releasing | Change only `public/version.json` | Every version commit also changes `package.json` and `package-lock.json` |
 | `README.md`, adding a language | String block and a new button | `toggleLanguage()` and `detectLanguage()` also assume two languages |
 | `README.md`, `?debug` | The button completes the house | It also awards three stars, and saves them after consent |
