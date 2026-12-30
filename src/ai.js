@@ -26,7 +26,6 @@ const WONDER_SECONDS = 0.7;
 const SEARCH_SECONDS = 2.5;
 // Follow the noise only when it has moved this far.
 const NOISE_MOVED_DISTANCE = 0.7;
-const CLEAN_SECONDS = 9;
 // Stand next to the mess, not in it.
 const CLEAN_DISTANCE = 0.9;
 const SCRUB_SPEED = 9;
@@ -39,9 +38,15 @@ const NOTICE_SNEAKING_SECONDS = 1;
 const FORGET_SECONDS = 1.2;
 // How fast the light on the floor turns yellow and back.
 const CURIOSITY_RATE = 6;
-// Easy mode: a slower homeowner, and more time before the player is caught.
-const EASY_SPEED_FACTOR = 0.7;
-const EASY_NOTICE_FACTOR = 2;
+// What the mode chosen by the player changes. `speed` and `notice` multiply the
+// walking speed and the time before the player is caught, and `reach` the size of
+// the light. With `followsGlimpses` the homeowner comes to look where the player
+// was seen.
+const MODES = {
+  easy: { speed: 0.7, notice: 2, reach: 1, cleanSeconds: 9, followsGlimpses: false },
+  normal: { speed: 1, notice: 1, reach: 1, cleanSeconds: 9, followsGlimpses: false },
+  hard: { speed: 1.3, notice: 0.75, reach: 1.28, cleanSeconds: 6, followsGlimpses: true },
+};
 const TOUCH_DISTANCE = 0.7;
 const PLAYER_JUMP_CLEARANCE = 1.7;
 
@@ -74,7 +79,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   group.add(model.root, vision.cone, signs.group);
 
   // 'patrol' and 'look' are the normal round. A mess leads to 'alert', 'hurry'
-  // and 'clean', and a noise to 'wonder', 'alert', 'approach' and 'search'.
+  // and 'clean', and a noise or a glimpse to 'wonder', 'alert', 'approach' and 'search'.
   let state = 'patrol';
   let stateTime = 0;
   let patrolIndex = 0;
@@ -82,13 +87,13 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let lookHeading = 0;
   // The mess to clean, if any. It matters more than any noise.
   let mess = null;
-  // The place of the mess or the noise.
+  // The place of the mess, the noise or the glimpse.
   let target = null;
   let notice = 0;
   let hasNoticed = false;
   let curiosity = 0;
   let loudness = 0;
-  let easy = false;
+  let rules = MODES.normal;
 
   function enter(next) {
     state = next;
@@ -113,7 +118,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   /** Walk along the path. Returns the speed, which is 0 at the end. */
   function walk(normalSpeed, delta) {
     if (path.length === 0) return 0;
-    const speed = normalSpeed * (easy ? EASY_SPEED_FACTOR : 1);
+    const speed = normalSpeed * rules.speed;
     const [next] = path;
     const distance = flatDistance(position, next);
     const remainingTurn = distance > 0 ? turnTo(headingTo(position, next), delta) : 0;
@@ -128,6 +133,17 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     return pace;
   }
 
+  /** Go and look at a place, or change direction when already on the way. */
+  function investigate({ x, z }) {
+    if (state === 'patrol' || state === 'look' || state === 'search') {
+      target = { x, z };
+      enter('wonder');
+    } else if (flatDistance(target, { x, z }) > NOISE_MOVED_DISTANCE) {
+      target = { x, z };
+      if (state === 'approach') path = paths.findPath(position, target);
+    }
+  }
+
   /** Look for something that needs attention. */
   function checkSurroundings(noise) {
     if (mess) return;
@@ -139,15 +155,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       return;
     }
     if (!noise.reaches(position)) return;
-    const { x, z } = noise.position;
-    if (state === 'patrol' || state === 'look' || state === 'search') {
-      target = { x, z };
-      enter('wonder');
-      playSound('alert');
-    } else if (flatDistance(target, noise.position) > NOISE_MOVED_DISTANCE) {
-      target = { x, z };
-      if (state === 'approach') path = paths.findPath(position, target);
-    }
+    const before = state;
+    investigate(noise.position);
+    if (state === 'wonder' && before !== 'wonder') playSound('alert');
   }
 
   /** Look left and right around the heading from before. */
@@ -211,7 +221,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
         if (strokes(stateTime) !== strokes(stateTime - delta)) {
           playSound('scrub', { volume: loudness });
         }
-        const progress = Math.min(stateTime / CLEAN_SECONDS, 1);
+        const progress = Math.min(stateTime / rules.cleanSeconds, 1);
         mess.clean(progress);
         if (progress === 1) {
           mess = null;
@@ -237,8 +247,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       !player.hidden && state !== 'clean' && vision.canSee(position, rotation.y, player.position);
     if (seen && notice === 0) playSound('noticed');
     if (seen) hasNoticed = true;
+    if (seen && rules.followsGlimpses && !mess) investigate(player.position);
     const noticeSeconds =
-      (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS) * (easy ? EASY_NOTICE_FACTOR : 1);
+      (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS) * rules.notice;
     const rate = seen ? 1 / noticeSeconds : -1 / FORGET_SECONDS;
     notice = THREE.MathUtils.clamp(notice + rate * delta, 0, 1);
   }
@@ -268,9 +279,10 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       return hasNoticed;
     },
 
-    /** Go back to the start of the round. */
-    reset({ easyMode }) {
-      easy = easyMode;
+    /** Go back to the start of the round. `mode` is a key of MODES. */
+    reset({ mode }) {
+      rules = MODES[mode];
+      vision.setReach(rules.reach);
       position.set(patrol[0].x, 0, patrol[0].z);
       patrolIndex = 1 % patrol.length;
       rotation.y = headingTo(position, patrol[patrolIndex]);
@@ -299,7 +311,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       if (state === 'clean') poseCleaning();
       updateNotice(delta, player);
       signs.setSymbol(isCurious() ? '?' : null);
-      signs.setTimer(state === 'clean' ? 1 - stateTime / CLEAN_SECONDS : null);
+      signs.setTimer(state === 'clean' ? 1 - stateTime / rules.cleanSeconds : null);
       draw(delta);
       return notice === 1 || isTouching(player);
     },

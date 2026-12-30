@@ -68,8 +68,8 @@ export function bindActions(actions) {
   document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
     button.addEventListener('click', () => actions.toggleSound());
   });
-  document.querySelectorAll('[data-action="toggle-easy"]').forEach((button) => {
-    button.addEventListener('click', () => actions.toggleEasyMode());
+  document.querySelectorAll('[data-action="change-mode"]').forEach((button) => {
+    button.addEventListener('click', () => actions.changeMode());
   });
   // The buttons inside the game have sounds of their own.
   document.addEventListener('click', (event) => {
@@ -146,9 +146,9 @@ export function render(state) {
     button.setAttribute('aria-label', t(state.muted ? 'soundOn' : 'soundOff'));
   });
 
-  document.querySelectorAll('[data-action="toggle-easy"]').forEach((button) => {
-    button.textContent = `🐢 ${t(state.easyMode ? 'easyModeOn' : 'easyModeOff')}`;
-    button.classList.toggle('btn-on', state.easyMode);
+  document.querySelectorAll('[data-action="change-mode"]').forEach((button) => {
+    button.textContent = `${MODE_ICONS[state.mode]} ${t(`mode-${state.mode}`)}`;
+    button.classList.toggle('btn-on', state.mode !== 'normal');
   });
 
   elements.menu.hidden = state.screen !== 'menu';
@@ -210,6 +210,8 @@ function renderTutorialHint({ hint, touch, webglFailed }) {
   // Screen readers repeat the hint whenever it is written.
   if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
 }
+
+const MODE_ICONS = { easy: '🐢', normal: '🙂', hard: '🔥' };
 
 const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
 

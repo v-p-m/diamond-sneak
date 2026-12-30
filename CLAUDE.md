@@ -15,7 +15,7 @@
   - HUD: "Diamonds: X/Y" / "Timantit: X/Y"
   - Actions: "[E] Hide" / "[E] Piiloudu", "[E] Leave Hiding" / "[E] Poistu piilosta", "[E] Mess up" / "[E] Sotke", "[E] Escape!" / "[E] Pakene!"
   - States: "Caught!" / "Jäit kiinni!", "Level Complete!" / "Taso läpäisty!", "Try Again" / "Yritä uudelleen", "Next House" / "Seuraava talo"
-- **Storage & Consent:** Save unlocked level progression, best stars, language and easy mode in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
+- **Storage & Consent:** Save unlocked level progression, best stars, language and game mode (easy / normal / hard) in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
 - **Update Checker:** Main menu fetches `./version.json?t=<timestamp>`, compares against `CURRENT_VERSION`, and shows a bilingual `[Update Now]` / `[Päivitä nyt]` button that performs a cache-busted reload while keeping `localStorage`.
 
 ## Modular Roadmap

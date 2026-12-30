@@ -14,6 +14,9 @@ import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js
 // How often an open menu looks for a new version.
 const UPDATE_CHECK_MS = 60_000;
 
+// In the order of the button that changes the mode.
+const MODES = ['easy', 'normal', 'hard'];
+
 const state = {
   screen: 'menu',
   level: 1,
@@ -21,7 +24,7 @@ const state = {
   caught: false,
   paused: false,
   // Chosen by the player. Used from the start of the next try.
-  easyMode: false,
+  mode: 'normal',
   // The game reports these through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
@@ -61,7 +64,7 @@ function save() {
     language: i18n.getLanguage(),
     unlockedLevel: progress.getUnlockedLevel(),
     stars: progress.getBestStars(),
-    easyMode: state.easyMode,
+    mode: state.mode,
   });
 }
 
@@ -93,7 +96,7 @@ function startGame() {
     render();
     return;
   }
-  game.start(LEVELS[state.level - 1], { easyMode: state.easyMode });
+  game.start(LEVELS[state.level - 1], { mode: state.mode });
 }
 
 function showMenuScene() {
@@ -180,8 +183,8 @@ ui.bindActions({
   tryAgain: () => startLevel(state.level),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
-  toggleEasyMode: () => {
-    state.easyMode = !state.easyMode;
+  changeMode: () => {
+    state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
     save();
     render();
   },
@@ -227,7 +230,9 @@ setInterval(recheckForUpdate, UPDATE_CHECK_MS);
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 progress.restoreBestStars(saved?.stars);
-state.easyMode = saved?.easyMode === true;
+if (MODES.includes(saved?.mode)) state.mode = saved.mode;
+// Saves from before hard mode only knew easy mode.
+else if (saved?.easyMode === true) state.mode = 'easy';
 i18n.setLanguage(i18n.isLanguage(saved?.language) ? saved.language : i18n.detectLanguage());
 i18n.onLanguageChange(() => {
   save();

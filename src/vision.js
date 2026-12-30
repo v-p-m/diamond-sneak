@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { castRay, isLineClear, toRect } from './floorplan.js';
 import { createCanvasTexture } from './textures.js';
 
+// How far the light reaches, unless setReach() makes it bigger or smaller.
 const RANGE = 4.5;
 const HALF_ANGLE = THREE.MathUtils.degToRad(32);
 const SEGMENTS = 48;
@@ -76,6 +77,9 @@ export function createVision(solids) {
   cone.frustumCulled = false;
   cone.renderOrder = 1;
 
+  // The light keeps its shape: twice as long is also twice as wide.
+  let range = RANGE;
+
   function setPoint(index, eye, heading, angle, length) {
     points.setXYZ(
       index,
@@ -85,19 +89,24 @@ export function createVision(solids) {
     );
     textureSpots.setXY(
       index,
-      0.5 + (Math.sin(angle) * length) / (HALF_WIDTH * 2),
-      (Math.cos(angle) * length) / RANGE,
+      0.5 + ((Math.sin(angle) * length) / (HALF_WIDTH * 2)) * (RANGE / range),
+      (Math.cos(angle) * length) / range,
     );
   }
 
   return {
     cone,
 
+    /** Make the light `factor` times its normal size. */
+    setReach(factor) {
+      range = RANGE * factor;
+    },
+
     canSee(eye, heading, target) {
       const dx = target.x - eye.x;
       const dz = target.z - eye.z;
       const distance = Math.hypot(dx, dz);
-      if (distance > RANGE) return false;
+      if (distance > range) return false;
       // The cosine of the angle between the two directions, times distance.
       const ahead = dx * Math.sin(heading) + dz * Math.cos(heading);
       return ahead >= distance * Math.cos(HALF_ANGLE) && isLineClear(blockers, eye, target);
@@ -113,7 +122,7 @@ export function createVision(solids) {
         const angle = HALF_ANGLE * ((index / SEGMENTS) * 2 - 1);
         const dirX = Math.sin(heading + angle);
         const dirZ = Math.cos(heading + angle);
-        setPoint(index + 1, eye, heading, angle, castRay(blockers, eye, dirX, dirZ, RANGE));
+        setPoint(index + 1, eye, heading, angle, castRay(blockers, eye, dirX, dirZ, range));
       }
       points.needsUpdate = true;
       textureSpots.needsUpdate = true;

@@ -8,7 +8,8 @@
 // Rules for a fair house:
 // - The front door is in the +z wall with the spawn point in front of it,
 //   because the player and the camera start out looking towards -z.
-// - The patrol never looks at the spawn point.
+// - The patrol never looks at the spawn point, also in hard mode, where the light
+//   reaches 5.8 metres.
 // - A house of up to 20 x 14 metres keeps the shadows sharp.
 // - `targetSeconds` is the time to beat for a star. About five times a perfect
 //   run without any hiding leaves room for mistakes.

@@ -6,7 +6,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 
 - Four houses, each unlocked by finishing the one before it
 - Up to three stars for every house
-- Short hints in the first house, and an easy mode for young players
+- Short hints in the first house, and easy, normal and hard modes
 - English and Finnish, switched at any time with one button
 - Keyboard and mouse, or touch controls on phones and tablets
 - Runs in the browser as a static site, with no external services
@@ -35,9 +35,15 @@ the most stars you have earned in one try.
 The first house shows short hints, one at a time. They continue where they left
 off after being caught, and start again when the page is reloaded.
 
-**Easy mode** makes the homeowner walk slower, and gives you twice as long to get
-out of the light before you are caught. Switch it on or off in the main menu, or
-after being caught. It earns the same stars.
+The mode button in the main menu, also shown after being caught, switches between
+three modes. They all earn the same stars.
+
+- **Easy:** the homeowner walks slower, and you have twice as long to get out of
+  the light before you are caught.
+- **Normal:** the usual game.
+- **Hard:** the homeowner walks faster, sees further, spots you sooner and cleans
+  up quicker. A homeowner who catches a glimpse of you also comes to look, so get
+  away and hide.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -88,7 +94,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the stars, the language and the easy mode setting are kept in
+houses, the stars, the language and the game mode are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never

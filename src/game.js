@@ -173,13 +173,13 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
 
   return {
     /** Start a house from src/levels.js from the beginning. */
-    start(layout, { easyMode }) {
+    start(layout, { mode }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
       house.reset();
       diamonds.reset();
       interactions.reset();
-      homeowner.reset({ easyMode });
+      homeowner.reset({ mode });
       squeakyTiles.reset();
       caughtTime = null;
       elapsed = 0;
