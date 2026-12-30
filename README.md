@@ -14,12 +14,16 @@ sleepy homeowner spots you. Nothing scary, no violence.
 
 1. Collect all the diamonds in the house.
 2. Stay out of the light on the floor: that is what the homeowner can see. It
-   is blue when all is calm, yellow when the homeowner is off to check a mess,
-   and turns red when you are spotted. Sneaking gives you more time to get away.
-3. Hide in wardrobes, beds and sofas.
-4. Spill the juice or knock over the books to send the homeowner off to clean
+   is blue when all is calm, yellow when the homeowner is off to check a mess
+   or a noise, and turns red when you are spotted. Sneaking gives you more time
+   to get away.
+3. Be quiet near the homeowner. Running and landing from a jump make noise, and
+   the ring around you shows how far it carries, also through walls. A homeowner
+   inside the ring stops, shows a `?` and comes to look. Sneaking is silent.
+4. Hide in wardrobes, beds and sofas.
+5. Spill the juice or knock over the books to send the homeowner off to clean
    up for a while. Each one works only once per try.
-5. When you have every diamond, escape through the front door.
+6. When you have every diamond, escape through the front door.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
@@ -97,7 +101,8 @@ saved. Nothing is sent to a server.
 | `src/camera.js` | Third-person camera |
 | `src/input.js`, `src/touch.js` | Keyboard and touch controls |
 | `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
-| `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, sight, path finding and signs |
+| `src/noise.js` | How far the player is heard, and the ring that shows it |
+| `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/audio.js` | Sound effects |
 
 ### Adding a house

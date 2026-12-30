@@ -13,6 +13,10 @@ const JUMP_SPEED = 7;
 const GRAVITY = 20;
 const TURN_RATE = 14;
 const SNEAK_STEP_VOLUME = 0.25;
+// How far the player is heard, in metres. Sneaking is silent.
+const RUN_NOISE_RADIUS = 3;
+const LAND_NOISE_RADIUS = 4.5;
+const LAND_NOISE_SECONDS = 0.3;
 
 const COLORS = {
   skin: 0xffd23f,
@@ -22,7 +26,8 @@ const COLORS = {
   shoes: 0xff5d5d,
 };
 
-export function createPlayer() {
+/** `noise` comes from src/noise.js. */
+export function createPlayer(noise) {
   const model = createCharacter({
     colors: COLORS,
     face: createPlayerFace(COLORS.skin),
@@ -88,7 +93,10 @@ export function createPlayer() {
         SIZE,
         solids,
       );
-      if (result.grounded && !grounded) playSound('land');
+      if (result.grounded && !grounded) {
+        playSound('land', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 });
+        if (!sneaking) noise.make(LAND_NOISE_RADIUS, LAND_NOISE_SECONDS);
+      }
       grounded = result.grounded;
       if (grounded || result.bumpedHead) verticalSpeed = 0;
 
@@ -101,7 +109,11 @@ export function createPlayer() {
 
       // Use the distance really covered, so legs stop when a wall is in the way.
       const covered = Math.hypot(position.x - startX, position.z - startZ);
-      model.animate(delta, delta > 0 ? covered / delta : 0, { sneaking, grounded });
+      const coveredSpeed = delta > 0 ? covered / delta : 0;
+      model.animate(delta, coveredSpeed, { sneaking, grounded });
+      // A joystick that is only pushed a little is as quiet as sneaking.
+      const effort = (coveredSpeed - SNEAK_SPEED) / (WALK_SPEED - SNEAK_SPEED);
+      if (grounded && !sneaking && effort > 0) noise.make(RUN_NOISE_RADIUS * Math.min(effort, 1));
     },
   };
 }

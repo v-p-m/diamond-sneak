@@ -1,5 +1,5 @@
-// The homeowner: walks a round through the house, looks for the player, and
-// goes to clean up when there is a mess.
+// The homeowner: walks a round through the house, looks for the player, goes to
+// clean up when there is a mess, and comes to look when there is a noise.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -20,6 +20,12 @@ const SIGN_HEIGHT = 2.65;
 const LOOK_SECONDS = 2;
 const LOOK_ANGLE = 0.8;
 const ALERT_SECONDS = 1;
+// After a noise, a moment of wondering before turning round. This is the time to
+// get away.
+const WONDER_SECONDS = 0.7;
+const SEARCH_SECONDS = 2.5;
+// Follow the noise only when it has moved this far.
+const NOISE_MOVED_DISTANCE = 0.7;
 const CLEAN_SECONDS = 9;
 // Stand next to the mess, not in it.
 const CLEAN_DISTANCE = 0.9;
@@ -64,13 +70,17 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   const signs = createSigns();
   group.add(model.root, vision.cone, signs.group);
 
-  // 'patrol', 'look', 'alert', 'hurry' or 'clean'.
+  // 'patrol' and 'look' are the normal round. A mess leads to 'alert', 'hurry'
+  // and 'clean', and a noise to 'wonder', 'alert', 'approach' and 'search'.
   let state = 'patrol';
   let stateTime = 0;
   let patrolIndex = 0;
   let path = [];
   let lookHeading = 0;
+  // The mess to clean, if any. It matters more than any noise.
   let mess = null;
+  // The place of the mess or the noise.
+  let target = null;
   let notice = 0;
   let hasNoticed = false;
   let curiosity = 0;
@@ -113,17 +123,37 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     return pace;
   }
 
-  /** Do what the current state needs. Returns the walking speed. */
-  function act(delta) {
-    stateTime += delta;
-
-    if (state === 'patrol' || state === 'look') {
-      mess = messes.find(({ needsCleaning }) => needsCleaning) ?? null;
-      if (mess) {
-        enter('alert');
-        playSound('alert');
-      }
+  /** Look for something that needs attention. */
+  function checkSurroundings(noise) {
+    if (mess) return;
+    mess = messes.find(({ needsCleaning }) => needsCleaning) ?? null;
+    if (mess) {
+      target = mess.spill;
+      enter('alert');
+      playSound('alert');
+      return;
     }
+    if (!noise.reaches(position)) return;
+    const { x, z } = noise.position;
+    if (state === 'patrol' || state === 'look' || state === 'search') {
+      target = { x, z };
+      enter('wonder');
+      playSound('alert');
+    } else if (flatDistance(target, noise.position) > NOISE_MOVED_DISTANCE) {
+      target = { x, z };
+      if (state === 'approach') path = paths.findPath(position, target);
+    }
+  }
+
+  /** Look left and right around the heading from before. */
+  function lookAround(seconds, delta) {
+    turnTo(lookHeading + Math.sin((stateTime / seconds) * Math.PI * 2) * LOOK_ANGLE, delta);
+  }
+
+  /** Do what the current state needs. Returns the walking speed. */
+  function act(delta, noise) {
+    stateTime += delta;
+    checkSurroundings(noise);
 
     switch (state) {
       case 'patrol': {
@@ -135,18 +165,33 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
         return speed;
       }
       case 'look':
-        turnTo(lookHeading + Math.sin((stateTime / LOOK_SECONDS) * Math.PI * 2) * LOOK_ANGLE, delta);
+        lookAround(LOOK_SECONDS, delta);
         if (stateTime >= LOOK_SECONDS) {
           patrolIndex = (patrolIndex + 1) % patrol.length;
           startPatrol();
         }
         return 0;
+      case 'wonder':
+        if (stateTime >= WONDER_SECONDS) enter('alert');
+        return 0;
       case 'alert':
-        turnTo(headingTo(position, mess.spill), delta);
+        turnTo(headingTo(position, target), delta);
         if (stateTime >= ALERT_SECONDS) {
-          path = paths.findPath(position, mess.spill);
-          enter('hurry');
+          path = paths.findPath(position, target);
+          enter(mess ? 'hurry' : 'approach');
         }
+        return 0;
+      case 'approach': {
+        const speed = walk(homeowner.patrolSpeed, delta);
+        if (path.length === 0) {
+          lookHeading = rotation.y;
+          enter('search');
+        }
+        return speed;
+      }
+      case 'search':
+        lookAround(SEARCH_SECONDS, delta);
+        if (stateTime >= SEARCH_SECONDS) startPatrol();
         return 0;
       case 'hurry': {
         const speed = walk(HURRY_SPEED, delta);
@@ -201,7 +246,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     );
   }
 
-  const isCurious = () => state === 'alert' || state === 'hurry';
+  const isCurious = () => ['wonder', 'alert', 'hurry', 'approach', 'search'].includes(state);
 
   function draw(delta) {
     curiosity += (Number(isCurious()) - curiosity) * (1 - Math.exp(-CURIOSITY_RATE * delta));
@@ -223,6 +268,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       patrolIndex = 1 % patrol.length;
       rotation.y = headingTo(position, patrol[patrolIndex]);
       mess = null;
+      target = null;
       notice = 0;
       hasNoticed = false;
       curiosity = 0;
@@ -234,10 +280,13 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       draw(0);
     },
 
-    /** Advance one frame. Returns true when the player gets caught. */
-    update(delta, player) {
+    /**
+     * Advance one frame. `noise` comes from src/noise.js. Returns true when the
+     * player gets caught.
+     */
+    update(delta, player, noise) {
       loudness = Math.max(1 - flatDistance(position, player.position) / HEARING_DISTANCE, 0);
-      const speed = act(delta);
+      const speed = act(delta, noise);
       model.setExpression(notice > 0.2 ? 'alarmed' : isCurious() ? 'curious' : 'calm');
       model.animate(delta, speed);
       if (state === 'clean') poseCleaning();

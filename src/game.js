@@ -9,6 +9,7 @@ import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
 import { createLighting } from './lighting.js';
+import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createTouchControls } from './touch.js';
 
@@ -46,8 +47,9 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   const scene = new THREE.Scene();
   const lighting = createLighting(scene);
 
-  const player = createPlayer();
-  scene.add(player.object);
+  const noise = createNoise();
+  const player = createPlayer(noise);
+  scene.add(player.object, noise.ring);
 
   // These belong to the current level. loadLevel() replaces them.
   let currentLayout = null;
@@ -120,12 +122,13 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       player.update(delta, controls, rig.yaw, house.solids);
       if (!wasCaught) diamonds.collectNear(player.position);
     }
+    noise.update(delta, player.position);
     if (wasCaught) {
       caughtTime += delta;
       homeowner.pointAt(delta, player.position);
     } else {
       elapsed += delta;
-      if (homeowner.update(delta, player)) {
+      if (homeowner.update(delta, player, noise)) {
         caughtTime = 0;
         playSound('caught');
       }
@@ -158,6 +161,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       caughtTime = null;
       elapsed = 0;
       player.spawn(house.spawn);
+      noise.reset();
       rig.reset();
       reportStatus();
       run();
