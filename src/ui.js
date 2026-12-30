@@ -1,6 +1,6 @@
 // DOM rendering for the menu, HUD, dialogs and banners. Holds no game rules.
 
-import { applyTranslations, getLanguage, t } from './i18n.js';
+import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
 import { onPress } from './touch.js';
 
 const byId = (id) => document.getElementById(id);
@@ -19,6 +19,7 @@ const elements = {
   gameView: byId('game-view'),
   noWebgl: byId('no-webgl'),
   controlsHint: byId('controls-hint'),
+  tutorialHint: byId('tutorial-hint'),
   touchControls: byId('touch-controls'),
   prompt: byId('btn-prompt'),
   debugComplete: byId('btn-debug-complete'),
@@ -63,6 +64,9 @@ export function bindActions(actions) {
   });
   document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
     button.addEventListener('click', () => actions.toggleSound());
+  });
+  document.querySelectorAll('[data-action="toggle-easy"]').forEach((button) => {
+    button.addEventListener('click', () => actions.toggleEasyMode());
   });
   // The buttons inside the game have sounds of their own.
   document.addEventListener('click', (event) => {
@@ -139,6 +143,11 @@ export function render(state) {
     button.setAttribute('aria-label', t(state.muted ? 'soundOn' : 'soundOff'));
   });
 
+  document.querySelectorAll('[data-action="toggle-easy"]').forEach((button) => {
+    button.textContent = `🐢 ${t(state.easyMode ? 'easyModeOn' : 'easyModeOff')}`;
+    button.classList.toggle('btn-on', state.easyMode);
+  });
+
   elements.menu.hidden = state.screen !== 'menu';
   elements.game.hidden = state.screen !== 'game';
   elements.version.textContent = `v${state.version}`;
@@ -156,7 +165,9 @@ export function render(state) {
   elements.menuButton.hidden = !state.webglFailed;
 
   elements.noWebgl.hidden = !state.webglFailed;
-  elements.controlsHint.hidden = state.webglFailed;
+  // One thing to read at a time: the tutorial explains the controls too.
+  elements.controlsHint.hidden = state.webglFailed || state.hint !== null;
+  renderTutorialHint(state);
   elements.controlsHint.textContent = t(state.touch ? 'controlsTouch' : 'controls');
   elements.touchControls.hidden = !state.touch || state.webglFailed;
   elements.gameView.classList.toggle('touch', state.touch);
@@ -185,6 +196,16 @@ export function render(state) {
   elements.consent.hidden = !state.consentOpen;
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
+}
+
+function renderTutorialHint({ hint, touch, webglFailed }) {
+  const shown = hint !== null && !webglFailed;
+  elements.tutorialHint.hidden = !shown;
+  if (!shown) return;
+  const touchKey = `hint-${hint}-touch`;
+  const text = `💡 ${t(touch && hasText(touchKey) ? touchKey : `hint-${hint}`)}`;
+  // Screen readers repeat the hint whenever it is written.
+  if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
 }
 
 function renderHouses({ levelCount, unlockedLevel, bestStars }) {

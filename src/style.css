@@ -73,6 +73,10 @@ p {
   background: #ffd43b;
 }
 
+.btn-on {
+  background: #b8f0b0;
+}
+
 .btn-small {
   min-height: 44px;
   padding: 8px 16px;
@@ -367,6 +371,22 @@ p {
   text-align: center;
 }
 
+.tutorial-hint {
+  max-width: 560px;
+  padding: 12px 20px;
+  border: 4px solid #ffd43b;
+  border-radius: 16px;
+  background: #fffbea;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.touch .tutorial-hint {
+  padding: 8px 14px;
+  font-size: 1rem;
+}
+
 .no-webgl {
   max-width: 480px;
   margin: 96px auto 0;
@@ -428,6 +448,10 @@ p {
 
 .goals .star {
   font-size: 1.4rem;
+}
+
+.dialog-option {
+  margin-top: 16px;
 }
 
 .dialog-actions {

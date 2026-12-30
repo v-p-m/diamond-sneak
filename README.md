@@ -6,6 +6,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 
 - Four houses, each unlocked by finishing the one before it
 - Up to three stars for every house
+- Short hints in the first house, and an easy mode for young players
 - English and Finnish, switched at any time with one button
 - Keyboard and mouse, or touch controls on phones and tablets
 - Runs in the browser as a static site, with no external services
@@ -30,6 +31,13 @@ sleepy homeowner spots you. Nothing scary, no violence.
 Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
 the most stars you have earned in one try.
+
+The first house shows short hints, one at a time. They continue where they left
+off after being caught, and start again when the page is reloaded.
+
+**Easy mode** makes the homeowner walk slower, and gives you twice as long to get
+out of the light before you are caught. Switch it on or off in the main menu, or
+after being caught. It earns the same stars.
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -80,8 +88,9 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the stars and the language are kept in `localStorage` on that device. If not, the
-game still works, but forgets the progress when it is closed. The choice can be
+houses, the stars, the language and the easy mode setting are kept in
+`localStorage` on that device. If not, the game still works, but forgets the
+progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never
 saved. Nothing is sent to a server.
 
@@ -106,6 +115,7 @@ saved. Nothing is sent to a server.
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
 | `src/squeaks.js` | Floor tiles that squeak |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
+| `src/tutorial.js` | Hints in the first house |
 | `src/audio.js` | Sound effects |
 
 ### Adding a house

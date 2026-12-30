@@ -15,12 +15,14 @@
 // - `squeakyTiles` (optional) are one metre wide and make a noise when the player
 //   steps on them. Leave a way around, or make the row one tile deep so that it
 //   can be jumped over, also while sneaking.
+// - `tutorial` (optional) shows the hints from src/tutorial.js.
 //
 // Windows, paintings and the yard are added automatically.
 
 export const LEVELS = [
   // House 1: two rooms and a slow homeowner.
   {
+    tutorial: true,
     targetSeconds: 60,
     ground: 0x6fd35a,
     wallColor: 0xfff3d6,

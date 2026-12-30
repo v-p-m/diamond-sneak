@@ -39,6 +39,22 @@ const STRINGS = {
     controlsTouch: 'Look: drag the picture · Zoom: pinch',
     sneak: 'Sneak',
     jump: 'Jump',
+    'hint-move': 'Walk with W, A, S, D or the arrow keys.',
+    'hint-move-touch': 'Walk with the round joystick.',
+    'hint-look': 'Drag with the mouse to look around.',
+    'hint-look-touch': 'Drag the picture to look around.',
+    'hint-diamonds': 'Collect all the diamonds!',
+    'hint-light': 'The homeowner sees what is in the light on the floor. Stay out of it!',
+    'hint-sneak': 'Hold Shift to sneak. Then nobody hears you!',
+    'hint-sneak-touch': 'Tap Sneak and walk. Then nobody hears you!',
+    'hint-jump': 'Press Space to jump. You can climb on boxes!',
+    'hint-jump-touch': 'Tap Jump. You can climb on boxes!',
+    'hint-hide': 'Go to a wardrobe, bed or sofa and press E to hide.',
+    'hint-hide-touch': 'Go to a wardrobe, bed or sofa and tap the yellow button to hide.',
+    'hint-mess': 'Press E next to the juice or the books. The homeowner will go and clean up!',
+    'hint-mess-touch': 'Tap the yellow button next to the juice or the books. The homeowner will go and clean up!',
+    easyModeOn: 'Easy mode: on',
+    easyModeOff: 'Easy mode: off',
     soundOff: 'Turn sound off',
     soundOn: 'Turn sound on',
     noWebgl: 'Oh no! This browser cannot show 3D games. Try another browser.',
@@ -48,7 +64,7 @@ const STRINGS = {
     storageSettings: 'Storage settings',
     consentTitle: 'Can we save your game?',
     consentText:
-      'We can save your open houses, stars and language on this device. Nothing is sent anywhere. If you say no, you can still play, but the game forgets your progress when you close it.',
+      'We can save your open houses, stars, language and easy mode on this device. Nothing is sent anywhere. If you say no, you can still play, but the game forgets your progress when you close it.',
     consentAccept: 'Yes, save',
     consentDecline: 'No thanks',
   },
@@ -90,6 +106,22 @@ const STRINGS = {
     controlsTouch: 'Katso: vedä kuvaa · Zoomaa: nipistä',
     sneak: 'Hiivi',
     jump: 'Hyppää',
+    'hint-move': 'Kävele näppäimillä W, A, S, D tai nuolilla.',
+    'hint-move-touch': 'Kävele pyöreällä ohjaimella.',
+    'hint-look': 'Katso ympärillesi raahaamalla hiirellä.',
+    'hint-look-touch': 'Katso ympärillesi vetämällä kuvaa.',
+    'hint-diamonds': 'Kerää kaikki timantit!',
+    'hint-light': 'Talon asukas näkee sen, mikä on lattian valokeilassa. Pysy poissa siitä!',
+    'hint-sneak': 'Hiivi pitämällä Shift pohjassa. Silloin kukaan ei kuule sinua!',
+    'hint-sneak-touch': 'Paina Hiivi ja kävele. Silloin kukaan ei kuule sinua!',
+    'hint-jump': 'Hyppää välilyönnillä. Voit kiivetä laatikoiden päälle!',
+    'hint-jump-touch': 'Paina Hyppää. Voit kiivetä laatikoiden päälle!',
+    'hint-hide': 'Mene kaapin, sängyn tai sohvan luo ja piiloudu painamalla E.',
+    'hint-hide-touch': 'Mene kaapin, sängyn tai sohvan luo ja piiloudu painamalla keltaista nappia.',
+    'hint-mess': 'Paina E mehun tai kirjojen vieressä. Talon asukas lähtee siivoamaan!',
+    'hint-mess-touch': 'Paina keltaista nappia mehun tai kirjojen vieressä. Talon asukas lähtee siivoamaan!',
+    easyModeOn: 'Helppo tila: päällä',
+    easyModeOff: 'Helppo tila: pois',
     soundOff: 'Äänet pois',
     soundOn: 'Äänet päälle',
     noWebgl: 'Voi ei! Tämä selain ei näytä 3D-pelejä. Kokeile toista selainta.',
@@ -99,7 +131,7 @@ const STRINGS = {
     storageSettings: 'Tallennusasetukset',
     consentTitle: 'Saammeko tallentaa pelisi?',
     consentText:
-      'Voimme tallentaa avatut talot, tähdet ja kielen tälle laitteelle. Mitään ei lähetetä minnekään. Jos vastaat ei, voit silti pelata, mutta peli unohtaa edistymisesi, kun suljet sen.',
+      'Voimme tallentaa avatut talot, tähdet, kielen ja helpon tilan tälle laitteelle. Mitään ei lähetetä minnekään. Jos vastaat ei, voit silti pelata, mutta peli unohtaa edistymisesi, kun suljet sen.',
     consentAccept: 'Kyllä, tallenna',
     consentDecline: 'Ei kiitos',
   },
@@ -133,6 +165,11 @@ export function toggleLanguage() {
 
 export function onLanguageChange(listener) {
   listeners.add(listener);
+}
+
+/** Whether there is a text for a key. */
+export function hasText(key) {
+  return Object.hasOwn(STRINGS.en, key);
 }
 
 /** Translate a key, filling {placeholders} from params. */

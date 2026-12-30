@@ -16,10 +16,13 @@ const state = {
   levelComplete: false,
   caught: false,
   paused: false,
+  // Chosen by the player. Used from the start of the next try.
+  easyMode: false,
   // The game reports these through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
   prompt: null,
+  hint: null,
   seconds: 0,
   noticed: false,
   webglFailed: false,
@@ -52,6 +55,7 @@ function save() {
     language: i18n.getLanguage(),
     unlockedLevel: progress.getUnlockedLevel(),
     stars: progress.getBestStars(),
+    easyMode: state.easyMode,
   });
 }
 
@@ -76,7 +80,7 @@ function startGame() {
     render();
     return;
   }
-  game.start(LEVELS[state.level - 1]);
+  game.start(LEVELS[state.level - 1], { easyMode: state.easyMode });
 }
 
 function openMenu() {
@@ -148,6 +152,11 @@ ui.bindActions({
   tryAgain: () => startLevel(state.level),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
+  toggleEasyMode: () => {
+    state.easyMode = !state.easyMode;
+    save();
+    render();
+  },
   toggleSound: () => {
     audio.toggleMuted();
     render();
@@ -182,6 +191,7 @@ for (const type of ['pointerup', 'keydown']) {
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 progress.restoreBestStars(saved?.stars);
+state.easyMode = saved?.easyMode === true;
 i18n.setLanguage(i18n.isLanguage(saved?.language) ? saved.language : i18n.detectLanguage());
 i18n.onLanguageChange(() => {
   save();

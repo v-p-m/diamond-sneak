@@ -13,6 +13,7 @@ import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createSqueakyTiles } from './squeaks.js';
 import { createTouchControls } from './touch.js';
+import { createTutorial } from './tutorial.js';
 
 // After a pause, such as a hidden tab, continue with a normal-sized step.
 const MAX_FRAME_SECONDS = 0.05;
@@ -32,7 +33,7 @@ function disposeModels(object) {
 
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
- * `onStatus` gets { diamondsFound, diamondsTotal, prompt, seconds, noticed }
+ * `onStatus` gets { diamondsFound, diamondsTotal, prompt, hint, seconds, noticed }
  * when any of them changes. `onEscape` gets { seconds, noticed } when the player
  * leaves with all the diamonds, and `onCaught` is called when the homeowner has
  * caught the player.
@@ -63,6 +64,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
 
   const input = createInput(createTouchControls(container.querySelector('.touch-controls')));
   const rig = createCameraRig(canvas);
+  const tutorial = createTutorial();
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
@@ -100,6 +102,12 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   }
   new ResizeObserver(resize).observe(container);
 
+  /** The tutorial hint to show. It makes way for the last dash to the door. */
+  function currentHint() {
+    if (!currentLayout.tutorial || caughtTime !== null || diamonds.allFound) return null;
+    return tutorial.hint;
+  }
+
   function reportStatus() {
     const action = caughtTime === null ? interactions.current() : null;
     house.highlight(action?.target ?? null);
@@ -107,6 +115,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
       prompt: action && { key: action.key, enabled: action.run !== null },
+      hint: currentHint(),
       ...runResult(),
     };
     const serialized = JSON.stringify(status);
@@ -132,6 +141,14 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       homeowner.pointAt(delta, player.position);
     } else {
       elapsed += delta;
+      if (currentLayout.tutorial) {
+        tutorial.update(delta, {
+          player,
+          yaw: rig.yaw,
+          diamondsFound: diamonds.found,
+          messesMade: house.messes.filter(({ used }) => used).length,
+        });
+      }
       if (homeowner.update(delta, player, noise)) {
         caughtTime = 0;
         playSound('caught');
@@ -156,19 +173,20 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
 
   return {
     /** Start a house from src/levels.js from the beginning. */
-    start(layout) {
+    start(layout, { easyMode }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
       house.reset();
       diamonds.reset();
       interactions.reset();
-      homeowner.reset();
+      homeowner.reset({ easyMode });
       squeakyTiles.reset();
       caughtTime = null;
       elapsed = 0;
       player.spawn(house.spawn);
       noise.reset();
       rig.reset();
+      tutorial.restart();
       reportStatus();
       run();
     },

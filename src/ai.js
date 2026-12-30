@@ -39,6 +39,9 @@ const NOTICE_SNEAKING_SECONDS = 1;
 const FORGET_SECONDS = 1.2;
 // How fast the light on the floor turns yellow and back.
 const CURIOSITY_RATE = 6;
+// Easy mode: a slower homeowner, and more time before the player is caught.
+const EASY_SPEED_FACTOR = 0.7;
+const EASY_NOTICE_FACTOR = 2;
 const TOUCH_DISTANCE = 0.7;
 const PLAYER_JUMP_CLEARANCE = 1.7;
 
@@ -85,6 +88,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let hasNoticed = false;
   let curiosity = 0;
   let loudness = 0;
+  let easy = false;
 
   function enter(next) {
     state = next;
@@ -107,8 +111,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   }
 
   /** Walk along the path. Returns the speed, which is 0 at the end. */
-  function walk(speed, delta) {
+  function walk(normalSpeed, delta) {
     if (path.length === 0) return 0;
+    const speed = normalSpeed * (easy ? EASY_SPEED_FACTOR : 1);
     const [next] = path;
     const distance = flatDistance(position, next);
     const remainingTurn = distance > 0 ? turnTo(headingTo(position, next), delta) : 0;
@@ -232,9 +237,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       !player.hidden && state !== 'clean' && vision.canSee(position, rotation.y, player.position);
     if (seen && notice === 0) playSound('noticed');
     if (seen) hasNoticed = true;
-    const rate = seen
-      ? 1 / (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS)
-      : -1 / FORGET_SECONDS;
+    const noticeSeconds =
+      (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS) * (easy ? EASY_NOTICE_FACTOR : 1);
+    const rate = seen ? 1 / noticeSeconds : -1 / FORGET_SECONDS;
     notice = THREE.MathUtils.clamp(notice + rate * delta, 0, 1);
   }
 
@@ -263,7 +268,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       return hasNoticed;
     },
 
-    reset() {
+    /** Go back to the start of the round. */
+    reset({ easyMode }) {
+      easy = easyMode;
       position.set(patrol[0].x, 0, patrol[0].z);
       patrolIndex = 1 % patrol.length;
       rotation.y = headingTo(position, patrol[patrolIndex]);
