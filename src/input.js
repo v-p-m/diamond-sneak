@@ -58,8 +58,13 @@ export function createInput(touch) {
 
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  // Key releases are not reported while the window is in the background.
+  // Releases are not reported while the window is in the background. Tablets
+  // may hide the page without a blur event.
   window.addEventListener('blur', reset);
+  window.addEventListener('pagehide', reset);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) reset();
+  });
   onPress(touch.jumpButton, () => {
     if (enabled) jumpTapped = true;
   });

@@ -2,6 +2,7 @@
 // Anything that blocks the view of the player turns see-through.
 
 import * as THREE from 'three';
+import { onRelease } from './touch.js';
 
 const FIELD_OF_VIEW = 55;
 const START = { yaw: 0, pitch: 0.65, distance: 7.5 };
@@ -53,9 +54,9 @@ export function createCameraRig(canvas) {
     yaw -= (next.x - last.x) * DRAG_SPEED;
     pitch = THREE.MathUtils.clamp(pitch + (next.y - last.y) * DRAG_SPEED, ...PITCH_RANGE);
   });
-  // Fires after a release, a cancel, and when the canvas is hidden mid-drag.
-  canvas.addEventListener('lostpointercapture', (event) => {
-    pointers.delete(event.pointerId);
+  onRelease(canvas, (pointerId) => {
+    if (pointerId === null) pointers.clear();
+    else pointers.delete(pointerId);
   });
   // Dragging with the right button should not open a menu.
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());

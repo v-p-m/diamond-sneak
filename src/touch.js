@@ -36,6 +36,27 @@ export function onPress(button, handler) {
   });
 }
 
+/**
+ * Run `handler` when a finger or the mouse lets go of a drag that started on
+ * `element`. Gets the pointer id, or null when no finger is left on the element.
+ * No single event is trusted to report every release: one that is missed would
+ * leave the player walking. The handler may run several times per release.
+ */
+export function onRelease(element, handler) {
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    window.addEventListener(type, (event) => handler(event.pointerId), true);
+  }
+  // Touch events list the fingers that are really on the screen. A touch keeps
+  // the target it started on, wherever the finger moves.
+  const checkFingers = (event) => {
+    const held = [...event.touches].some((finger) => element.contains(finger.target));
+    if (!held) handler(null);
+  };
+  for (const type of ['touchend', 'touchcancel']) {
+    window.addEventListener(type, checkFingers, { capture: true, passive: true });
+  }
+}
+
 /** `root` holds the elements marked with data-touch in index.html. */
 export function createTouchControls(root) {
   const find = (name) => root.querySelector(`[data-touch="${name}"]`);
@@ -77,25 +98,24 @@ export function createTouchControls(root) {
   }
 
   stick.addEventListener('pointerdown', (event) => {
-    if (stickPointer !== null) return;
+    // The newest finger always takes over, so the stick can never get stuck.
     stickPointer = event.pointerId;
-    stick.setPointerCapture(event.pointerId);
     followPointer(event);
+    stick.setPointerCapture(event.pointerId);
   });
   stick.addEventListener('pointermove', (event) => {
     if (event.pointerId === stickPointer) followPointer(event);
   });
-  // Fires after a release, a cancel, and when the stick is hidden mid-drag.
-  stick.addEventListener('lostpointercapture', (event) => {
-    if (event.pointerId === stickPointer) releaseStick();
+  onRelease(stick, (pointerId) => {
+    if (pointerId === null || pointerId === stickPointer) releaseStick();
   });
 
   jumpButton.addEventListener('pointerdown', (event) => {
     jumpPointer = event.pointerId;
     jumpButton.setPointerCapture(event.pointerId);
   });
-  jumpButton.addEventListener('lostpointercapture', () => {
-    jumpPointer = null;
+  onRelease(jumpButton, (pointerId) => {
+    if (pointerId === null || pointerId === jumpPointer) jumpPointer = null;
   });
 
   // A switch, because holding it down would take a third finger.
