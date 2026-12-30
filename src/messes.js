@@ -2,9 +2,11 @@
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
-import { addBlock } from './blocks.js';
+import { addBlock, mergeBlocks } from './blocks.js';
+import { createHighlight } from './highlight.js';
 
 const JUICE = 0xff9f1c;
+const WHITE = 0xffffff;
 const BOOK_COLORS = [0xff5d5d, 0x4dabf7, 0xffd43b, 0x58d64a, 0x9b7bff];
 const POP_RATE = 5;
 
@@ -15,6 +17,7 @@ function addCylinder(parent, color, [top, bottom, height], y) {
   );
   mesh.position.y = y;
   mesh.castShadow = true;
+  mesh.receiveShadow = true;
   parent.add(mesh);
 }
 
@@ -29,22 +32,73 @@ function createPitcher() {
   return pitcher;
 }
 
+/** A puddle outline with soft round lobes, `radius` metres on average. */
+function createPuddleShape(radius) {
+  const outline = Array.from({ length: 60 }, (_, index) => {
+    const angle = (index / 60) * Math.PI * 2;
+    const reach = radius * (1 + 0.15 * Math.sin(angle * 5) + 0.09 * Math.sin(angle * 3 + 1));
+    return new THREE.Vector2(Math.cos(angle) * reach, Math.sin(angle) * reach);
+  });
+  return new THREE.Shape(outline);
+}
+
+function addOrangeSlice(parent, [x, y, z], [tiltX, tiltZ]) {
+  const slice = new THREE.Group();
+  addCylinder(slice, 0xff8c1a, [0.13, 0.13, 0.035], 0);
+  addCylinder(slice, 0xfff0c2, [0.115, 0.115, 0.039], 0);
+  for (let index = 0; index < 6; index += 1) {
+    const segment = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.1, 0.1, 0.043, 4, 1, false, (index / 6) * Math.PI * 2 + 0.1, 0.85),
+      new THREE.MeshLambertMaterial({ color: JUICE }),
+    );
+    slice.add(segment);
+  }
+  slice.position.set(x, y, z);
+  slice.rotation.set(tiltX, 0, tiltZ);
+  parent.add(slice);
+}
+
 function createSpilledJuice() {
   const spill = new THREE.Group();
-  const material = new THREE.MeshLambertMaterial({ color: JUICE });
-  // Overlapping circles make one splat. Height steps avoid flickering.
-  const circles = [[0, 0, 0.55], [0.5, 0.15, 0.3], [-0.45, 0.25, 0.32], [0.1, 0.5, 0.26], [-0.2, -0.45, 0.24], [0.75, -0.25, 0.1]];
-  circles.forEach(([x, z, radius], index) => {
-    const circle = new THREE.Mesh(new THREE.CircleGeometry(radius, 20), material);
-    circle.rotation.x = -Math.PI / 2;
-    circle.position.set(x, 0.03 + index * 0.002, z);
-    circle.receiveShadow = true;
-    spill.add(circle);
+  const material = new THREE.MeshPhongMaterial({
+    color: JUICE,
+    emissive: 0x552200,
+    specular: 0xffffff,
+    shininess: 80,
   });
+  // Low enough to stay under the light that shows what the homeowner sees.
+  const puddle = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(createPuddleShape(0.62), {
+      depth: 0.005,
+      bevelThickness: 0.015,
+      bevelSize: 0.03,
+      bevelSegments: 3,
+    }),
+    material,
+  );
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.position.y = 0.02;
+  puddle.receiveShadow = true;
+  spill.add(puddle);
+
+  // Round drops that splashed out of the puddle.
+  for (const [x, z, radius] of [[0.92, 0.2, 0.1], [0.8, -0.5, 0.07], [-0.9, -0.25, 0.09], [-0.7, 0.6, 0.11], [0.3, 0.92, 0.08], [-0.15, -0.95, 0.07]]) {
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8), material);
+    drop.scale.y = 0.45;
+    drop.position.set(x, 0.02, z);
+    drop.castShadow = true;
+    spill.add(drop);
+  }
+
   const pitcher = createPitcher();
   pitcher.rotation.set(0, 0.6, Math.PI / 2);
-  pitcher.position.set(0.1, 0.2, 0);
+  pitcher.position.set(0.15, 0.2, 0);
   spill.add(pitcher);
+  addOrangeSlice(spill, [-0.45, 0.06, 0.3], [0.15, 0.1]);
+  addOrangeSlice(spill, [0.35, 0.14, 0.42], [1.1, 0.5]);
+  for (const [x, z, angle] of [[-0.42, -0.2, 0.4], [-0.2, 0.52, 1.1], [0.4, -0.38, 0.8]]) {
+    addBlock(spill, 0xd6f5ff, [0.13, 0.13, 0.13], [x, 0.09, z]).rotation.set(0.15, angle, 0.1);
+  }
   return spill;
 }
 
@@ -52,10 +106,11 @@ function addBook(parent, color, [x, y, z], angle) {
   const book = new THREE.Group();
   addBlock(book, color, [0.46, 0.1, 0.34], [0, 0, 0]);
   // White pages show on the three open sides.
-  addBlock(book, 0xffffff, [0.44, 0.06, 0.36], [0.02, 0, 0]);
+  addBlock(book, WHITE, [0.44, 0.06, 0.36], [0.02, 0, 0]);
   book.position.set(x, y, z);
   book.rotation.y = angle;
   parent.add(book);
+  return book;
 }
 
 function createBookStack() {
@@ -66,10 +121,39 @@ function createBookStack() {
   return stack;
 }
 
+/** A book lying open, or standing like a tent when `tent` is true. */
+function addOpenBook(parent, color, [x, y, z], turn, tent = false) {
+  const book = new THREE.Group();
+  for (const side of [-1, 1]) {
+    // Each half turns around the spine in the middle.
+    const half = new THREE.Group();
+    addBlock(half, color, [0.36, 0.03, 0.46], [side * 0.18, 0, 0]);
+    addBlock(half, 0xfffdf2, [0.32, 0.05, 0.42], [side * 0.17, tent ? -0.03 : 0.035, 0]);
+    if (!tent) {
+      for (const line of [-0.12, -0.04, 0.04]) {
+        addBlock(half, 0x9fb0c9, [0.22, 0.004, 0.025], [side * 0.17, 0.062, line]);
+      }
+    }
+    half.rotation.z = side * (tent ? -0.95 : 0.14);
+    book.add(half);
+  }
+  book.position.set(x, y, z);
+  book.rotation.y = turn;
+  parent.add(book);
+}
+
 function createScatteredBooks() {
   const books = new THREE.Group();
-  const places = [[-0.5, 0.07, 0.1, 0.5], [0.45, 0.07, 0.25, -0.7], [0.05, 0.07, -0.3, 1.9], [0, 0.07, 0.5, 2.6], [0.25, 0.17, 0.1, 0.2]];
-  places.forEach(([x, y, z, angle], index) => addBook(books, BOOK_COLORS[index], [x, y, z], angle));
+  const [red, blue, yellow, green, purple] = BOOK_COLORS;
+  addOpenBook(books, red, [-0.45, 0.03, 0.25], 0.5);
+  addOpenBook(books, yellow, [0.55, 0.32, -0.1], -0.6, true);
+  addBook(books, blue, [0.1, 0.07, 0.6], 2.6);
+  addBook(books, green, [0, 0.07, -0.45], 1.9);
+  // The last one leans on the green one.
+  addBook(books, purple, [-0.22, 0.17, -0.42], 0.3).rotation.z = 0.35;
+  for (const [x, z, angle] of [[0.62, 0.5, 0.4], [-0.75, -0.3, 1.2], [0.4, -0.75, 2.1]]) {
+    addBlock(books, WHITE, [0.24, 0.01, 0.32], [x, 0.035, z]).rotation.set(0.04, angle, 0.05);
+  }
   return books;
 }
 
@@ -84,14 +168,14 @@ const KINDS = {
  * the mess lands, and where the homeowner comes to clean it up.
  */
 export function createMess({ type, x, y, z, spill }) {
-  const tidy = KINDS[type].createTidy();
+  const tidy = mergeBlocks(KINDS[type].createTidy());
   tidy.position.set(x, y, z);
-  const messy = KINDS[type].createMessy();
+  const messy = mergeBlocks(KINDS[type].createMessy());
   messy.position.set(spill.x, 0, spill.z);
-  const group = new THREE.Group();
-  group.add(tidy, messy);
-
   const bounds = new THREE.Box3().setFromObject(tidy);
+  const highlight = createHighlight(tidy, bounds, 'mess');
+  const group = new THREE.Group();
+  group.add(tidy, messy, highlight.icon);
   const box = bounds.clone();
   let used = false;
   let cleaned = false;
@@ -103,6 +187,7 @@ export function createMess({ type, x, y, z, spill }) {
     /** Stops the player while the object stands. The camera never fades it. */
     solid: { box, bounds, materials: [] },
     spill,
+    setHighlighted: highlight.setActive,
     get used() {
       return used;
     },
@@ -117,6 +202,7 @@ export function createMess({ type, x, y, z, spill }) {
       tidy.visible = true;
       messy.visible = false;
       box.copy(bounds);
+      highlight.reset();
     },
 
     makeMess() {
@@ -140,6 +226,7 @@ export function createMess({ type, x, y, z, spill }) {
     },
 
     animate(delta) {
+      highlight.animate(delta);
       if (!used || pop === 1) return;
       pop = Math.min(pop + delta * POP_RATE, 1);
       messy.scale.setScalar(0.2 + 0.8 * pop);

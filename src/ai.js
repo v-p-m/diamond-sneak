@@ -3,16 +3,19 @@
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
-import { addBlock } from './blocks.js';
 import { createCharacter } from './character.js';
+import { createHomeownerFace } from './faces.js';
 import { createPathFinder } from './floorplan.js';
+import { dressHomeowner } from './outfits.js';
 import { createSigns } from './signs.js';
 import { createVision } from './vision.js';
 
 const HURRY_SPEED = 2.4;
 const TURN_SPEED = 3.5;
 const BODY_RADIUS = 0.4;
-const SIGN_HEIGHT = 2.45;
+// A little bigger than the player.
+const SIZE = 1.08;
+const SIGN_HEIGHT = 2.65;
 
 const LOOK_SECONDS = 2;
 const LOOK_ANGLE = 0.8;
@@ -28,24 +31,27 @@ const HEARING_DISTANCE = 11;
 const NOTICE_SECONDS = 0.45;
 const NOTICE_SNEAKING_SECONDS = 1;
 const FORGET_SECONDS = 1.2;
+// How fast the light on the floor turns yellow and back.
+const CURIOSITY_RATE = 6;
 const TOUCH_DISTANCE = 0.7;
 const PLAYER_JUMP_CLEARANCE = 1.7;
 
 const COLORS = {
   skin: 0xffb98a,
   stripe: 0xffffff,
-  shoes: 0xff9f1c,
-  face: 0x23324d,
+  shoes: 0xff8fc7,
 };
 
 const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A sleepy person in striped pyjamas, with a big moustache. */
+/** A sleepy person in striped pyjamas, dressed by src/outfits.js. */
 function createModel({ clothes, hat }, onStep) {
-  const colors = { ...COLORS, shirt: clothes, trousers: clothes, hat };
-  const model = createCharacter(colors, HURRY_SPEED, onStep);
-  addBlock(model.head, 0x8a5a33, [0.3, 0.08, 0.06], [0, 0.18, 0.23]);
+  const colors = { ...COLORS, shirt: clothes, trousers: clothes };
+  const face = createHomeownerFace(colors.skin);
+  const dress = (model) => dressHomeowner(model, { hat });
+  const model = createCharacter({ colors, face, dress, fullSpeed: HURRY_SPEED, onStep });
+  model.root.scale.setScalar(SIZE);
   return model;
 }
 
@@ -66,6 +72,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let lookHeading = 0;
   let mess = null;
   let notice = 0;
+  let curiosity = 0;
   let loudness = 0;
 
   function enter(next) {
@@ -192,9 +199,12 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     );
   }
 
+  const isCurious = () => state === 'alert' || state === 'hurry';
+
   function draw(delta) {
+    curiosity += (Number(isCurious()) - curiosity) * (1 - Math.exp(-CURIOSITY_RATE * delta));
     vision.cone.visible = state !== 'clean';
-    vision.draw(position, rotation.y, notice);
+    vision.draw(position, rotation.y, curiosity, notice);
     signs.group.position.set(position.x, SIGN_HEIGHT, position.z);
     signs.animate(delta);
   }
@@ -208,7 +218,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       rotation.y = headingTo(position, patrol[patrolIndex]);
       mess = null;
       notice = 0;
+      curiosity = 0;
       startPatrol();
+      model.setExpression('calm');
       model.resetPose();
       signs.setSymbol(null);
       signs.setTimer(null);
@@ -219,10 +231,11 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     update(delta, player) {
       loudness = Math.max(1 - flatDistance(position, player.position) / HEARING_DISTANCE, 0);
       const speed = act(delta);
+      model.setExpression(notice > 0.2 ? 'alarmed' : isCurious() ? 'curious' : 'calm');
       model.animate(delta, speed);
       if (state === 'clean') poseCleaning();
       updateNotice(delta, player);
-      signs.setSymbol(state === 'alert' || state === 'hurry' ? '?' : null);
+      signs.setSymbol(isCurious() ? '?' : null);
       signs.setTimer(state === 'clean' ? 1 - stateTime / CLEAN_SECONDS : null);
       draw(delta);
       return notice === 1 || isTouching(player);
@@ -231,6 +244,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     /** The moment after a catch: stand still and point at the player. */
     pointAt(delta, target) {
       turnTo(headingTo(position, target), delta);
+      model.setExpression('alarmed');
       model.animate(delta, 0);
       model.arms[1].rotation.x = -Math.PI / 2;
       notice = 1;

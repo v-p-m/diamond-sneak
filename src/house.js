@@ -1,29 +1,15 @@
-// Builds a house from plain layout data: floors, walls, furniture and the exit.
+// Builds a house from plain layout data: floors, walls, furniture, the exit and
+// the yard around it.
 
 import * as THREE from 'three';
 import { addBlock, createArrow } from './blocks.js';
+import { toRect } from './floorplan.js';
 import { createFurniture } from './furniture.js';
 import { createHidingSpot } from './hiding.js';
 import { createMess } from './messes.js';
-
-const WALL_HEIGHT = 2.6;
-
-/** Two-colour checkerboard with one-metre tiles. */
-function createTileTexture(colors, width, depth) {
-  const [a, b] = colors.map((color) => [
-    (color >> 16) & 255,
-    (color >> 8) & 255,
-    color & 255,
-    255,
-  ]);
-  const texture = new THREE.DataTexture(new Uint8Array([...a, ...b, ...b, ...a]), 2, 2);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(width / 2, depth / 2);
-  texture.needsUpdate = true;
-  return texture;
-}
+import { createTileTexture } from './textures.js';
+import { createWalls, DECORATION_BOTTOM, getWallBounds } from './walls.js';
+import { createYard } from './yard.js';
 
 function createFlat({ x, z, w, d }, y, materialOptions) {
   const mesh = new THREE.Mesh(
@@ -39,14 +25,14 @@ function createFlat({ x, z, w, d }, y, materialOptions) {
 /**
  * A solid is an object that stops the player. `bounds` is the box it fills on
  * screen, `box` is the box that stops the player, and the camera fades
- * `materials`, which must not be shared with other solids.
+ * `materials`, which must not be shared with other solids. Give `bounds` when
+ * the object has decorations that should not get in the way.
  */
-function createSolid(object) {
+function createSolid(object, bounds = new THREE.Box3().setFromObject(object)) {
   const materials = [];
   object.traverse((part) => {
     if (part.material) materials.push(part.material);
   });
-  const bounds = new THREE.Box3().setFromObject(object);
   const box = bounds.clone();
   box.max.y = object.userData.standHeight ?? box.max.y;
   return { object, materials, bounds, box };
@@ -94,12 +80,21 @@ function createExit(layout) {
   };
 }
 
+/** The area of the whole house, seen from above. */
+function getHouseArea(walls) {
+  const bounds = new THREE.Box3();
+  walls.forEach((wall) => bounds.union(getWallBounds(wall)));
+  return toRect(bounds);
+}
+
 /** `layout` is one of the houses in src/levels.js. */
 export function buildHouse(layout) {
   const group = new THREE.Group();
 
+  const area = getHouseArea(layout.walls);
+  const yard = createYard(area, layout.exit, layout.ground);
+
   // The small height steps keep the flat layers from flickering.
-  group.add(createFlat({ x: 0, z: 0, w: 120, d: 120 }, -0.04, { color: layout.ground }));
   for (const floor of layout.floors) {
     group.add(createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d) }));
   }
@@ -107,24 +102,31 @@ export function buildHouse(layout) {
     group.add(createFlat(rug, 0.015, { color: rug.color }));
   }
 
-  const walls = layout.walls.map((wall) =>
-    makeUnclimbable(createBlock({ ...wall, h: WALL_HEIGHT, color: layout.wallColor })),
-  );
+  const blocks = layout.blocks.map(createBlock);
+  const furniture = layout.furniture.map((piece) => createSolid(createFurniture(piece)));
   const hidingSolids = layout.hidingSpots.map((spot) => createSolid(createFurniture(spot)));
   const hidingSpots = hidingSolids.map(createHidingSpot);
   const messes = layout.messes.map(createMess);
   const exit = createExit(layout.exit);
+  // Low furniture may stand under a window or a painting.
+  const tallBounds = [...blocks, ...hidingSolids, exit]
+    .map(({ bounds }) => bounds)
+    .filter(({ max }) => max.y > DECORATION_BOTTOM);
+  const walls = createWalls(layout, area, tallBounds).map((object, index) =>
+    makeUnclimbable(createSolid(object, getWallBounds(layout.walls[index]))),
+  );
 
   const visibleSolids = [
     ...walls,
-    ...layout.blocks.map(createBlock),
-    ...layout.furniture.map((piece) => createSolid(createFurniture(piece))),
+    ...blocks,
+    ...furniture,
     ...hidingSolids,
     exit.solid,
   ];
   group.add(
+    yard.group,
     ...visibleSolids.map(({ object }) => object),
-    ...hidingSpots.map(({ arrow }) => arrow),
+    ...hidingSpots.flatMap(({ arrow, icon }) => [arrow, icon]),
     ...messes.map((mess) => mess.group),
     ...exit.parts,
   );
@@ -132,6 +134,9 @@ export function buildHouse(layout) {
   return {
     group,
     solids: [...visibleSolids, ...messes.map(({ solid }) => solid)],
+    /** Everything the camera fades when it is in front of the player. */
+    fadeable: [...visibleSolids, ...yard.trees],
+    yardArea: yard.area,
     walls,
     hidingSpots,
     messes,
@@ -146,6 +151,10 @@ export function buildHouse(layout) {
       hidingSpots.forEach((spot) => spot.reset());
       messes.forEach((mess) => mess.reset());
       exit.setOpen(false);
+    },
+    /** Mark the hiding spot or mess that E would use, or none with null. */
+    highlight(target) {
+      [...hidingSpots, ...messes].forEach((item) => item.setHighlighted(item === target));
     },
     animate(delta) {
       hidingSpots.forEach((spot) => spot.animate(delta));

@@ -9,12 +9,13 @@
 // - The front door is in the +z wall with the spawn point in front of it,
 //   because the player and the camera start out looking towards -z.
 // - The patrol never looks at the spawn point.
-// - A house fits in 20 x 14 metres, the area where the sun casts shadows.
+// - A house of up to 20 x 14 metres keeps the shadows sharp.
+//
+// Windows, paintings and the yard are added automatically.
 
 export const LEVELS = [
   // House 1: two rooms and a slow homeowner.
   {
-    sky: 0x8fdcff,
     ground: 0x6fd35a,
     wallColor: 0xfff3d6,
     homeowner: { patrolSpeed: 1.6, clothes: 0x3fb8c9, hat: 0x3f7de0 },
@@ -79,7 +80,6 @@ export const LEVELS = [
 
   // House 2: four rooms in a ring, so there is always another way round.
   {
-    sky: 0xffd9c2,
     ground: 0xa5d84a,
     wallColor: 0xe3f6e5,
     homeowner: { patrolSpeed: 1.8, clothes: 0xff8fb3, hat: 0xd6457f },
@@ -158,7 +158,6 @@ export const LEVELS = [
 
   // House 3: five rooms along a hallway, and the fastest homeowner.
   {
-    sky: 0xb9b5ff,
     ground: 0x4fc48a,
     wallColor: 0xffe6f0,
     homeowner: { patrolSpeed: 2, clothes: 0xffc53d, hat: 0xff7a1a },

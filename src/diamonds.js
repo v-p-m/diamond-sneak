@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
+import { createCanvasTexture, createGlowTexture } from './textures.js';
 
 const FLOAT_HEIGHT = 0.6;
 const PICKUP_DISTANCE = 0.6;
@@ -9,34 +10,144 @@ const PLAYER_HEIGHT = 1.75;
 const SPIN_SPEED = 2;
 const POP_SECONDS = 0.35;
 
+const GLOW_COLOR = 0x00e5ff;
+const RING_SIZE = 1.05;
+// Above the rugs, and above the light that shows what the homeowner sees.
+const RING_OFFSET = 0.06;
+const SPARKLES_EACH = 12;
+const SPARKLE_COLORS = [0xffffff, 0x00d5ff, 0xfff27a].map((color) => new THREE.Color(color));
+
 function createGem() {
   const gem = new THREE.Group();
-  const material = new THREE.MeshPhongMaterial({
+  // The clear outside, with a bright core turning the other way inside it.
+  const shell = new THREE.MeshPhongMaterial({
     color: 0x35d6ff,
-    emissive: 0x0b7fc0,
+    emissive: GLOW_COLOR,
+    emissiveIntensity: 0.45,
     specular: 0xffffff,
     shininess: 90,
     flatShading: true,
+    transparent: true,
+    opacity: 0.72,
   });
-  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 0.14, 8), material);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.28, 0.14, 8), shell);
   crown.position.y = 0.07;
-  const point = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.34, 8), material);
+  const point = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.34, 8), shell);
   point.rotation.x = Math.PI;
   point.position.y = -0.17;
-  gem.add(crown, point);
-  gem.children.forEach((mesh) => {
-    mesh.castShadow = true;
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.13),
+    new THREE.MeshPhongMaterial({
+      color: 0xffffff,
+      emissive: GLOW_COLOR,
+      emissiveIntensity: 0.6,
+      flatShading: true,
+    }),
+  );
+  core.position.y = -0.03;
+  gem.add(core, crown, point);
+  crown.castShadow = true;
+  point.castShadow = true;
+  return { gem, core };
+}
+
+/** A soft ring of light on the surface below a diamond. */
+function createRingTexture() {
+  return createCanvasTexture(128, 128, (context) => {
+    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, 'rgb(255 255 255 / 35%)');
+    gradient.addColorStop(0.55, 'rgb(255 255 255 / 30%)');
+    gradient.addColorStop(0.72, 'rgb(255 255 255 / 95%)');
+    gradient.addColorStop(1, 'rgb(255 255 255 / 0%)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 128, 128);
   });
-  return gem;
+}
+
+/** Sparkles that rise around all the diamonds, drawn as one cloud of points. */
+function createSparkles(count, texture) {
+  const total = count * SPARKLES_EACH;
+  const points = new THREE.BufferAttribute(new Float32Array(total * 3), 3);
+  // The fourth number of a colour is its opacity.
+  const colors = new THREE.BufferAttribute(new Float32Array(total * 4), 4);
+  points.setUsage(THREE.DynamicDrawUsage);
+  colors.setUsage(THREE.DynamicDrawUsage);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', points);
+  geometry.setAttribute('color', colors);
+  const cloud = new THREE.Points(
+    geometry,
+    new THREE.PointsMaterial({
+      map: texture,
+      size: 0.15,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  cloud.frustumCulled = false;
+  cloud.renderOrder = 3;
+
+  return {
+    cloud,
+    /** `pop` runs from 0 to 1 when the diamond is picked up. */
+    draw(diamondIndex, home, time, pop) {
+      for (let index = 0; index < SPARKLES_EACH; index += 1) {
+        const target = diamondIndex * SPARKLES_EACH + index;
+        // Every sparkle has its own place in the circle and its own timing.
+        const rise = (time * 0.45 + index * 0.618 + diamondIndex * 0.29) % 1;
+        const angle = index * 2.4 + time * 0.7;
+        const radius = 0.24 + (index % 3) * 0.09 + pop * 0.7;
+        points.setXYZ(
+          target,
+          home.x + Math.cos(angle) * radius,
+          home.y - 0.45 + rise * 1.25 + pop * 0.5,
+          home.z + Math.sin(angle) * radius,
+        );
+        const color = SPARKLE_COLORS[index % SPARKLE_COLORS.length];
+        colors.setXYZW(target, color.r, color.g, color.b, Math.sin(rise * Math.PI) * (1 - pop));
+      }
+      points.needsUpdate = true;
+      colors.needsUpdate = true;
+    },
+  };
 }
 
 /** `y` in a spot is the height of the surface that the diamond floats above. */
 export function createDiamonds(spots) {
   const group = new THREE.Group();
+  const glowTexture = createGlowTexture();
+  const haloMaterial = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: GLOW_COLOR,
+    opacity: 0.55,
+    depthWrite: false,
+  });
+  const ringTexture = createRingTexture();
+  const sparkles = createSparkles(spots.length, glowTexture);
+  group.add(sparkles.cloud);
+
   const diamonds = spots.map(({ x, y = 0, z }) => {
-    const gem = createGem();
-    group.add(gem);
-    return { gem, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
+    const { gem, core } = createGem();
+    // Behind the gem, but in front of the floor.
+    const halo = new THREE.Sprite(haloMaterial);
+    halo.scale.setScalar(1.15);
+    halo.renderOrder = -1;
+    gem.add(halo);
+    const ring = new THREE.Mesh(
+      new THREE.PlaneGeometry(RING_SIZE, RING_SIZE),
+      new THREE.MeshBasicMaterial({
+        map: ringTexture,
+        color: GLOW_COLOR,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(x, y + RING_OFFSET, z);
+    ring.renderOrder = 2;
+    group.add(gem, ring);
+    return { gem, core, ring, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
   });
   let time = 0;
 
@@ -79,7 +190,7 @@ export function createDiamonds(spots) {
     animate(delta) {
       time += delta;
       diamonds.forEach((diamond, index) => {
-        const { gem, home, found } = diamond;
+        const { gem, core, ring, home, found } = diamond;
         // A found diamond jumps up, grows and shrinks away.
         if (found) diamond.pop = Math.min(diamond.pop + delta / POP_SECONDS, 1);
         const { pop } = diamond;
@@ -88,6 +199,11 @@ export function createDiamonds(spots) {
         gem.position.copy(home);
         gem.position.y += Math.sin(time * 2.5 + index) * 0.07 + pop * 1.2;
         gem.rotation.y = time * SPIN_SPEED + index + pop * 6;
+        core.rotation.y = -time * SPIN_SPEED * 2.5;
+        ring.visible = pop < 1;
+        ring.scale.setScalar(1 + Math.sin(time * 2.5 + index) * 0.08 + pop);
+        ring.material.opacity = (0.75 + Math.sin(time * 2.5 + index) * 0.15) * (1 - pop);
+        sparkles.draw(index, home, time, pop);
       });
     },
   };

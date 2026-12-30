@@ -2,7 +2,7 @@
 // x and z, and has its front towards +z.
 
 import * as THREE from 'three';
-import { addBlock } from './blocks.js';
+import { addBlock, mergeBlocks } from './blocks.js';
 
 const WOOD = 0xc98a4b;
 const DARK_WOOD = 0x9c6233;
@@ -74,7 +74,7 @@ const MODELS = {
 
 /** Build and place one piece. `turn` counts quarter turns to the left. */
 export function createFurniture({ type, x, z, turn = 0 }) {
-  const model = MODELS[type]();
+  const model = mergeBlocks(MODELS[type]());
   model.position.set(x, 0, z);
   model.rotation.y = (turn * Math.PI) / 2;
   return model;

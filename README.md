@@ -12,8 +12,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
 ## How to play
 
 1. Collect all the diamonds in the house.
-2. Stay out of the light on the floor: that is what the homeowner can see.
-   Sneaking gives you more time to get away when you are spotted.
+2. Stay out of the light on the floor: that is what the homeowner can see. It
+   is blue when all is calm, yellow when the homeowner is off to check a mess,
+   and turns red when you are spotted. Sneaking gives you more time to get away.
 3. Hide in wardrobes, beds and sofas.
 4. Spill the juice or knock over the books to send the homeowner off to clean
    up for a while. Each one works only once per try.
@@ -83,11 +84,13 @@ saved. Nothing is sent to a server.
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
-| `src/house.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
-| `src/player.js`, `src/character.js`, `src/physics.js` | Player movement, character model and collisions |
+| `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
+| `src/yard.js`, `src/lighting.js` | Yard around the house, and sun, sky and haze |
+| `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
+| `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
 | `src/camera.js` | Third-person camera |
 | `src/input.js`, `src/touch.js` | Keyboard and touch controls |
-| `src/interactions.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
+| `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, sight, path finding and signs |
 | `src/audio.js` | Sound effects |
 
@@ -95,7 +98,8 @@ saved. Nothing is sent to a server.
 
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
 explains the units and the rules for a fair house. The menu and the progression
-pick up the new house automatically.
+pick up the new house automatically, and windows, paintings and the yard are
+placed around whatever the house contains.
 
 ### Adding a sound
 

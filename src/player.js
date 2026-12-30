@@ -2,6 +2,8 @@
 
 import { playSound } from './audio.js';
 import { createCharacter } from './character.js';
+import { createPlayerFace } from './faces.js';
+import { dressPlayer } from './outfits.js';
 import { moveWithCollisions } from './physics.js';
 
 const SIZE = { width: 0.7, height: 1.75 };
@@ -18,13 +20,15 @@ const COLORS = {
   stripe: 0xffffff,
   trousers: 0x2f6fde,
   shoes: 0xff5d5d,
-  hat: 0xff5da2,
-  face: 0x23324d,
 };
 
 export function createPlayer() {
-  const model = createCharacter(COLORS, WALK_SPEED, () => {
-    playSound('step', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 });
+  const model = createCharacter({
+    colors: COLORS,
+    face: createPlayerFace(COLORS.skin),
+    dress: dressPlayer,
+    fullSpeed: WALK_SPEED,
+    onStep: () => playSound('step', { volume: sneaking ? SNEAK_STEP_VOLUME : 1 }),
   });
   const position = model.root.position;
   let verticalSpeed = 0;

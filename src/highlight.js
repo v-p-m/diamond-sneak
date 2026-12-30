@@ -1,0 +1,106 @@
+// Shows which object the E key would use: the object pulses softly and a small
+// icon floats above it.
+
+import * as THREE from 'three';
+import { createCanvasTexture } from './textures.js';
+
+const PULSE_COLOR = new THREE.Color(0xffc53d);
+const PULSE_SPEED = 5;
+const FADE_RATE = 10;
+const ICON_SIZE = 0.62;
+const INK = '#23324d';
+
+const DRAWINGS = {
+  /** A closed eye: nobody can see you here. */
+  hide(context) {
+    context.strokeStyle = INK;
+    context.lineWidth = 9;
+    context.beginPath();
+    context.arc(64, 44, 30, Math.PI * 0.12, Math.PI * 0.88);
+    for (const angle of [0.24, 0.41, 0.59, 0.76]) {
+      const x = Math.cos(angle * Math.PI);
+      const y = Math.sin(angle * Math.PI);
+      context.moveTo(64 + x * 30, 44 + y * 30);
+      context.lineTo(64 + x * 45, 44 + y * 45);
+    }
+    context.stroke();
+  },
+  /** A splat with drops around it. */
+  mess(context) {
+    context.fillStyle = '#ff7a1a';
+    context.beginPath();
+    context.arc(64, 64, 19, 0, Math.PI * 2);
+    context.fill();
+    for (let index = 0; index < 7; index += 1) {
+      const angle = (index / 7) * Math.PI * 2 + 0.3;
+      const distance = index % 2 === 0 ? 33 : 26;
+      context.beginPath();
+      context.arc(64 + Math.cos(angle) * distance, 64 + Math.sin(angle) * distance, 8, 0, Math.PI * 2);
+      context.fill();
+    }
+  },
+};
+
+function createIcon(name) {
+  const map = createCanvasTexture(128, 128, (context) => {
+    context.lineCap = 'round';
+    context.fillStyle = '#ffffff';
+    context.strokeStyle = INK;
+    context.lineWidth = 7;
+    context.beginPath();
+    context.arc(64, 64, 56, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    DRAWINGS[name](context);
+  });
+  const icon = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map, depthTest: false, depthWrite: false, fog: false }),
+  );
+  icon.renderOrder = 9;
+  return icon;
+}
+
+/** `icon` is a name from DRAWINGS. Add the returned `icon` sprite to the scene. */
+export function createHighlight(object, bounds, iconName) {
+  const materials = [];
+  object.traverse(({ material }) => {
+    if (material?.emissive) materials.push({ material, glow: material.emissive.clone() });
+  });
+  const icon = createIcon(iconName);
+  bounds.getCenter(icon.position);
+  let active = false;
+  let strength = 0;
+  let time = 0;
+
+  function draw() {
+    const pulse = strength * (0.2 + 0.12 * Math.sin(time * PULSE_SPEED));
+    for (const { material, glow } of materials) {
+      material.emissive.copy(glow).lerp(PULSE_COLOR, pulse);
+    }
+    icon.visible = strength > 0.02;
+    icon.scale.setScalar(ICON_SIZE * strength);
+    icon.position.y = bounds.max.y + 0.5 + Math.sin(time * 3) * 0.06;
+  }
+
+  return {
+    icon,
+
+    reset() {
+      active = false;
+      strength = 0;
+      draw();
+    },
+
+    setActive(next) {
+      active = next;
+    },
+
+    animate(delta) {
+      if (!active && strength === 0) return;
+      time += delta;
+      strength += (Number(active) - strength) * (1 - Math.exp(-FADE_RATE * delta));
+      if (!active && strength < 0.02) strength = 0;
+      draw();
+    },
+  };
+}

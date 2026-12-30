@@ -1,6 +1,7 @@
 // Small helpers for building models out of coloured blocks.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Add a box to `parent`. The position is the centre of the box. */
 export function addBlock(parent, color, [w, h, d], [x, y, z]) {
@@ -13,6 +14,50 @@ export function addBlock(parent, color, [w, h, d], [x, y, z]) {
   mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
+}
+
+const isPlainBlock = ({ isMesh, isInstancedMesh, material }) =>
+  isMesh &&
+  !isInstancedMesh &&
+  material.isMeshLambertMaterial &&
+  !material.map &&
+  !material.transparent;
+
+/** The shape of a block, placed and coloured as it is seen from `parent`. */
+function bakeBlock(mesh, toParent) {
+  // Shapes can only be merged when they all store their triangles the same way.
+  const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+  geometry.deleteAttribute('uv');
+  geometry.applyMatrix4(toParent.clone().multiply(mesh.matrixWorld));
+  const { r, g, b } = mesh.material.color;
+  const { count } = geometry.attributes.position;
+  const colors = Float32Array.from({ length: count * 3 }, (_, index) => [r, g, b][index % 3]);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/**
+ * Turn all the plain blocks inside `parent` into one mesh, which is much faster
+ * to draw. They can no longer move on their own. Blocks inside groups are left
+ * alone when `deep` is false. Returns `parent`.
+ */
+export function mergeBlocks(parent, { deep = true } = {}) {
+  parent.updateWorldMatrix(true, true);
+  const blocks = [];
+  if (deep) parent.traverse((part) => isPlainBlock(part) && blocks.push(part));
+  else blocks.push(...parent.children.filter(isPlainBlock));
+  if (blocks.length < 2) return parent;
+
+  const toParent = parent.matrixWorld.clone().invert();
+  const parts = blocks.map((block) => bakeBlock(block, toParent));
+  const merged = new THREE.Mesh(
+    mergeGeometries(parts),
+    new THREE.MeshLambertMaterial({ vertexColors: true }),
+  );
+  merged.castShadow = true;
+  merged.receiveShadow = true;
+  blocks.forEach((block) => block.removeFromParent());
+  return parent.add(merged);
 }
 
 /** A bouncing arrow that points down at something important. */

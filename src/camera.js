@@ -80,8 +80,11 @@ export function createCameraRig(canvas) {
 
   function fade({ materials, bounds }, delta) {
     if (materials.length === 0) return;
-    const goal = blocksView(bounds) ? FADED_OPACITY : 1;
-    materials.forEach((material) => fadeMaterial(material, goal, delta));
+    const share = blocksView(bounds) ? FADED_OPACITY : 1;
+    for (const material of materials) {
+      // Glass is see-through to begin with.
+      fadeMaterial(material, share * (material.userData.opacity ?? 1), delta);
+    }
   }
 
   function fadeMaterial(material, goal, delta) {
@@ -114,7 +117,8 @@ export function createCameraRig(canvas) {
       camera.updateProjectionMatrix();
     },
 
-    update(delta, playerPosition, solids) {
+    /** `fadeable` lists objects with `materials` and `bounds`. */
+    update(delta, playerPosition, fadeable) {
       target.copy(playerPosition);
       target.y += TARGET_HEIGHT;
       direction.setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);
@@ -125,7 +129,7 @@ export function createCameraRig(canvas) {
         ray.origin.y += VISIBLE_HEIGHTS[index];
         ray.lookAt(camera.position);
       });
-      solids.forEach((solid) => fade(solid, delta));
+      fadeable.forEach((object) => fade(object, delta));
     },
   };
 }

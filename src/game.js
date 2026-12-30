@@ -8,6 +8,7 @@ import { createDiamonds } from './diamonds.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
+import { createLighting } from './lighting.js';
 import { createPlayer } from './player.js';
 import { createTouchControls } from './touch.js';
 
@@ -17,21 +18,10 @@ const MAX_FRAME_SECONDS = 0.05;
 const CAUGHT_SECONDS = 1.3;
 const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 
-function addLights(scene) {
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xffe2b8, 2));
-
-  const sun = new THREE.DirectionalLight(0xfff4d6, 2);
-  sun.position.set(7, 16, 9);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 });
-  scene.add(sun);
-}
-
 /** Free the graphics memory of everything inside `object`. */
 function disposeModels(object) {
   object.traverse((part) => {
+    if (part.isInstancedMesh) part.dispose();
     part.geometry?.dispose();
     part.material?.map?.dispose();
     part.material?.dispose();
@@ -47,12 +37,13 @@ function disposeModels(object) {
 export function createGame(container, { onStatus, onEscape, onCaught }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
+  // Soft edges. This is the former PCFSoftShadowMap, which three.js has removed.
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   const canvas = renderer.domElement;
   container.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color();
-  addLights(scene);
+  const lighting = createLighting(scene);
 
   const player = createPlayer();
   scene.add(player.object);
@@ -84,7 +75,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     levelGroup = new THREE.Group();
     levelGroup.add(house.group, diamonds.group, homeowner.group);
     scene.add(levelGroup);
-    scene.background.set(layout.sky);
+    lighting.fitShadows(house.yardArea);
   }
 
   function resize() {
@@ -101,6 +92,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
 
   function reportStatus() {
     const action = caughtTime === null ? interactions.current() : null;
+    house.highlight(action?.target ?? null);
     const status = {
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
@@ -132,7 +124,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     house.exit.setOpen(diamonds.allFound);
     house.animate(delta);
     diamonds.animate(delta);
-    rig.update(delta, player.position, house.solids);
+    rig.update(delta, player.position, house.fadeable);
     renderer.render(scene, rig.camera);
     reportStatus();
     if (caughtTime >= CAUGHT_SECONDS) onCaught();

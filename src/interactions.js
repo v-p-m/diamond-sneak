@@ -44,10 +44,11 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
 
   function* options() {
     for (const spot of house.hidingSpots) {
-      yield { key: 'hide', bounds: spot.bounds, run: () => hide(spot) };
+      yield { key: 'hide', bounds: spot.bounds, run: () => hide(spot), target: spot };
     }
     for (const mess of house.messes) {
-      if (!mess.used) yield { key: 'messUp', bounds: mess.bounds, run: () => mess.makeMess() };
+      if (mess.used) continue;
+      yield { key: 'messUp', bounds: mess.bounds, run: () => mess.makeMess(), target: mess };
     }
     yield diamonds.allFound
       ? { key: 'escape', bounds: house.exit.bounds, run: onEscape }
@@ -61,7 +62,8 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
 
     /**
      * What the player can do here: a text key, and `run` to do it. `run` is
-     * null when there is only something to tell. Returns null if nothing is near.
+     * null when there is only something to tell. `target` is the hiding spot or
+     * mess that would be used, if any. Returns null if nothing is near.
      */
     current() {
       if (hidingSpot) return { key: 'leaveHiding', run: leave };

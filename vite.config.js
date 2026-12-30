@@ -11,6 +11,8 @@ const { version } = JSON.parse(
 export default defineConfig({
   // Relative asset URLs let dist/ work from any subfolder on a web server.
   base: './',
+  // Three.js alone is larger than the default limit.
+  build: { chunkSizeWarningLimit: 800 },
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
