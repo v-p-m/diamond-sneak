@@ -40,9 +40,11 @@
 
     <main id="screen-game" class="screen game" hidden>
       <header class="hud">
-        <button type="button" id="btn-menu" class="btn btn-small" data-i18n="menu"></button>
+        <button type="button" id="btn-pause" class="btn btn-small">⏸️</button>
+        <button type="button" id="btn-menu" class="btn btn-small" data-i18n="menu" hidden></button>
         <span id="hud-house" class="hud-pill"></span>
         <span id="hud-diamonds" class="hud-pill"></span>
+        <span id="hud-time" class="hud-pill hud-time"></span>
         <div class="hud-settings">
           <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
           <button type="button" class="btn btn-small" data-action="toggle-language"></button>
@@ -73,10 +75,23 @@
     <dialog id="dialog-complete" class="dialog" aria-labelledby="complete-title">
       <img src="./diamond.svg" alt="" width="72" height="72" />
       <h2 id="complete-title" data-i18n="levelComplete"></h2>
+      <ul id="complete-goals" class="goals"></ul>
       <p id="complete-message"></p>
       <div class="dialog-actions">
         <button type="button" id="btn-next" class="btn btn-green" data-i18n="nextHouse"></button>
+        <button type="button" id="btn-play-again" class="btn btn-yellow" data-i18n="playAgain"></button>
         <button type="button" id="btn-complete-menu" class="btn" data-i18n="menu"></button>
+      </div>
+    </dialog>
+
+    <dialog id="dialog-pause" class="dialog" aria-labelledby="pause-title">
+      <h2 id="pause-title" data-i18n="paused"></h2>
+      <p data-i18n="starsLeft"></p>
+      <ul id="pause-goals" class="goals"></ul>
+      <div class="dialog-actions">
+        <button type="button" id="btn-resume" class="btn btn-green" data-i18n="resume"></button>
+        <button type="button" id="btn-start-over" class="btn btn-yellow" data-i18n="startOver"></button>
+        <button type="button" id="btn-pause-menu" class="btn" data-i18n="menu"></button>
       </div>
     </dialog>
 

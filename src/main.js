@@ -15,10 +15,13 @@ const state = {
   level: 1,
   levelComplete: false,
   caught: false,
-  // The game reports these three through onStatus.
+  paused: false,
+  // The game reports these through onStatus.
   diamondsFound: 0,
   diamondsTotal: 0,
   prompt: null,
+  seconds: 0,
+  noticed: false,
   webglFailed: false,
   touch: false,
   // Open the game with ?debug in the address to get the debug button.
@@ -39,6 +42,8 @@ function render() {
     levelCount: progress.LEVEL_COUNT,
     unlockedLevel: progress.getUnlockedLevel(),
     hasNextLevel: progress.hasNextLevel(state.level),
+    bestStars: progress.getBestStars(),
+    goals: progress.rateRun(state.level, state),
   });
 }
 
@@ -46,6 +51,7 @@ function save() {
   storage.writeSave({
     language: i18n.getLanguage(),
     unlockedLevel: progress.getUnlockedLevel(),
+    stars: progress.getBestStars(),
   });
 }
 
@@ -78,6 +84,7 @@ function openMenu() {
   state.screen = 'menu';
   state.levelComplete = false;
   state.caught = false;
+  state.paused = false;
   render();
   checkForUpdate();
 }
@@ -88,13 +95,31 @@ function startLevel(level) {
   state.level = level;
   state.levelComplete = false;
   state.caught = false;
+  state.paused = false;
   render();
   startGame();
 }
 
-function completeLevel() {
+function pause() {
+  const playing = state.screen === 'game' && !state.levelComplete && !state.caught;
+  if (!playing || state.paused || state.webglFailed) return;
+  game.stop();
+  state.paused = true;
+  render();
+}
+
+function resume() {
+  if (!state.paused) return;
+  state.paused = false;
+  render();
+  game.resume();
+}
+
+/** `result` is { seconds, noticed }. */
+function completeLevel(result) {
   game?.stop();
-  progress.completeLevel(state.level);
+  Object.assign(state, result);
+  progress.completeLevel(state.level, result);
   state.levelComplete = true;
   audio.playSound('levelComplete');
   save();
@@ -115,7 +140,9 @@ function setConsentOpen(open) {
 ui.bindActions({
   openMenu,
   startLevel,
-  completeLevel,
+  pause,
+  resume,
+  debugComplete: () => completeLevel({ seconds: 0, noticed: false }),
   interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
   tryAgain: () => startLevel(state.level),
@@ -154,6 +181,7 @@ for (const type of ['pointerup', 'keydown']) {
 
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
+progress.restoreBestStars(saved?.stars);
 i18n.setLanguage(i18n.isLanguage(saved?.language) ? saved.language : i18n.detectLanguage());
 i18n.onLanguageChange(() => {
   save();

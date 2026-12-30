@@ -30,9 +30,10 @@ function disposeModels(object) {
 
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
- * `onStatus` gets { diamondsFound, diamondsTotal, prompt } when any of them
- * changes. `onEscape` is called when the player leaves with all the diamonds,
- * and `onCaught` when the homeowner has caught the player.
+ * `onStatus` gets { diamondsFound, diamondsTotal, prompt, seconds, noticed }
+ * when any of them changes. `onEscape` gets { seconds, noticed } when the player
+ * leaves with all the diamonds, and `onCaught` is called when the homeowner has
+ * caught the player.
  */
 export function createGame(container, { onStatus, onEscape, onCaught }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -61,6 +62,10 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
+  // Playing time of this try, without pauses.
+  let elapsed = 0;
+
+  const runResult = () => ({ seconds: Math.floor(elapsed), noticed: homeowner.hasNoticed });
 
   function loadLevel(layout) {
     if (levelGroup) {
@@ -71,7 +76,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     house = buildHouse(layout);
     diamonds = createDiamonds(house.diamondSpots);
     homeowner = createHomeowner(house);
-    interactions = createInteractions({ house, player, diamonds, onEscape });
+    interactions = createInteractions({ house, player, diamonds, onEscape: () => onEscape(runResult()) });
     levelGroup = new THREE.Group();
     levelGroup.add(house.group, diamonds.group, homeowner.group);
     scene.add(levelGroup);
@@ -97,6 +102,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
       prompt: action && { key: action.key, enabled: action.run !== null },
+      ...runResult(),
     };
     const serialized = JSON.stringify(status);
     if (serialized === lastStatus) return;
@@ -117,9 +123,12 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     if (wasCaught) {
       caughtTime += delta;
       homeowner.pointAt(delta, player.position);
-    } else if (homeowner.update(delta, player)) {
-      caughtTime = 0;
-      playSound('caught');
+    } else {
+      elapsed += delta;
+      if (homeowner.update(delta, player)) {
+        caughtTime = 0;
+        playSound('caught');
+      }
     }
     house.exit.setOpen(diamonds.allFound);
     house.animate(delta);
@@ -128,6 +137,13 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     renderer.render(scene, rig.camera);
     reportStatus();
     if (caughtTime >= CAUGHT_SECONDS) onCaught();
+  }
+
+  function run() {
+    input.setEnabled(true);
+    // Time that passed while the game stood still does not count.
+    lastTime = null;
+    renderer.setAnimationLoop(frame);
   }
 
   return {
@@ -140,13 +156,14 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       interactions.reset();
       homeowner.reset();
       caughtTime = null;
+      elapsed = 0;
       player.spawn(house.spawn);
       rig.reset();
-      input.setEnabled(true);
-      lastTime = null;
       reportStatus();
-      renderer.setAnimationLoop(frame);
+      run();
     },
+    /** Continue after stop(), exactly where the game was. */
+    resume: run,
     /** Do what the current prompt says, like pressing E. */
     interact: input.tapInteract,
     /** Freeze the game. The last picture stays on screen. */

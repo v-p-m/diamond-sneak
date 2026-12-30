@@ -5,6 +5,7 @@ the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
 - Three houses, each unlocked by finishing the one before it
+- Up to three stars for every house
 - English and Finnish, switched at any time with one button
 - Keyboard and mouse, or touch controls on phones and tablets
 - Runs in the browser as a static site, with no external services
@@ -20,6 +21,10 @@ sleepy homeowner spots you. Nothing scary, no violence.
    up for a while. Each one works only once per try.
 5. When you have every diamond, escape through the front door.
 
+Every house has three stars: one for escaping, one if the homeowner never sees
+you, not even for a moment, and one for beating the target time. The menu shows
+the most stars you have earned in one try.
+
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
 | Move | WASD or arrow keys | Joystick |
@@ -28,6 +33,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 | Hide, mess up, escape | E, or click the yellow button | Tap the yellow button |
 | Look around | Drag | Drag the picture |
 | Zoom | Scroll | Pinch |
+| Pause | P or Escape, or the pause button | Pause button |
 
 The touch controls appear on touch devices, and disappear when a key is
 pressed. The speaker button turns the sound off and on.
@@ -68,7 +74,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses and the language are kept in `localStorage` on that device. If not, the
+houses, the stars and the language are kept in `localStorage` on that device. If not, the
 game still works, but forgets the progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never
 saved. Nothing is sent to a server.
@@ -80,7 +86,7 @@ saved. Nothing is sent to a server.
 | `src/main.js` | Entry point: state, and connections between modules |
 | `src/ui.js`, `src/style.css` | Menu, HUD, dialogs and banners |
 | `src/i18n.js` | All text in English and Finnish |
-| `src/storage.js`, `src/progress.js` | Consent, saving and unlocked houses |
+| `src/storage.js`, `src/progress.js` | Consent, saving, unlocked houses and stars |
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
@@ -97,7 +103,7 @@ saved. Nothing is sent to a server.
 ### Adding a house
 
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
-explains the units and the rules for a fair house. The menu and the progression
+explains the units and the rules for a fair house, including the target time. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains.
 

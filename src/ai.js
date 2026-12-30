@@ -72,6 +72,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
   let lookHeading = 0;
   let mess = null;
   let notice = 0;
+  let hasNoticed = false;
   let curiosity = 0;
   let loudness = 0;
 
@@ -185,6 +186,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
     const seen =
       !player.hidden && state !== 'clean' && vision.canSee(position, rotation.y, player.position);
     if (seen && notice === 0) playSound('noticed');
+    if (seen) hasNoticed = true;
     const rate = seen
       ? 1 / (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS)
       : -1 / FORGET_SECONDS;
@@ -211,6 +213,10 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
 
   return {
     group,
+    /** True once the player has been seen, even for a moment. */
+    get hasNoticed() {
+      return hasNoticed;
+    },
 
     reset() {
       position.set(patrol[0].x, 0, patrol[0].z);
@@ -218,6 +224,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner }) {
       rotation.y = headingTo(position, patrol[patrolIndex]);
       mess = null;
       notice = 0;
+      hasNoticed = false;
       curiosity = 0;
       startPatrol();
       model.setExpression('calm');

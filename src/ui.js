@@ -11,6 +11,9 @@ const elements = {
   houseList: byId('house-list'),
   hudHouse: byId('hud-house'),
   hudDiamonds: byId('hud-diamonds'),
+  hudTime: byId('hud-time'),
+  menuButton: byId('btn-menu'),
+  pauseButton: byId('btn-pause'),
   updateNotice: byId('update-notice'),
   updateButton: byId('btn-update'),
   gameView: byId('game-view'),
@@ -22,7 +25,10 @@ const elements = {
   consent: byId('consent-banner'),
   complete: byId('dialog-complete'),
   completeMessage: byId('complete-message'),
+  completeGoals: byId('complete-goals'),
   caught: byId('dialog-caught'),
+  pause: byId('dialog-pause'),
+  pauseGoals: byId('pause-goals'),
   next: byId('btn-next'),
   version: byId('version-label'),
 };
@@ -35,11 +41,17 @@ export function bindActions(actions) {
 
   onClick('btn-play', actions.play);
   onClick('btn-menu', actions.openMenu);
+  // Works while another finger is on the joystick.
+  onPress(elements.pauseButton, () => actions.pause());
+  onClick('btn-resume', actions.resume);
+  onClick('btn-start-over', actions.tryAgain);
+  onClick('btn-pause-menu', actions.openMenu);
+  onClick('btn-play-again', actions.tryAgain);
   onClick('btn-complete-menu', actions.openMenu);
   onClick('btn-try-again', actions.tryAgain);
   onClick('btn-caught-menu', actions.openMenu);
   onClick('btn-next', actions.nextLevel);
-  onClick('btn-debug-complete', actions.completeLevel);
+  onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
   onClick('btn-update', actions.update);
   onClick('btn-storage', actions.openConsent);
@@ -69,6 +81,41 @@ export function bindActions(actions) {
       actions.openMenu();
     });
   }
+  // Escape closes the pause dialog, and then the game goes on.
+  elements.pause.addEventListener('close', () => {
+    if (!elements.pause.open) actions.resume();
+  });
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === 'KeyP' && elements.pause.open) {
+      actions.resume();
+    } else if ((event.code === 'KeyP' || event.code === 'Escape') && !document.querySelector('dialog[open]')) {
+      // Otherwise the same key press would close the new dialog again.
+      event.preventDefault();
+      actions.pause();
+    }
+  });
+}
+
+/** Seconds as minutes and seconds, such as 1:05. */
+function formatTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** List the three goals, each with a bright or a faded star. */
+function renderGoals(list, goals) {
+  const items = goals.map(({ goal, earned, targetSeconds }) => {
+    const item = document.createElement('li');
+    const star = document.createElement('span');
+    star.className = earned ? 'star' : 'star star-missing';
+    star.textContent = '⭐';
+    star.setAttribute('role', 'img');
+    star.setAttribute('aria-label', t(earned ? 'starYes' : 'starNo'));
+    const text = targetSeconds ? { time: formatTime(targetSeconds) } : {};
+    item.append(star, t(`goal-${goal}`, text));
+    return item;
+  });
+  list.replaceChildren(...items);
 }
 
 function setDialogOpen(dialog, open) {
@@ -102,6 +149,11 @@ export function render(state) {
     found: state.diamondsFound,
     total: state.diamondsTotal,
   });
+  elements.hudTime.textContent = `⏱️ ${formatTime(state.seconds)}`;
+  elements.pauseButton.setAttribute('aria-label', t('pause'));
+  // Without a picture there is nothing to pause, only a way out.
+  elements.pauseButton.hidden = state.webglFailed;
+  elements.menuButton.hidden = !state.webglFailed;
 
   elements.noWebgl.hidden = !state.webglFailed;
   elements.controlsHint.hidden = state.webglFailed;
@@ -113,7 +165,9 @@ export function render(state) {
   if (state.prompt) {
     const text = t(state.prompt.key);
     // There is no E key on a phone.
-    elements.prompt.textContent = state.touch ? text.replace('[E] ', '') : text;
+    const label = state.touch ? text.replace('[E] ', '') : text;
+    // Screen readers repeat the prompt whenever it is written.
+    if (elements.prompt.textContent !== label) elements.prompt.textContent = label;
     // Without an action the prompt is only a message.
     elements.prompt.disabled = !state.prompt.enabled;
   }
@@ -124,13 +178,16 @@ export function render(state) {
     : t('allComplete');
   setDialogOpen(elements.complete, state.levelComplete);
   setDialogOpen(elements.caught, state.caught);
+  if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
+  if (state.paused) renderGoals(elements.pauseGoals, state.goals);
+  setDialogOpen(elements.pause, state.paused);
 
   elements.consent.hidden = !state.consentOpen;
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
 }
 
-function renderHouses({ levelCount, unlockedLevel }) {
+function renderHouses({ levelCount, unlockedLevel, bestStars }) {
   const buttons = Array.from({ length: levelCount }, (_, index) => {
     const number = index + 1;
     const locked = number > unlockedLevel;
@@ -140,7 +197,19 @@ function renderHouses({ levelCount, unlockedLevel }) {
     button.dataset.level = number;
     button.disabled = locked;
     button.textContent = `${locked ? '🔒' : '🏠'} ${number}`;
-    button.setAttribute('aria-label', t(locked ? 'houseLocked' : 'house', { number }));
+    const stars = bestStars[index];
+    button.setAttribute('aria-label', t(locked ? 'houseLocked' : 'houseStars', { number, stars }));
+    if (!locked) {
+      const row = document.createElement('span');
+      row.className = 'house-stars';
+      for (let place = 1; place <= 3; place += 1) {
+        const star = document.createElement('span');
+        star.className = place <= stars ? 'star' : 'star star-missing';
+        star.textContent = '⭐';
+        row.append(star);
+      }
+      button.append(row);
+    }
     return button;
   });
   elements.houseList.replaceChildren(...buttons);

@@ -15,7 +15,7 @@
   - HUD: "Diamonds: X/Y" / "Timantit: X/Y"
   - Actions: "[E] Hide" / "[E] Piiloudu", "[E] Leave Hiding" / "[E] Poistu piilosta", "[E] Mess up" / "[E] Sotke", "[E] Escape!" / "[E] Pakene!"
   - States: "Caught!" / "Jäit kiinni!", "Level Complete!" / "Taso läpäisty!", "Try Again" / "Yritä uudelleen", "Next House" / "Seuraava talo"
-- **Storage & Consent:** Save unlocked level progression and language in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
+- **Storage & Consent:** Save unlocked level progression, best stars and language in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
 - **Update Checker:** Main menu fetches `./version.json?t=<timestamp>`, compares against `CURRENT_VERSION`, and shows a bilingual `[Update Now]` / `[Päivitä nyt]` button that performs a cache-busted reload while keeping `localStorage`.
 
 ## Modular Roadmap
@@ -27,7 +27,7 @@ Build ONLY ONE phase per prompt/session and keep modules separated inside `src/`
 5. **Phase 5:** Multi-house level definitions (`src/levels.js`) with at least 2 distinct houses connected to progression.
 6. **Phase 6:** Web Audio API procedural sound effects (`src/audio.js`), mobile touch controls, and complete English `README.md`.
 
-Phases 1-6 are done. Next phases, in order:
+Phases 1-7 are done. Next phases, in order:
 
 7. **Phase 7:** Star ratings and pause. Up to three stars per house (escaped, never noticed, beat the target time), best result shown in the menu and saved under the existing consent rule. Pause button that keeps the current attempt.
 8. **Phase 8:** Noise. Running and landing from a jump nearby make the homeowner stop, show `?` and come to look; sneaking is silent. A soft ring around the player shows how far the noise carries.

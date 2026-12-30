@@ -157,6 +157,16 @@ p {
   font-size: 1.2rem;
 }
 
+.house-stars {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.star-missing {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.45;
+}
+
 .update-notice {
   width: 100%;
   padding: 12px;
@@ -205,6 +215,11 @@ p {
   background: var(--ink);
   color: #fff;
   font-weight: 700;
+}
+
+.hud-time {
+  /* Keeps the pill the same width while the numbers change. */
+  font-variant-numeric: tabular-nums;
 }
 
 .game {
@@ -392,6 +407,27 @@ p {
 .dialog h2 {
   margin: 8px 0;
   font-size: 2rem;
+}
+
+.goals {
+  width: fit-content;
+  margin: 16px auto;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  font-weight: 700;
+  text-align: left;
+}
+
+.goals li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.goals .star {
+  font-size: 1.4rem;
 }
 
 .dialog-actions {
