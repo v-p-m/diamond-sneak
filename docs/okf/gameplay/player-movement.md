@@ -31,6 +31,8 @@ Jump height is why climbing works in two steps: the houses use a 0.8 m block nex
 
 `moveWithCollisions()` in `src/physics.js` moves one axis at a time against axis-aligned boxes, which makes the player slide along walls. There are no rotated colliders, which is why `turn` in level data counts quarter turns.
 
+A solid only stops a move that enters it, with a small tolerance for rounding. It never pushes out a player who already overlaps it: with the infinitely high walls below, that could send the player and the camera to an infinite height, which leaves only the sky on screen.
+
 A **solid**, made by `createSolid()` in `src/house.js`, has two boxes:
 
 | Box | Used for |
