@@ -6,6 +6,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
 
 - Seven houses, each unlocked by finishing the one before it, and each with its own idea
 - Up to three stars for every house
+- Hats and outfits that open with stars
+- Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
 - English and Finnish, switched at any time with one button
 - Keyboard and mouse, or touch controls on phones and tablets
@@ -39,6 +41,13 @@ Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
 the most stars you have earned in one try.
 
+The best stars of all the houses added together open new hats and clothes, 21
+stars in all. Choose what to wear with the **Outfits** button in the menu. It
+only changes how you look, not how the game plays.
+
+Listen to the music too: it starts to tiptoe when the homeowner comes close,
+looks for you or begins to see you, and calms down when you are safe.
+
 The first house shows short hints, one at a time. They continue where they left
 off after being caught, and start again when the page is reloaded. Houses 5 to 7
 start with one hint about their new idea.
@@ -64,7 +73,8 @@ three modes. They all earn the same stars.
 | Pause | P or Escape, or the pause button | Pause button |
 
 The touch controls appear on touch devices, and disappear when a key is
-pressed. The speaker button turns the sound off and on.
+pressed. The speaker button turns the sound and the
+music off and on.
 
 ## Development
 
@@ -102,7 +112,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the stars, the language and the game mode are kept in
+houses, the stars, the hat and outfit, the language and the game mode are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never
@@ -116,6 +126,7 @@ saved. Nothing is sent to a server.
 | `src/ui.js`, `src/style.css` | Menu, HUD, dialogs and banners |
 | `src/i18n.js` | All text in English and Finnish |
 | `src/storage.js`, `src/progress.js` | Consent, saving, unlocked houses and stars |
+| `src/wardrobe.js`, `src/wardrobe-scene.js` | Hats and outfits: how many stars open them, what is worn, and the picture in the dialog |
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
@@ -134,7 +145,7 @@ saved. Nothing is sent to a server.
 | `src/lights.js` | Room lights and their switches |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |
-| `src/audio.js` | Sound effects |
+| `src/audio.js`, `src/music.js` | Sound effects, and background music |
 
 ### Adding a house
 
@@ -150,6 +161,12 @@ placed around whatever the house contains.
 All sounds are generated in code with the Web Audio API, so there are no sound
 files. Add a function to `SOUNDS` in `src/audio.js` and call
 `playSound('name')` where it happens.
+
+### Adding a hat or an outfit
+
+Add it to `WARDROBE` in `src/wardrobe.js` with the number of stars it needs, its
+model under the same id in `src/outfits.js`, and its name in both languages in
+`src/i18n.js`.
 
 ### Adding a language
 

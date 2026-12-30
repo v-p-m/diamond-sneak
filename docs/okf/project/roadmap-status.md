@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: "Roadmap status and known differences"
-description: "What is implemented as of version 0.9.0, what phase 12 still needs, and where documents and code disagree."
+description: "What is implemented, and where documents and code disagree."
 tags: [roadmap, status]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `CLAUDE.md`. This page records what the code contained at version 0.9.0.
+The roadmap is in `CLAUDE.md`. This page records what the code contains after phase 12.
 
-# Done: phases 1 to 11
+# Done: phases 1 to 12
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -30,15 +30,9 @@ The roadmap is in `CLAUDE.md`. This page records what the code contained at vers
 | 8, 9 | Noise, squeaky floors | [Noise](../gameplay/vision-and-noise.md) |
 | 10 | Tutorial and easy mode | [Hints](../interface/tutorial-and-hints.md) |
 | 11 | Key, robot vacuum and night houses | [Mechanics](../gameplay/house-mechanics.md) |
+| 12 | Hats, outfits and music | [Outfits](../guides/change-outfits.md), [audio](../interface/audio.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
-
-# Not done: phase 12
-
-Hats and outfits unlocked with stars, and quiet background music that gets tenser when the player is nearly spotted.
-
-- `src/outfits.js` exists, but dates from the visual upgrade. It dresses the characters in fixed clothes. Nothing can be chosen, unlocked or saved. See [outfits](../guides/change-outfits.md).
-- `src/audio.js` has only short effects. The value that would drive tension, `notice` in `src/ai.js`, is private to the homeowner. `hasNoticed` is readable from outside, but only tells whether the player has been seen at all in this try.
 
 # Known differences between documents and code
 
@@ -47,7 +41,6 @@ The code is the authority for behaviour.
 | Document | Says | Code or practice |
 | --- | --- | --- |
 | `CLAUDE.md`, phase 4 | Cleaning takes 8 to 10 s | 9 s in easy and normal, 6 s in hard |
-| `CLAUDE.md`, roadmap | "Next phases" lists 7 to 12 | The line above it says 1 to 11 are done, and the code agrees |
 | `README.md`, releasing | Change only `public/version.json` | Every version commit also changes `package.json` and `package-lock.json` |
 | `README.md`, adding a language | String block and a new button | `toggleLanguage()` and `detectLanguage()` also assume two languages |
 | `README.md`, `?debug` | The button completes the house | It also awards three stars, and saves them after consent |

@@ -60,6 +60,16 @@ export function mergeBlocks(parent, { deep = true } = {}) {
   return parent.add(merged);
 }
 
+/** Free the graphics memory of everything inside `object`. */
+export function disposeModels(object) {
+  object.traverse((part) => {
+    if (part.isInstancedMesh) part.dispose();
+    part.geometry?.dispose();
+    part.material?.map?.dispose();
+    part.material?.dispose();
+  });
+}
+
 /** A bouncing arrow that points down at something important. */
 export function createArrow(color) {
   const arrow = new THREE.Group();

@@ -12,7 +12,7 @@ x-diamond-sneak-commit: "d3a7c50"
 * [Add a house](guides/add-a-house.md) - Steps to add a playable house to LEVELS, test it and keep existing saves valid.
 * [Add a string or a language](guides/add-a-string.md) - Steps to add bilingual text, a touch variant, or a third language.
 * [Add a sound effect](guides/add-a-sound.md) - Steps to add a generated sound and play it, and how to tell sound effects from gameplay noise.
-* [Change or add outfits](guides/change-outfits.md) - How clothes attach to the characters today, and what selectable outfits (phase 12) would still need.
+* [Change or add outfits](guides/change-outfits.md) - How hats and outfits are defined, unlocked, worn and drawn, and how to add one.
 * [Add an interactive object](guides/add-an-interactive-object.md) - The places to touch when adding something new that the player can use with E.
 * [Release a new version](guides/release-a-version.md) - Steps to change the version, build, upload and confirm that open games offer the update.
 
@@ -45,7 +45,7 @@ x-diamond-sneak-commit: "d3a7c50"
 * [Bilingual text (EN / FI)](interface/i18n.md) - How translations are stored, looked up and switched, and the key naming conventions.
 * [Tutorial and house hints](interface/tutorial-and-hints.md) - The two hint systems: the step-by-step tutorial of house 1 and the single intro hint of later houses.
 * [Keyboard and touch input](interface/input.md) - How keys, joystick and buttons become one set of controls per frame, and why touch release handling is redundant.
-* [Audio](interface/audio.md) - Procedural sound effects with the Web Audio API: the building blocks, unlocking, muting and current limits.
+* [Audio](interface/audio.md) - Procedural sound effects and background music with the Web Audio API: the building blocks, unlocking, muting and tension.
 
 # Progression
 
@@ -59,4 +59,4 @@ x-diamond-sneak-commit: "d3a7c50"
 * [Build, versioning and the update checker](project/build-and-versioning.md) - How the build works, where the version comes from, and how a running game notices and loads a new release.
 * [Headless browser testing](project/headless-testing.md) - How to check the UI and WebGL rendering with headless Chromium, and the traps of software rendering.
 * [Product constraints and conventions](project/product-constraints.md) - Requirements every change must respect: audience, bilingual UI, privacy, static hosting and code language.
-* [Roadmap status and known differences](project/roadmap-status.md) - What is implemented as of version 0.9.0, what phase 12 still needs, and where documents and code disagree.
+* [Roadmap status and known differences](project/roadmap-status.md) - What is implemented, and where documents and code disagree.

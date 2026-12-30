@@ -1,10 +1,13 @@
 // The player: a blocky character with walking, sneaking and jumping.
 
+import * as THREE from 'three';
 import { playSound } from './audio.js';
+import { disposeModels } from './blocks.js';
 import { createCharacter } from './character.js';
 import { createPlayerFace } from './faces.js';
-import { dressPlayer } from './outfits.js';
+import { dressPlayer, getOutfitColors } from './outfits.js';
 import { moveWithCollisions } from './physics.js';
+import { getLook } from './wardrobe.js';
 
 const SIZE = { width: 0.7, height: 1.75 };
 const WALK_SPEED = 4.5;
@@ -18,23 +21,42 @@ const RUN_NOISE_RADIUS = 3;
 const LAND_NOISE_RADIUS = 4.5;
 const LAND_NOISE_SECONDS = 0.3;
 
-const COLORS = {
-  skin: 0xffd23f,
-  shirt: 0x7a3cff,
-  stripe: 0xffffff,
-  trousers: 0x2f6fde,
-  shoes: 0xff5d5d,
-};
+const SKIN = 0xffd23f;
 
-/** The sneaky character. `onStep` is called when a foot lands. */
+/**
+ * The sneaky character. `onStep` is called when a foot lands. The clothes can be
+ * changed at any time: `root` stays, and the character inside it is replaced.
+ */
 export function createPlayerModel(onStep) {
-  return createCharacter({
-    colors: COLORS,
-    face: createPlayerFace(COLORS.skin),
-    dress: dressPlayer,
-    fullSpeed: WALK_SPEED,
-    onStep,
-  });
+  const root = new THREE.Group();
+  let character = null;
+  let worn = null;
+
+  function setLook({ hat, outfit }) {
+    if (worn?.hat === hat && worn.outfit === outfit) return;
+    if (character) {
+      root.remove(character.root);
+      disposeModels(character.root);
+    }
+    worn = { hat, outfit };
+    character = createCharacter({
+      colors: { skin: SKIN, ...getOutfitColors(outfit) },
+      face: createPlayerFace(SKIN),
+      dress: (model) => dressPlayer(model, worn),
+      fullSpeed: WALK_SPEED,
+      onStep,
+    });
+    character.resetPose();
+    root.add(character.root);
+  }
+  setLook(getLook());
+
+  return {
+    root,
+    setLook,
+    animate: (...options) => character.animate(...options),
+    resetPose: () => character.resetPose(),
+  };
 }
 
 /** `noise` comes from src/noise.js. */
@@ -49,6 +71,7 @@ export function createPlayer(noise) {
 
   return {
     object: model.root,
+    setLook: model.setLook,
     position,
     get sneaking() {
       return sneaking;

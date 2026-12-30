@@ -1,4 +1,5 @@
-// Sound effects, made on the spot with the Web Audio API. No sound files.
+// Sound effects, made on the spot with the Web Audio API. No sound files. Also
+// plays the notes of the music in src/music.js.
 //
 // Browsers only allow sound after a click, a tap or a key press, so nothing
 // plays before unlockAudio() has been called from one of those.
@@ -10,6 +11,8 @@ const ATTACK_SECONDS = 0.008;
 
 let context = null;
 let output = null;
+let musicOutput = null;
+let musicVolume = 1;
 let noiseBuffer = null;
 let muted = false;
 
@@ -20,6 +23,10 @@ function createContext() {
   output = context.createGain();
   output.gain.value = muted ? 0 : MASTER_VOLUME;
   output.connect(compressor).connect(context.destination);
+  // The music has a volume of its own, so that it can fade.
+  musicOutput = context.createGain();
+  musicOutput.gain.value = musicVolume;
+  musicOutput.connect(output);
 
   noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const samples = noiseBuffer.getChannelData(0);
@@ -27,13 +34,13 @@ function createContext() {
 }
 
 /** Start `source`, fade it out over `duration`, and send it to the speakers. */
-function playSource(source, lastNode, { at = 0, duration, volume }) {
+function playSource(source, lastNode, { at = 0, duration, volume, destination = output }) {
   const start = context.currentTime + at;
   const envelope = context.createGain();
   envelope.gain.setValueAtTime(SILENCE, start);
   envelope.gain.linearRampToValueAtTime(Math.max(volume, SILENCE), start + ATTACK_SECONDS);
   envelope.gain.exponentialRampToValueAtTime(SILENCE, start + duration);
-  lastNode.connect(envelope).connect(output);
+  lastNode.connect(envelope).connect(destination);
   source.start(start);
   source.stop(start + duration);
 }
@@ -187,6 +194,35 @@ export async function unlockAudio() {
 export function playSound(name, { volume = 1, ...options } = {}) {
   if (muted || volume <= 0 || context?.state !== 'running') return;
   SOUNDS[name]({ volume, ...options });
+}
+
+/** The clock of the sound in seconds, or null while no sound can be heard. */
+export function getAudioTime() {
+  return context?.state === 'running' ? context.currentTime : null;
+}
+
+// The next two need sound to be running, and get the `time` of that clock when
+// they are heard.
+const toMusicOptions = ({ time, ...options }) => ({
+  ...options,
+  at: Math.max(time - context.currentTime, 0),
+  destination: musicOutput,
+});
+
+export function playMusicNote(options) {
+  if (!muted) tone(toMusicOptions(options));
+}
+
+/** A soft tick, like a shaker. */
+export function playMusicTick(options) {
+  if (!muted) noise(toMusicOptions({ from: 5200, to: 4200, q: 1.5, duration: 0.05, ...options }));
+}
+
+/** Change the volume of the music, from 0 to 1. */
+export function fadeMusic(volume, seconds) {
+  musicVolume = volume;
+  // The time constant: after three of them the change is almost complete.
+  if (context) musicOutput.gain.setTargetAtTime(volume, context.currentTime, seconds / 3);
 }
 
 export function isMuted() {

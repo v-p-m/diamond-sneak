@@ -18,10 +18,10 @@ sources:
 One `localStorage` entry, `diamond-sneak:save`, written by `save()` in `src/main.js`:
 
 ```json
-{ "language": "en", "unlockedLevel": 2, "stars": [3, 0, 0, 0, 0, 0, 0], "mode": "normal" }
+{ "language": "en", "unlockedLevel": 2, "stars": [3, 0, 0, 0, 0, 0, 0], "look": { "hat": "cap", "outfit": "classic" }, "mode": "normal" }
 ```
 
-Older saves may have `easyMode: true` instead of `mode`; `main.js` still reads it.
+Older saves may have `easyMode: true` instead of `mode`; `main.js` still reads it. Saves without `look`, or with an item that is unknown or still locked, get the first hat and outfit.
 
 # Consent
 

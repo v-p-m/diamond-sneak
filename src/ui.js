@@ -3,6 +3,7 @@
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
 import { LEVELS } from './levels.js';
 import { onPress } from './touch.js';
+import { WARDROBE } from './wardrobe.js';
 
 const byId = (id) => document.getElementById(id);
 
@@ -29,6 +30,9 @@ const elements = {
   complete: byId('dialog-complete'),
   completeMessage: byId('complete-message'),
   completeGoals: byId('complete-goals'),
+  completeItems: byId('complete-items'),
+  outfits: byId('dialog-outfits'),
+  outfitsHint: byId('outfits-hint'),
   caught: byId('dialog-caught'),
   pause: byId('dialog-pause'),
   pauseGoals: byId('pause-goals'),
@@ -40,6 +44,26 @@ const elements = {
 export const gameContainer = elements.gameView;
 /** The element behind the menu that holds its 3D picture. */
 export const menuSceneContainer = byId('menu-scene');
+/** The element in the outfits dialog that holds the picture of the player. */
+export const outfitsSceneContainer = byId('outfits-scene');
+
+/**
+ * The buttons of the outfits dialog. They stay in the page, so that the one that
+ * was pressed keeps the keyboard focus.
+ */
+const itemButtons = Object.entries(WARDROBE).flatMap(([kind, items]) => {
+  const list = document.querySelector(`.item-list[data-kind="${kind}"]`);
+  return items.map((item) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn item';
+    const name = createSpan('item-name');
+    const price = createSpan('item-price');
+    button.append(createSpan('item-icon', item.icon), name, price);
+    list.append(button);
+    return { kind, item, button, name, price };
+  });
+});
 
 export function bindActions(actions) {
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
@@ -58,6 +82,13 @@ export function bindActions(actions) {
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
+  onClick('btn-outfits', actions.openOutfits);
+  onClick('btn-outfits-done', actions.closeOutfits);
+  itemButtons.forEach(({ kind, item, button }) => {
+    button.addEventListener('click', () => actions.wear(kind, item.id));
+  });
+  // Escape closes the dialog without a click on the button.
+  elements.outfits.addEventListener('close', () => actions.closeOutfits());
   onClick('btn-update', actions.update);
   onClick('btn-storage', actions.openConsent);
   onClick('btn-consent-accept', actions.acceptStorage);
@@ -156,6 +187,7 @@ export function render(state) {
   elements.game.hidden = state.screen !== 'game';
   elements.version.textContent = `v${state.version}`;
   renderHouses(state);
+  renderOutfits(state);
 
   elements.hudHouse.textContent = t('house', { number: state.level });
   elements.hudDiamonds.textContent = t('diamonds', {
@@ -194,6 +226,10 @@ export function render(state) {
   elements.completeMessage.textContent = state.hasNextLevel
     ? t('houseUnlocked', { number: state.level + 1 })
     : t('allComplete');
+  elements.completeItems.hidden = state.newItems.length === 0;
+  elements.completeItems.textContent = `🎁 ${t('newItems', {
+    items: state.newItems.map(({ icon, kind, id }) => `${icon} ${t(`${kind}-${id}`)}`).join(', '),
+  })}`;
   setDialogOpen(elements.complete, state.levelComplete);
   setDialogOpen(elements.caught, state.caught);
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
@@ -203,6 +239,25 @@ export function render(state) {
   elements.consent.hidden = !state.consentOpen;
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
+}
+
+function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
+  document.querySelectorAll('.star-total').forEach((element) => {
+    element.textContent = `⭐ ${totalStars}/${maxStars}`;
+    element.setAttribute('aria-label', t('starTotal', { stars: totalStars, total: maxStars }));
+  });
+  itemButtons.forEach(({ kind, item, button, name, price }) => {
+    const text = t(`${kind}-${item.id}`);
+    const locked = item.stars > totalStars;
+    name.textContent = text;
+    price.textContent = locked ? `🔒 ⭐ ${item.stars}` : '';
+    button.disabled = locked;
+    button.setAttribute('aria-pressed', String(look[kind] === item.id));
+    button.setAttribute('aria-label', locked ? t('itemLocked', { name: text, stars: item.stars }) : text);
+  });
+  const allOpen = itemButtons.every(({ item }) => item.stars <= totalStars);
+  elements.outfitsHint.textContent = t(allOpen ? 'outfitsAllOpen' : 'outfitsHint');
+  setDialogOpen(elements.outfits, outfitsOpen);
 }
 
 function renderTutorialHint({ hint, touch, webglFailed }) {

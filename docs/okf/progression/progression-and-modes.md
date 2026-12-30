@@ -27,6 +27,8 @@ Finishing a house unlocks the next. `src/progress.js` keeps one number, `unlocke
 
 The menu shows the most stars from a **single** try. Stars from different tries are not combined. The same function feeds the pause dialog, which shows the stars that can still be earned.
 
+The sum of the best stars, `getTotalStars()`, opens [hats and outfits](../guides/change-outfits.md).
+
 # Restoring old saves
 
 Call `restoreUnlockedLevel()` before `restoreBestStars()`, as `main.js` does. The second one also repairs older saves:

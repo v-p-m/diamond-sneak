@@ -31,6 +31,11 @@ const CLEAN_DISTANCE = 0.9;
 const SCRUB_SPEED = 9;
 // Steps and scrubbing get louder as the homeowner comes closer.
 const HEARING_DISTANCE = 11;
+// The music gets tenser when the homeowner is this close, up to TENSE_NEAR.
+const TENSE_DISTANCE = 5.5;
+const TENSE_NEAR = 0.45;
+const TENSE_SEARCHING = 0.5;
+const TENSE_SEEN = 0.65;
 
 // How long the player can stay in sight. Sneaking gives more time to get away.
 const NOTICE_SECONDS = 0.45;
@@ -291,6 +296,17 @@ export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt })
     /** True once the player has been seen, even for a moment. */
     get hasNoticed() {
       return hasNoticed;
+    },
+
+    /** How close the player is to being spotted, from 0 to 1, for the music. */
+    getTension(player) {
+      if (notice > 0) return THREE.MathUtils.lerp(TENSE_SEEN, 1, notice);
+      // Busy with a mess.
+      if (mess) return 0;
+      const closeness = Math.max(1 - flatDistance(position, player.position) / TENSE_DISTANCE, 0);
+      // A hiding spot is safe.
+      if (player.hidden) return closeness * TENSE_NEAR * 0.5;
+      return Math.max(closeness * TENSE_NEAR, isCurious() ? TENSE_SEARCHING : 0);
     },
 
     /** Go back to the start of the round. `mode` is a key of MODES. */

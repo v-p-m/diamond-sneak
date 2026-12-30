@@ -3,6 +3,7 @@
 import { LEVELS } from './levels.js';
 
 export const LEVEL_COUNT = LEVELS.length;
+export const MAX_STARS = LEVEL_COUNT * 3;
 
 let unlockedLevel = 1;
 // The most stars from one try, for each level.
@@ -39,6 +40,11 @@ export function rateRun(level, { seconds, noticed }) {
 /** Best result of every level, in order. */
 export function getBestStars() {
   return [...bestStars];
+}
+
+/** The best results of all levels together. */
+export function getTotalStars() {
+  return bestStars.reduce((sum, stars) => sum + stars, 0);
 }
 
 /**

@@ -248,6 +248,22 @@ p {
   }
 }
 
+.menu-options {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.menu-options .btn {
+  flex: 1 1 auto;
+}
+
+.star-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .house-heading {
   width: 100%;
   display: flex;
@@ -713,6 +729,157 @@ p {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
+}
+
+.new-items {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #ffe98a;
+  font-weight: 700;
+}
+
+/* Outfits */
+.dialog-wide {
+  width: min(calc(100% - 24px), 680px);
+  padding: 20px;
+}
+
+.outfits-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.outfits-heading h2 {
+  margin: 0;
+}
+
+.outfits {
+  margin-top: 12px;
+  display: grid;
+  gap: 4px 20px;
+}
+
+.outfits h3 {
+  margin: 8px 0 6px;
+  font-size: 1.05rem;
+  text-align: left;
+}
+
+.outfits-scene {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 40%, #e6f8ff, #8fd8ff);
+}
+
+.outfits-scene canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Room for the player beside the buttons. */
+@media (min-width: 600px) {
+  .outfits {
+    grid-template-columns: 200px 1fr;
+  }
+
+  /* The player stays in the picture while the buttons scroll. */
+  .outfits-scene {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 400px;
+  }
+}
+
+@media (max-height: 560px) {
+  .outfits-scene {
+    height: 170px;
+  }
+}
+
+.item-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+}
+
+.item {
+  min-width: 0;
+  min-height: 84px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 4px solid transparent;
+  font-size: 0.85rem;
+}
+
+.item-icon {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.item-price:empty {
+  display: none;
+}
+
+.item[aria-pressed='true'] {
+  border-color: #2b9a3e;
+  background: #b8f0b0;
+}
+
+/* Grey instead of see-through, so the text stays easy to read. */
+.item:disabled {
+  background: #d5dae6;
+  opacity: 1;
+}
+
+.item:disabled .item-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* The long Finnish names need all the width there is. */
+@media (max-width: 420px) {
+  .dialog-wide {
+    padding-inline: 14px;
+  }
+
+  .item-list {
+    gap: 10px 6px;
+  }
+
+  .item {
+    border-width: 3px;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 350px) {
+  .item-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.outfits-hint {
+  margin-top: 14px;
+  font-weight: 700;
+}
+
+/* Always in sight, also when a small screen has to scroll. */
+.dialog-wide .dialog-actions {
+  position: sticky;
+  bottom: -20px;
+  margin: 6px 0 -20px;
+  padding: 8px 0 16px;
+  background: #fffbea;
 }
 
 /* Storage consent. Sticky, so it never covers the menu for good. */

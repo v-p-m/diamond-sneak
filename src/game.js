@@ -3,12 +3,14 @@
 import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
 import { playSound } from './audio.js';
+import { disposeModels } from './blocks.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
 import { createLighting } from './lighting.js';
+import { setMusicTension, stopMusic } from './music.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createRobots } from './robots.js';
@@ -23,16 +25,6 @@ const CAUGHT_SECONDS = 1.3;
 // How long the hint about the new idea of a house is shown.
 const INTRO_SECONDS = 9;
 const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
-
-/** Free the graphics memory of everything inside `object`. */
-function disposeModels(object) {
-  object.traverse((part) => {
-    if (part.isInstancedMesh) part.dispose();
-    part.geometry?.dispose();
-    part.material?.map?.dispose();
-    part.material?.dispose();
-  });
-}
 
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
@@ -163,7 +155,11 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       }
       if (homeowner.update(delta, player, noise)) {
         caughtTime = 0;
+        // Makes room for the trombone.
+        stopMusic();
         playSound('caught');
+      } else {
+        setMusicTension(homeowner.getTension(player));
       }
     }
     house.exit.setOpen(diamonds.allFound);
@@ -185,8 +181,11 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   }
 
   return {
-    /** Start a house from src/levels.js from the beginning. */
-    start(layout, { mode }) {
+    /**
+     * Start a house from src/levels.js from the beginning. `look` comes from
+     * src/wardrobe.js.
+     */
+    start(layout, { mode, look }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
       house.reset();
@@ -197,6 +196,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       robots.reset();
       caughtTime = null;
       elapsed = 0;
+      player.setLook(look);
       player.spawn(house.spawn);
       noise.reset();
       rig.reset();

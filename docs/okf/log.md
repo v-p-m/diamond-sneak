@@ -2,4 +2,5 @@
 
 ## 2026-12-30
 
+* **Update**: Phase 12: outfits, music, the `look` field of the save, and the roadmap status.
 * **Creation**: First version of the bundle, written from the source code at version 0.9.0. Start at the [architecture overview](architecture/overview.md) or the [guides](guides/index.md).

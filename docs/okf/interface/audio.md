@@ -1,11 +1,12 @@
 ---
 type: Application System
 title: "Audio"
-description: "Procedural sound effects with the Web Audio API: the building blocks, unlocking, muting and current limits."
+description: "Procedural sound effects and background music with the Web Audio API: the building blocks, unlocking, muting and tension."
 tags: [audio]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
   - { resource: "repository file src/audio.js", last_modified: "2026-12-30T18:47:26Z" }
+  - { resource: "repository file src/music.js", last_modified: "2026-12-30" }
   - { resource: "repository file src/main.js", last_modified: "2026-12-30T18:47:26Z" }
   - { resource: "repository file src/ai.js", last_modified: "2026-12-30T18:47:26Z" }
 ---
@@ -25,6 +26,13 @@ Every sound is generated in `src/audio.js`. There are no sound files. To add one
 - Mute is not saved, by design: the README says the sound setting is never saved.
 - Sounds stay friendly. The code calls the `caught` sound "a silly trombone, not a scary alarm".
 
-# Limits
+# Music
 
-There is no background music and no support for looping or long-running sound: `playSource()` plays a sound once and fades it out. Music is part of phase 12, see [roadmap status](../project/roadmap-status.md).
+`src/music.js` makes the music note by note. A timer hands over the notes of the next 0.2 seconds to `playMusicNote()` and `playMusicTick()` in `src/audio.js`, which have a volume of their own so that music can fade.
+
+There are two tunes of eight bars: a calm music box and a tiptoeing one. The tension, from 0 to 1, blends between them and raises the tempo. It rises quickly and falls slowly.
+
+- `getTension()` in `src/ai.js` decides the tension: how close the homeowner is, whether they are looking for the player, and how much they have seen. It is 0 while they are busy with a mess. `src/game.js` passes it on every frame.
+- `main.js` starts the music in the menu and in a house, and stops it for the pause and level complete dialogs. `src/game.js` stops it at the moment of a catch, so that the trombone is heard.
+- No notes are made in a hidden tab or while muted.
+- Keep it quieter than the effects, and never scary: no low drones and no harsh chords.

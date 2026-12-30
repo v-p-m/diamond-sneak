@@ -137,6 +137,7 @@ function createPeekingPlayer(sides) {
 
   return {
     object: root,
+    setLook: model.setLook,
     update(delta, homeowner) {
       if (route.length === 0 && homeowner.side === side && homeowner.distanceLeft < RUN_DISTANCE) {
         runToNextCorner();
@@ -260,6 +261,10 @@ export function createMenuScene(container) {
   stillPicture.addEventListener('change', applyMotion);
 
   return {
+    setLook(look) {
+      player.setLook(look);
+      renderer.render(scene, camera);
+    },
     start() {
       running = true;
       applyMotion();

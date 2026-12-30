@@ -32,9 +32,13 @@
         <button type="button" id="btn-play" class="btn btn-big btn-green btn-play">
           <span data-i18n="play"></span>
         </button>
+        <div class="menu-options">
+          <button type="button" id="btn-outfits" class="btn btn-small">👕 <span data-i18n="outfits"></span></button>
+          <button type="button" class="btn btn-small" data-action="change-mode"></button>
+        </div>
         <div class="house-heading">
           <h2 data-i18n="chooseHouse"></h2>
-          <button type="button" class="btn btn-small" data-action="change-mode"></button>
+          <span class="star-total" role="img"></span>
         </div>
         <div id="house-list" class="house-list"></div>
       </div>
@@ -86,6 +90,7 @@
       <h2 id="complete-title" data-i18n="levelComplete"></h2>
       <ul id="complete-goals" class="goals"></ul>
       <p id="complete-message"></p>
+      <p id="complete-items" class="new-items" hidden></p>
       <div class="dialog-actions">
         <button type="button" id="btn-next" class="btn btn-green" data-i18n="nextHouse"></button>
         <button type="button" id="btn-play-again" class="btn btn-yellow" data-i18n="playAgain"></button>
@@ -111,6 +116,27 @@
       <div class="dialog-actions">
         <button type="button" id="btn-try-again" class="btn btn-green" autofocus data-i18n="tryAgain"></button>
         <button type="button" id="btn-caught-menu" class="btn" data-i18n="menu"></button>
+      </div>
+    </dialog>
+
+    <dialog id="dialog-outfits" class="dialog dialog-wide" aria-labelledby="outfits-title">
+      <div class="outfits-heading">
+        <h2 id="outfits-title" data-i18n="outfits"></h2>
+        <span class="star-total" role="img"></span>
+      </div>
+      <div class="outfits">
+        <!-- src/wardrobe-scene.js adds the Three.js canvas here. -->
+        <div id="outfits-scene" class="outfits-scene" aria-hidden="true"></div>
+        <div>
+          <h3 id="hats-title" data-i18n="hats"></h3>
+          <div class="item-list" data-kind="hat" role="group" aria-labelledby="hats-title"></div>
+          <h3 id="clothes-title" data-i18n="clothes"></h3>
+          <div class="item-list" data-kind="outfit" role="group" aria-labelledby="clothes-title"></div>
+        </div>
+      </div>
+      <p id="outfits-hint" class="outfits-hint"></p>
+      <div class="dialog-actions">
+        <button type="button" id="btn-outfits-done" class="btn btn-green" data-i18n="done"></button>
       </div>
     </dialog>
 

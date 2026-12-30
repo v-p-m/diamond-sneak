@@ -5,11 +5,14 @@ import { createGame } from './game.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import { createMenuScene } from './menu-scene.js';
+import { startMusic, stopMusic } from './music.js';
 import * as progress from './progress.js';
 import * as storage from './storage.js';
 import { watchTouchMode } from './touch.js';
 import * as ui from './ui.js';
 import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
+import * as wardrobe from './wardrobe.js';
+import { createWardrobeScene } from './wardrobe-scene.js';
 
 // How often an open menu looks for a new version.
 const UPDATE_CHECK_MS = 60_000;
@@ -38,6 +41,9 @@ const state = {
   touch: false,
   // Open the game with ?debug in the address to get the debug button.
   debug: new URLSearchParams(window.location.search).has('debug'),
+  outfitsOpen: false,
+  // The hats and clothes that the last try opened.
+  newItems: [],
   consentOpen: false,
   updateAvailable: false,
   updating: false,
@@ -47,6 +53,8 @@ const state = {
 let game = null;
 // Created after the menu has been drawn. Stays null without WebGL.
 let menuScene = null;
+// Created when the outfits are opened. Stays null without WebGL.
+let wardrobeScene = null;
 
 function render() {
   ui.render({
@@ -57,6 +65,9 @@ function render() {
     unlockedLevel: progress.getUnlockedLevel(),
     hasNextLevel: progress.hasNextLevel(state.level),
     bestStars: progress.getBestStars(),
+    totalStars: progress.getTotalStars(),
+    maxStars: progress.MAX_STARS,
+    look: wardrobe.getLook(),
     goals: progress.rateRun(state.level, state),
   });
 }
@@ -66,6 +77,7 @@ function save() {
     language: i18n.getLanguage(),
     unlockedLevel: progress.getUnlockedLevel(),
     stars: progress.getBestStars(),
+    look: wardrobe.getLook(),
     mode: state.mode,
   });
 }
@@ -98,7 +110,7 @@ function startGame() {
     render();
     return;
   }
-  game.start(LEVELS[state.level - 1], { mode: state.mode });
+  game.start(LEVELS[state.level - 1], { mode: state.mode, look: wardrobe.getLook() });
 }
 
 function showMenuScene() {
@@ -110,6 +122,7 @@ function showMenuScene() {
     console.warn('Could not start the menu background:', error);
     return;
   }
+  menuScene.setLook(wardrobe.getLook());
   menuScene.start();
 }
 
@@ -119,6 +132,7 @@ function openMenu() {
   state.levelComplete = false;
   state.caught = false;
   state.paused = false;
+  startMusic();
   render();
   // Building the picture takes a moment, so let the menu appear first.
   requestAnimationFrame(() => setTimeout(showMenuScene));
@@ -133,6 +147,8 @@ function startLevel(level) {
   state.levelComplete = false;
   state.caught = false;
   state.paused = false;
+  state.newItems = [];
+  startMusic();
   render();
   startGame();
 }
@@ -141,6 +157,7 @@ function pause() {
   const playing = state.screen === 'game' && !state.levelComplete && !state.caught;
   if (!playing || state.paused || state.webglFailed) return;
   game.stop();
+  stopMusic();
   state.paused = true;
   render();
 }
@@ -148,6 +165,7 @@ function pause() {
 function resume() {
   if (!state.paused) return;
   state.paused = false;
+  startMusic();
   render();
   game.resume();
 }
@@ -155,8 +173,11 @@ function resume() {
 /** `result` is { seconds, noticed }. */
 function completeLevel(result) {
   game?.stop();
+  stopMusic();
   Object.assign(state, result);
+  const starsBefore = progress.getTotalStars();
   progress.completeLevel(state.level, result);
+  state.newItems = wardrobe.getNewItems(starsBefore, progress.getTotalStars());
   state.levelComplete = true;
   audio.playSound('levelComplete');
   save();
@@ -169,12 +190,45 @@ function showCaught() {
   render();
 }
 
+function openOutfits() {
+  state.outfitsOpen = true;
+  render();
+  try {
+    wardrobeScene ??= createWardrobeScene(ui.outfitsSceneContainer);
+  } catch (error) {
+    // The buttons work without the picture.
+    console.warn('Could not start the picture of the player:', error);
+    return;
+  }
+  wardrobeScene.setLook(wardrobe.getLook());
+  wardrobeScene.start();
+}
+
+function closeOutfits() {
+  // Closing the dialog calls this again.
+  if (!state.outfitsOpen) return;
+  state.outfitsOpen = false;
+  wardrobeScene?.stop();
+  render();
+}
+
+function wear(kind, id) {
+  wardrobe.wear(kind, id, progress.getTotalStars());
+  wardrobeScene?.setLook(wardrobe.getLook());
+  menuScene?.setLook(wardrobe.getLook());
+  save();
+  render();
+}
+
 function setConsentOpen(open) {
   state.consentOpen = open;
   render();
 }
 
 ui.bindActions({
+  openOutfits,
+  closeOutfits,
+  wear,
   openMenu,
   startLevel,
   pause,
@@ -232,6 +286,7 @@ setInterval(recheckForUpdate, UPDATE_CHECK_MS);
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 progress.restoreBestStars(saved?.stars);
+wardrobe.restoreLook(saved?.look, progress.getTotalStars());
 if (MODES.includes(saved?.mode)) state.mode = saved.mode;
 // Saves from before hard mode only knew easy mode.
 else if (saved?.easyMode === true) state.mode = 'easy';
