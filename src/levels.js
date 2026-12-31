@@ -31,6 +31,8 @@
 // - `secondHomeowner` (optional) is one more person like `homeowner`, with a
 //   `patrol` of their own. Keep the two rounds mostly apart, so that there is
 //   always a part of the house where nobody is.
+// - `needsHiding` (optional) keeps the daily challenge from closing the hiding spots
+//   of a house that is too hard without them. The tests tell when it is needed.
 //
 // Windows, paintings and the yard are added automatically.
 
@@ -686,6 +688,7 @@ export const LEVELS = [
   // room in the middle.
   {
     intro: 'night-squeak',
+    needsHiding: true,
     night: true,
     difficulty: 3,
     targetSeconds: 120,

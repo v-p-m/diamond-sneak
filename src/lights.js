@@ -75,9 +75,10 @@ export function createRoomLight({ room, surfaces, model }) {
       return Math.abs(x - room.x) <= room.w / 2 && Math.abs(z - room.z) <= room.d / 2;
     },
 
-    reset() {
-      isOn = true;
-      strength = 1;
+    /** `on` is false when the power is out. */
+    reset(on) {
+      isOn = on;
+      strength = Number(on);
       highlight.reset();
       draw();
     },

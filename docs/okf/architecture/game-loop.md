@@ -32,7 +32,7 @@ The order matters: every noise source must call `noise.make()` before step 5 so 
 
 | Step | What happens |
 | --- | --- |
-| `start(layout, { mode })` | Calls `loadLevel()` only if `layout` differs from the current one, then resets everything. |
+| `start(layout, { mode, look, twist })` | Calls `loadLevel()` only if `layout` differs from the current one, then resets everything. |
 | `loadLevel()` | Disposes the old group's geometries, materials and maps, then builds house, diamonds, homeowner, tiles, robots and interactions. |
 | `stop()` | Disables input and stops the loop. The last picture stays on screen. |
 | `resume()` | Continues exactly where the game was. Paused time is not counted. |

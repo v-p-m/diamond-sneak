@@ -24,6 +24,7 @@ const elements = {
   controlsHint: byId('controls-hint'),
   tutorialHint: byId('tutorial-hint'),
   touchControls: byId('touch-controls'),
+  sneakButton: document.querySelector('[data-touch="sneak"]'),
   prompt: byId('btn-prompt'),
   debugComplete: byId('btn-debug-complete'),
   consent: byId('consent-banner'),
@@ -31,10 +32,16 @@ const elements = {
   completeMessage: byId('complete-message'),
   completeGoals: byId('complete-goals'),
   completeItems: byId('complete-items'),
+  challengeIcon: byId('challenge-icon'),
+  challengeHouse: byId('challenge-house'),
+  challengeTwist: byId('challenge-twist'),
+  challengeBadges: byId('challenge-badges'),
   outfits: byId('dialog-outfits'),
   outfitsHint: byId('outfits-hint'),
   caught: byId('dialog-caught'),
+  caughtMessage: byId('caught-message'),
   pause: byId('dialog-pause'),
+  pauseMessage: byId('pause-message'),
   pauseGoals: byId('pause-goals'),
   next: byId('btn-next'),
   version: byId('version-label'),
@@ -69,6 +76,7 @@ export function bindActions(actions) {
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
 
   onClick('btn-play', actions.play);
+  onClick('btn-challenge', actions.playChallenge);
   onClick('btn-menu', actions.openMenu);
   // Works while another finger is on the joystick.
   onPress(elements.pauseButton, () => actions.pause());
@@ -187,9 +195,12 @@ export function render(state) {
   elements.game.hidden = state.screen !== 'game';
   elements.version.textContent = `v${state.version}`;
   renderHouses(state);
+  renderChallenge(state);
   renderOutfits(state);
 
-  elements.hudHouse.textContent = t('house', { number: state.level });
+  const twist = state.challenge && getTwistText(state.challenge);
+  const house = t('house', { number: state.level });
+  elements.hudHouse.textContent = twist ? `🏅 ${house}` : house;
   elements.hudDiamonds.textContent = t('diamonds', {
     found: state.diamondsFound,
     total: state.diamondsTotal,
@@ -209,6 +220,8 @@ export function render(state) {
   renderTutorialHint(state);
   elements.controlsHint.textContent = t(state.touch ? 'controlsTouch' : 'controls');
   elements.touchControls.hidden = !state.touch || state.webglFailed;
+  // Without running, the player always sneaks.
+  elements.sneakButton.hidden = state.challenge?.twist === 'running';
   elements.gameView.classList.toggle('touch', state.touch);
   elements.debugComplete.hidden = !state.debug;
   elements.prompt.hidden = !state.prompt;
@@ -223,15 +236,18 @@ export function render(state) {
   }
 
   elements.next.hidden = !state.hasNextLevel;
-  elements.completeMessage.textContent = state.hasNextLevel
-    ? t('houseUnlocked', { number: state.level + 1 })
-    : t('allComplete');
+  elements.completeMessage.textContent = getCompleteMessage(state);
   elements.completeItems.hidden = state.newItems.length === 0;
   elements.completeItems.textContent = `🎁 ${t('newItems', {
     items: state.newItems.map(({ icon, kind, id }) => `${icon} ${t(`${kind}-${id}`)}`).join(', '),
   })}`;
   setDialogOpen(elements.complete, state.levelComplete);
   setDialogOpen(elements.caught, state.caught);
+  // A challenge gives a badge instead of stars.
+  elements.completeGoals.hidden = twist !== null;
+  elements.pauseGoals.hidden = twist !== null;
+  elements.pauseMessage.textContent = twist ?? t('starsLeft');
+  elements.caughtMessage.textContent = twist ?? t('caughtMessage');
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
   setDialogOpen(elements.pause, state.paused);
@@ -239,6 +255,23 @@ export function render(state) {
   elements.consent.hidden = !state.consentOpen;
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
+}
+
+const TWIST_ICONS = { running: '🐾', lights: '🌙', hiding: '🚪', messes: '🧃' };
+
+const getTwistText = ({ twist }) => `${TWIST_ICONS[twist]} ${t(`twist-${twist}`)}`;
+
+function renderChallenge({ today, todayDone, badges }) {
+  elements.challengeIcon.textContent = todayDone ? '✅' : TWIST_ICONS[today.twist];
+  elements.challengeHouse.textContent = t('house', { number: today.level });
+  elements.challengeTwist.textContent = t(todayDone ? 'challengeDone' : `twist-${today.twist}`);
+  elements.challengeBadges.textContent = `🏅 ${badges}`;
+  elements.challengeBadges.setAttribute('aria-label', t('badges', { count: badges }));
+}
+
+function getCompleteMessage({ challenge, newBadge, badges, hasNextLevel, level }) {
+  if (challenge) return `🏅 ${t(newBadge ? 'badgeWon' : 'badgeAgain', { count: badges })}`;
+  return hasNextLevel ? t('houseUnlocked', { number: level + 1 }) : t('allComplete');
 }
 
 function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
@@ -264,8 +297,8 @@ function renderTutorialHint({ hint, touch, webglFailed }) {
   const shown = hint !== null && !webglFailed;
   elements.tutorialHint.hidden = !shown;
   if (!shown) return;
-  const touchKey = `hint-${hint}-touch`;
-  const text = `💡 ${t(touch && hasText(touchKey) ? touchKey : `hint-${hint}`)}`;
+  const touchKey = `${hint}-touch`;
+  const text = `💡 ${t(touch && hasText(touchKey) ? touchKey : hint)}`;
   // Screen readers repeat the hint whenever it is written.
   if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
 }

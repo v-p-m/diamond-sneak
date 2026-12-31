@@ -13,6 +13,8 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
   const nearest = new THREE.Vector3();
   const hit = new THREE.Vector3();
   let hidingSpot = null;
+  // What the twist of a daily challenge takes away.
+  let without = null;
 
   /** Distance to the object along the floor, or Infinity if a wall is between. */
   function distanceTo(bounds) {
@@ -44,10 +46,10 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
   }
 
   function* options() {
-    for (const spot of house.hidingSpots) {
+    for (const spot of without === 'hiding' ? [] : house.hidingSpots) {
       yield { key: 'hide', bounds: spot.bounds, run: () => hide(spot), target: spot };
     }
-    for (const mess of house.messes) {
+    for (const mess of without === 'messes' ? [] : house.messes) {
       if (mess.used) continue;
       yield { key: 'messUp', bounds: mess.bounds, run: () => mess.makeMess(), target: mess };
     }
@@ -67,8 +69,10 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
   }
 
   return {
-    reset() {
+    /** `without` is a twist from src/challenge.js, or null. */
+    reset(twist = null) {
       hidingSpot = null;
+      without = twist;
     },
 
     /**

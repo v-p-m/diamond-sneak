@@ -36,6 +36,17 @@
           <button type="button" id="btn-outfits" class="btn btn-small">👕 <span data-i18n="outfits"></span></button>
           <button type="button" class="btn btn-small" data-action="change-mode"></button>
         </div>
+        <button type="button" id="btn-challenge" class="btn challenge">
+          <span id="challenge-icon" class="challenge-icon" aria-hidden="true"></span>
+          <span class="challenge-text">
+            <span class="challenge-title">
+              <span data-i18n="challenge"></span>
+              <span id="challenge-house" class="challenge-house"></span>
+            </span>
+            <span id="challenge-twist"></span>
+          </span>
+          <span id="challenge-badges" class="challenge-badges" role="img"></span>
+        </button>
         <div class="house-heading">
           <h2 data-i18n="chooseHouse"></h2>
           <span class="star-total" role="img"></span>
@@ -100,7 +111,7 @@
 
     <dialog id="dialog-pause" class="dialog" aria-labelledby="pause-title">
       <h2 id="pause-title" data-i18n="paused"></h2>
-      <p data-i18n="starsLeft"></p>
+      <p id="pause-message"></p>
       <ul id="pause-goals" class="goals"></ul>
       <div class="dialog-actions">
         <button type="button" id="btn-resume" class="btn btn-green" data-i18n="resume"></button>
@@ -111,7 +122,7 @@
 
     <dialog id="dialog-caught" class="dialog" aria-labelledby="caught-title">
       <h2 id="caught-title" data-i18n="caught"></h2>
-      <p data-i18n="caughtMessage"></p>
+      <p id="caught-message"></p>
       <button type="button" class="btn btn-small dialog-option" data-action="change-mode"></button>
       <div class="dialog-actions">
         <button type="button" id="btn-try-again" class="btn btn-green" autofocus data-i18n="tryAgain"></button>

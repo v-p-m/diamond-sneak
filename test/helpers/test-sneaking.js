@@ -11,3 +11,14 @@ export function testSneaking(mode) {
     });
   });
 }
+
+/** For the daily challenge. The tests above cover its other twists. */
+export function testSneakingWithoutHiding(mode) {
+  describe(`a house can be finished without hiding or being seen in ${mode} mode`, () => {
+    LEVELS.forEach((layout, index) => {
+      const skip = layout.needsHiding && 'needs its hiding spots';
+      test(`house ${index + 1}`, { skip }, () =>
+        assert.equal(sneakThrough(layout, mode, 'hiding').problem, undefined));
+    });
+  });
+}

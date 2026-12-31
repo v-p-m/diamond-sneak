@@ -16,12 +16,28 @@ describe('in the browser', { skip }, () => {
   const click = (selector) =>
     game.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const getText = (id) => game.evaluate(`document.getElementById('${id}').textContent`);
+  const countOpenHouses = () =>
+    game.evaluate(`document.querySelectorAll('#house-list button:not(:disabled)').length`);
   const countSaves = () => game.evaluate('localStorage.length');
 
   test('the menu opens in both languages', async () => {
     const before = await getText('btn-play');
     await click('#screen-menu [data-action="toggle-language"]');
     assert.notEqual(await getText('btn-play'), before);
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('the daily challenge gives a badge, but no stars and no next house', async () => {
+    await click('#btn-challenge');
+    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    assert.match(await getText('hud-house'), /^🏅/u);
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    assert.equal(await game.evaluate(`document.getElementById('btn-next').hidden`), true);
+    await click('#btn-complete-menu');
+    assert.equal(await getText('challenge-badges'), '🏅 1');
+    assert.match(await game.evaluate(`document.querySelector('.star-total').textContent`), /^⭐ 0\//u);
+    assert.equal(await countOpenHouses(), 1);
     assert.deepEqual(game.errors, []);
   });
 
@@ -44,8 +60,8 @@ describe('in the browser', { skip }, () => {
     await click('#btn-consent-accept');
     assert.equal(await countSaves(), 1);
     await game.load();
-    const openHouses = `document.querySelectorAll('#house-list button:not(:disabled)').length`;
-    assert.equal(await game.evaluate(openHouses), LEVELS.length);
+    assert.equal(await countOpenHouses(), LEVELS.length);
+    assert.equal(await getText('challenge-badges'), '🏅 1');
     assert.deepEqual(game.errors, []);
   });
 });

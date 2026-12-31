@@ -48,6 +48,7 @@ Optional fields, explained in [house mechanics](../gameplay/house-mechanics.md) 
 | `robots` | `[{ speed, route: [{ x, z }, ...] }]` |
 | `night` | `true` |
 | `secondHomeowner` | `{ patrolSpeed, clothes, hat, patrol }`, one more person with a round of their own |
+| `needsHiding` | `true` if the house is too hard without its hiding spots. The daily challenge then never closes them |
 | `tutorial` | `true` |
 | `intro` | name of a `hint-` text, without the prefix |
 

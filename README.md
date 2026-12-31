@@ -7,6 +7,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 - Ten houses, each unlocked by finishing the one before it. The first seven add
   new ideas, and the last three mix them
 - Up to three stars for every house
+- A daily challenge: one house a day with a twist, and a badge for finishing it
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
@@ -55,6 +56,16 @@ The first house shows short hints, one at a time. They continue where they left
 off after being caught, and start again when the page is reloaded. Houses 5 to
 10 start with one hint about what is special in them.
 
+The **Daily challenge** in the menu is one house with a twist, and it is the same
+for everybody on the same date. It can be a house that you have not opened yet.
+Finishing it gives one badge a day, but no stars, and it opens no houses. The
+twists are:
+
+- **No running:** you can only sneak.
+- **Lights out:** it is dark, and the homeowner sees only half as far.
+- **No hiding:** the wardrobes, beds and sofas are closed.
+- **No messes:** the juice and the books stay where they are.
+
 The mode button in the main menu, also shown after being caught, switches between
 three modes. They all earn the same stars.
 
@@ -88,7 +99,7 @@ npm install
 npm run dev      # development server at http://localhost:5173
 npm run build    # production build in dist/
 npm run preview  # serve dist/ at http://localhost:4173
-npm test         # all tests, in about a minute
+npm test         # all tests, in one to two minutes
 ```
 
 Add `?debug` to the address, for example `http://localhost:5173/?debug`, to show
@@ -106,7 +117,10 @@ into the build. Nothing is loaded from a CDN.
   light switch is out of reach, if a route goes through furniture, or if the
   homeowner sees the starting point.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
-  being seen, touching a robot or stepping on a squeaky tile.
+  being seen, touching a robot or stepping on a squeaky tile. A second round does
+  the same without hiding, for the daily challenge.
+- **Daily challenge:** the same date gives the same challenge, every house gets
+  every fair twist, and there is one badge a day.
 - **Logic:** collision, sight, noise, two homeowners, touch controls, texts, and saving only
   after the player agrees.
 - **Browser:** the built game is opened in headless Chromium, and every house is
@@ -134,7 +148,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the stars, the hat and outfit, the language and the game mode are kept in
+houses, the stars, the challenge badges, the hat and outfit, the language and the game mode are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never
@@ -148,6 +162,7 @@ saved. Nothing is sent to a server.
 | `src/ui.js`, `src/style.css` | Menu, HUD, dialogs and banners |
 | `src/i18n.js` | All text in English and Finnish |
 | `src/storage.js`, `src/progress.js` | Consent, saving, unlocked houses and stars |
+| `src/challenge.js` | The daily challenge: house and twist of a date, and badges |
 | `src/wardrobe.js`, `src/wardrobe-scene.js` | Hats and outfits: how many stars open them, what is worn, and the picture in the dialog |
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |
@@ -178,7 +193,9 @@ the difficulty shown in the menu. It also lists the optional extras: squeaky
 tiles, a locked room, robot vacuums, night-time and a second homeowner. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains. Run `npm test` to check that the house
-can be finished.
+can be finished. If only the tests without hiding fail, give the house
+`needsHiding: true`. A new house also changes which house the daily challenge
+picks, and `test/challenge.test.js` has to be updated for that.
 
 ### Adding a sound
 

@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 15: the daily challenge, `src/challenge.js`, and the `challenge` field of the save.
 * **Update**: Phase 14: houses 8 to 10, `src/homeowners.js`, and tests that sneak through every house.
 
 ## 2026-12-30

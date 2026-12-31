@@ -128,6 +128,7 @@ export function buildHouse(layout) {
   const exit = createExit(layout.exit);
   const doorWithLock = createHouseLock(layout.lock);
   const lock = doorWithLock?.lock ?? null;
+  let hasPower = true;
   // Low furniture may stand under a window or a painting.
   const tallBounds = [...blocks, ...hidingSolids, ...lights, exit]
     .map(({ bounds }) => bounds)
@@ -169,9 +170,13 @@ export function buildHouse(layout) {
     exit,
     lock,
     lights,
-    isNight: layout.night ?? false,
-    /** Whether somebody has switched off the light in the room around a point. */
-    isDarkAt: (position) => lights.some((light) => !light.isOn && light.contains(position)),
+    /** Dark outside, or no power for the lights. */
+    get isNight() {
+      return !hasPower || (layout.night ?? false);
+    },
+    /** Whether the light is off in the room around a point. */
+    isDarkAt: (position) =>
+      !hasPower || lights.some((light) => !light.isOn && light.contains(position)),
     spawn: layout.spawn,
     /** Everybody who lives here, as { patrolSpeed, clothes, hat, patrol }. */
     homeowners: [
@@ -182,11 +187,12 @@ export function buildHouse(layout) {
     squeakySpots: layout.squeakyTiles ?? [],
     robots: layout.robots ?? [],
 
-    /** Tidy everything up for a new try. */
-    reset() {
+    /** Tidy everything up for a new try. Without `power` the whole house is dark. */
+    reset({ power = true } = {}) {
+      hasPower = power;
       hidingSpots.forEach((spot) => spot.reset());
       messes.forEach((mess) => mess.reset());
-      lights.forEach((light) => light.reset());
+      lights.forEach((light) => light.reset(power));
       lock?.reset();
       exit.setOpen(false);
     },

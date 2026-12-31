@@ -117,10 +117,12 @@ function createMap(house) {
 }
 
 /**
+ * `twist` comes from src/challenge.js. Only the one without hiding needs a test:
+ * the player here never runs, makes a mess or switches off a light.
  * Returns `seconds`, the time it took to finish the house, or `problem`, which
  * says where it went wrong.
  */
-export function sneakThrough(layout, mode) {
+export function sneakThrough(layout, mode, twist = null) {
   const house = buildHouse(layout);
   house.reset();
   const timeline = createTimeline(house, mode);
@@ -129,6 +131,7 @@ export function sneakThrough(layout, mode) {
 
   const player = { position: new THREE.Vector3(), setHidden() {} };
   const interactions = createInteractions({ house, player, diamonds: { allFound: false } });
+  interactions.reset(twist);
   /** The text key of what E does in a place. Slow, so remember it. */
   let actions = new Map();
   function getAction(place) {

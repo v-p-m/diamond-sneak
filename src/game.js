@@ -29,7 +29,7 @@ const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact:
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `onStatus` gets { diamondsFound, diamondsTotal, hasKey, prompt, hint, seconds,
- * noticed } when any of them changes. `hasKey` is null in a house without a key. `onEscape` gets { seconds, noticed } when the player
+ * noticed } when any of them changes. `hint` is a text key or null. `hasKey` is null in a house without a key. `onEscape` gets { seconds, noticed } when the player
  * leaves with all the diamonds, and `onCaught` is called when a homeowner has
  * caught the player.
  */
@@ -64,6 +64,8 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
+  // What the twist of a daily challenge takes away, or null.
+  let without = null;
   // Playing time of this try, without pauses.
   let elapsed = 0;
 
@@ -85,7 +87,6 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     levelGroup.add(house.group, diamonds.group, homeowners.group, squeakyTiles.group, robots.group);
     scene.add(levelGroup);
     lighting.fitShadows(house.yardArea);
-    lighting.setNight(house.isNight);
   }
 
   function resize() {
@@ -100,11 +101,26 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   }
   new ResizeObserver(resize).observe(container);
 
+  /** The tutorial teaches things that a challenge may take away. */
+  const isTutorial = () => currentLayout.tutorial && !without;
+
   /** The hint to show. It makes way for the last dash to the door. */
   function currentHint() {
     if (caughtTime !== null || diamonds.allFound) return null;
-    if (currentLayout.tutorial) return tutorial.hint;
-    return currentLayout.intro && elapsed < INTRO_SECONDS ? currentLayout.intro : null;
+    if (isTutorial()) return tutorial.hint && `hint-${tutorial.hint}`;
+    const hints = [];
+    if (without) hints.push(`twist-${without}`);
+    // A hint about light switches is no use when the power is out.
+    const isUseless = without === 'lights' && currentLayout.night;
+    if (currentLayout.intro && !isUseless) {
+      hints.push(`hint-${currentLayout.intro}`);
+    }
+    return hints[Math.floor(elapsed / INTRO_SECONDS)] ?? null;
+  }
+
+  function readControls() {
+    const controls = input.read();
+    return without === 'running' ? { ...controls, sneak: true } : controls;
   }
 
   function reportStatus() {
@@ -128,7 +144,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     const delta = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, MAX_FRAME_SECONDS);
     lastTime = time;
     const wasCaught = caughtTime !== null;
-    const controls = wasCaught ? NO_CONTROLS : input.read();
+    const controls = wasCaught ? NO_CONTROLS : readControls();
     if (controls.interact) interactions.current()?.run?.();
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, house.solids);
@@ -145,7 +161,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       homeowners.pointAt(delta, player.position);
     } else {
       elapsed += delta;
-      if (currentLayout.tutorial) {
+      if (isTutorial()) {
         tutorial.update(delta, {
           player,
           yaw: rig.yaw,
@@ -183,14 +199,16 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   return {
     /**
      * Start a house from src/levels.js from the beginning. `look` comes from
-     * src/wardrobe.js.
+     * src/wardrobe.js, and `twist` from src/challenge.js, or null for a normal try.
      */
-    start(layout, { mode, look }) {
+    start(layout, { mode, look, twist = null }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
-      house.reset();
+      without = twist;
+      house.reset({ power: without !== 'lights' });
+      lighting.setNight(house.isNight);
       diamonds.reset();
-      interactions.reset();
+      interactions.reset(without);
       homeowners.reset({ mode });
       squeakyTiles.reset();
       robots.reset();

@@ -18,6 +18,8 @@ sources:
 | Code | `src/tutorial.js` | `currentHint()` in `src/game.js` |
 | Shown | Eight steps, one at a time | First `INTRO_SECONDS` (9) of every try |
 
+In a [daily challenge](../progression/progression-and-modes.md), the text of the twist comes first, the intro hint after it, and the tutorial is off.
+
 If a level had both fields, only the tutorial would show. Both disappear when the player is caught or has all the diamonds.
 
 # Tutorial steps

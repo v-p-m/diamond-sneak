@@ -1,6 +1,7 @@
 // Application entry point: owns the state and connects the modules.
 
 import * as audio from './audio.js';
+import * as challenge from './challenge.js';
 import { createGame } from './game.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
@@ -23,6 +24,11 @@ const MODES = ['easy', 'normal', 'hard'];
 const state = {
   screen: 'menu',
   level: 1,
+  // The daily challenge on the menu, and the one being played, if any.
+  today: challenge.getChallenge(new Date()),
+  challenge: null,
+  // Whether the last try gave a new badge.
+  newBadge: false,
   levelComplete: false,
   caught: false,
   paused: false,
@@ -63,7 +69,9 @@ function render() {
     muted: audio.isMuted(),
     levelCount: progress.LEVEL_COUNT,
     unlockedLevel: progress.getUnlockedLevel(),
-    hasNextLevel: progress.hasNextLevel(state.level),
+    hasNextLevel: !state.challenge && progress.hasNextLevel(state.level),
+    badges: challenge.getBadges(),
+    todayDone: challenge.hasBadge(state.today),
     bestStars: progress.getBestStars(),
     totalStars: progress.getTotalStars(),
     maxStars: progress.MAX_STARS,
@@ -79,6 +87,7 @@ function save() {
     stars: progress.getBestStars(),
     look: wardrobe.getLook(),
     mode: state.mode,
+    challenge: challenge.getChallengeSave(),
   });
 }
 
@@ -89,9 +98,15 @@ async function checkForUpdate() {
   render();
 }
 
-/** For a menu that is already open: opening it makes a check of its own. */
-function recheckForUpdate() {
-  if (state.screen === 'menu' && !document.hidden) checkForUpdate();
+/** For a menu that is already open: opening it does the same. */
+function refreshMenu() {
+  if (state.screen !== 'menu' || document.hidden) return;
+  checkForUpdate();
+  // It may be past midnight by now.
+  const today = challenge.getChallenge(new Date());
+  if (today.day === state.today.day) return;
+  state.today = today;
+  render();
 }
 
 function startGame() {
@@ -110,7 +125,11 @@ function startGame() {
     render();
     return;
   }
-  game.start(LEVELS[state.level - 1], { mode: state.mode, look: wardrobe.getLook() });
+  game.start(LEVELS[state.level - 1], {
+    mode: state.mode,
+    look: wardrobe.getLook(),
+    twist: state.challenge?.twist,
+  });
 }
 
 function showMenuScene() {
@@ -129,6 +148,8 @@ function showMenuScene() {
 function openMenu() {
   game?.stop();
   state.screen = 'menu';
+  state.challenge = null;
+  state.today = challenge.getChallenge(new Date());
   state.levelComplete = false;
   state.caught = false;
   state.paused = false;
@@ -140,10 +161,19 @@ function openMenu() {
 }
 
 function startLevel(level) {
-  if (level > progress.getUnlockedLevel()) return;
+  if (level <= progress.getUnlockedLevel()) openHouse(level, null);
+}
+
+/** The house of a challenge may still be locked. Playing it here opens nothing. */
+function startChallenge(today) {
+  openHouse(today.level, today);
+}
+
+function openHouse(level, dailyChallenge) {
   menuScene?.stop();
   state.screen = 'game';
   state.level = level;
+  state.challenge = dailyChallenge;
   state.levelComplete = false;
   state.caught = false;
   state.paused = false;
@@ -175,9 +205,13 @@ function completeLevel(result) {
   game?.stop();
   stopMusic();
   Object.assign(state, result);
-  const starsBefore = progress.getTotalStars();
-  progress.completeLevel(state.level, result);
-  state.newItems = wardrobe.getNewItems(starsBefore, progress.getTotalStars());
+  if (state.challenge) {
+    state.newBadge = challenge.completeChallenge(state.challenge);
+  } else {
+    const starsBefore = progress.getTotalStars();
+    progress.completeLevel(state.level, result);
+    state.newItems = wardrobe.getNewItems(starsBefore, progress.getTotalStars());
+  }
   state.levelComplete = true;
   audio.playSound('levelComplete');
   save();
@@ -236,7 +270,8 @@ ui.bindActions({
   debugComplete: () => completeLevel({ seconds: 0, noticed: false }),
   interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
-  tryAgain: () => startLevel(state.level),
+  playChallenge: () => startChallenge(state.today),
+  tryAgain: () => (state.challenge ? startChallenge(state.challenge) : startLevel(state.level)),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
   changeMode: () => {
@@ -277,15 +312,16 @@ for (const type of ['pointerup', 'keydown']) {
 
 // Tablets keep the page alive in the background for days, and bring it back
 // without loading it again.
-document.addEventListener('visibilitychange', recheckForUpdate);
+document.addEventListener('visibilitychange', refreshMenu);
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) recheckForUpdate();
+  if (event.persisted) refreshMenu();
 });
-setInterval(recheckForUpdate, UPDATE_CHECK_MS);
+setInterval(refreshMenu, UPDATE_CHECK_MS);
 
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 progress.restoreBestStars(saved?.stars);
+challenge.restoreChallenge(saved?.challenge);
 wardrobe.restoreLook(saved?.look, progress.getTotalStars());
 if (MODES.includes(saved?.mode)) state.mode = saved.mode;
 // Saves from before hard mode only knew easy mode.

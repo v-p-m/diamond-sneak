@@ -21,7 +21,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 | --- | --- | --- |
 | Application state | `main.js` | Owns the `state` object and connects the top-level modules. |
 | DOM | `ui.js`, `i18n.js`, `style.css`, `index.html` | `ui.render(state)` redraws from state. Holds no game rules. |
-| Persistence | `storage.js`, `progress.js`, `wardrobe.js`, `updater.js` | Do not touch page elements or three.js. |
+| Persistence | `storage.js`, `progress.js`, `challenge.js`, `wardrobe.js`, `updater.js` | Do not touch page elements or three.js. |
 | 3D game | `game.js` | Owns the renderer, the scene and the frame loop. Reports to `main.js` through callbacks only. |
 | Level data | `levels.js` | Plain data, no three.js import. |
 | House building | `house.js`, `walls.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
@@ -35,7 +35,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 # Data flow
 
 1. `main.js` calls `createGame()` lazily, when the first level starts, so the menu works without WebGL. If creation throws, `state.webglFailed` is set and the player gets a message and a menu button.
-2. `game.start(LEVELS[n], { mode })` starts a try. The mode is read here, so changing it applies from the next try.
+2. `game.start(LEVELS[n], { mode, look, twist })` starts a try. `twist` is only set in the daily challenge. The mode is read here, so changing it applies from the next try.
 3. The game reports back with `onStatus(status)`, `onEscape({ seconds, noticed })` and `onCaught()`.
 4. `main.js` merges the result into `state` and calls `ui.render()`.
 5. UI events go the other way, through the object passed to `ui.bindActions()`.

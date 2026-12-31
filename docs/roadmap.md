@@ -8,22 +8,11 @@ phase is finished, move it to **Done**.
 | 1-12 | The game as it is in version 0.10.1 | Done |
 | 13 | Automated tests and house checks | Done |
 | 14 | More houses | Done |
-| 15 | Daily challenge | Next |
-| 16 | House builder | Planned |
+| 15 | Daily challenge | Done |
+| 16 | House builder | Next |
 | 17 | Settings and accessibility | Planned |
 
 ## Planned
-
-### Phase 15: Daily challenge
-
-A reason to come back: one house a day with a twist.
-
-- The date picks the house and the twist, so no server is needed.
-- Twists such as "no running" or "lights out".
-- A small badge as the reward, saved only after storage consent.
-
-**Done when:** everyone gets the same challenge on the same date, and it does not
-change the normal stars or unlocked houses.
 
 ### Phase 16: House builder
 
@@ -62,3 +51,4 @@ storage consent.
 12. **Phase 12:** Extras: hats and outfits unlocked with stars, and quiet procedural background music that gets tenser when the player is nearly spotted (never scary).
 13. **Phase 13:** Automated tests (`npm test`): checks that every house can be finished and is fair, logic tests for collision, vision, noise, touch controls and saving only after consent, and a browser test that starts each house in headless Chromium.
 14. **Phase 14:** Three houses that combine earlier ideas: a night house with squeaky floors, a locked room with a robot vacuum around the key, and a house with two homeowners (`src/homeowners.js`). New tests sneak through every house in easy, normal and hard mode without being seen.
+15. **Phase 15:** Daily challenge (`src/challenge.js`): the date picks a house and a twist (no running, lights out, no hiding or no messes), with one badge a day. It does not change stars or unlocked houses. New tests sneak through the houses without hiding.
