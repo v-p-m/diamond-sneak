@@ -263,7 +263,8 @@ export function createMenuScene(container) {
   return {
     setLook(look) {
       player.setLook(look);
-      renderer.render(scene, camera);
+      // Nobody sees a stopped picture. It gets the look again when it starts.
+      if (running) renderer.render(scene, camera);
     },
     start() {
       running = true;

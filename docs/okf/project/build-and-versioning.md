@@ -27,6 +27,8 @@ There are no lint or type-check scripts. See [headless testing](headless-testing
 
 `base: './'` in `vite.config.js` makes all addresses relative, so `dist/` works in any subfolder. It must be served over HTTP. Files in `public/` are copied unchanged. The chunk size limit is raised because three.js alone is larger than the default.
 
+The files in `dist/assets/` have the same names in every build, so copying `dist/` over an older upload leaves nothing behind. A small plugin in `vite.config.js` adds a hash of the contents to their addresses in `index.html`, such as `index.js?v=1a2b3c4d`, because a browser could otherwise run an old cached file with a new page. It covers only files that `index.html` names. A dynamic `import()` would need the same care.
+
 # One version, two uses
 
 `public/version.json` is the source of truth:

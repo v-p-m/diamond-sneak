@@ -136,8 +136,10 @@ npm test         # all tests, in one to two minutes
 Add `?debug` to the address, for example `http://localhost:5173/?debug`, to show
 a button that completes the current house at once. It works in every build.
 
-The only runtime dependency is [three](https://threejs.org/), which is bundled
-into the build. Nothing is loaded from a CDN.
+The only runtime dependencies are [three](https://threejs.org/) and the
+[Nunito](https://github.com/googlefonts/nunito) font, which are bundled into the
+build. Nothing is loaded from a CDN. Nunito is under the SIL Open Font License 1.1.
+Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
 
 ### Tests
 
@@ -208,7 +210,8 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
 | `src/camera.js`, `src/fading.js` | Third-person camera, and fading of things that block the view |
-| `src/menu-scene.js` | The living 3D picture behind the main menu |
+| `src/menu-scene.js` | The living 3D picture behind the main menu, on tablets and computers |
+| `src/viewport.js` | Tells phones from bigger screens. Phones get a CSS background in the menu |
 | `src/settings.js` | Volumes and camera speed |
 | `src/input.js`, `src/touch.js`, `src/gamepad.js` | Keyboard, touch controls and game controllers |
 | `src/gamepad-menu.js` | Using the menus with a game controller |

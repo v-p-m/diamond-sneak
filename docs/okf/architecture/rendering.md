@@ -57,3 +57,5 @@ Floor, rugs, tiles, the vision cone and the noise ring lie almost on top of each
 # Menu scene
 
 `src/menu-scene.js` shows `LEVELS[0]` with both characters walking around it. It has its own renderer and reuses `buildHouse()`, `createPlayerModel()` and `createHomeownerModel()`, so changes to house 1 or to the characters also change the menu. It draws a still picture for players who prefer reduced motion, and the menu falls back to a plain sky if it cannot start.
+
+Phones never create or run it: `src/viewport.js` matches screens narrower than 768 px or lower than 600 px, and `.menu-sky` in `src/style.css` shows a CSS sky with floating diamonds instead. The same media query is written in both files, so change them together. The scene starts or stops when a window or a turned tablet crosses the limit.

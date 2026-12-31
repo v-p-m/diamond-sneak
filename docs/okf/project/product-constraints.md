@@ -19,7 +19,7 @@ From `CLAUDE.md`, which is the authority for requirements.
 
 # Technical
 
-- Vanilla JavaScript with Vite. three.js comes from npm. Nothing is loaded from a CDN.
+- Vanilla JavaScript with Vite. three.js and the Nunito font come from npm. Nothing is loaded from a CDN.
 - The result is a static `dist/` folder that works in any subfolder (`base: './'`).
 - `version.json` stays in `public/`.
 - One roadmap phase per session, with modules kept separate in `src/`.

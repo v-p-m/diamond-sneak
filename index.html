@@ -11,7 +11,11 @@
   <body>
     <!-- Text comes from src/i18n.js through the data-i18n attributes. -->
     <main id="screen-menu" class="screen menu">
-      <!-- src/menu-scene.js adds the Three.js canvas here. -->
+      <!-- The background on phones, made in CSS alone. -->
+      <div class="menu-sky" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <!-- src/menu-scene.js adds the Three.js canvas here, but not on phones. -->
       <div id="menu-scene" class="menu-scene" aria-hidden="true"></div>
 
       <div class="menu-settings">

@@ -2,6 +2,9 @@
 
 ## 2026-12-31
 
+* **Update**: Built files keep [the same names](project/build-and-versioning.md), with a content hash in their addresses instead.
+* **Update**: New look for the menu and all buttons in `src/style.css`. A button variant sets only `--face`, `--lip`, `--gloss` and `--depth`, and `.btn` does the pressing. The Nunito font is bundled from npm, with its license in `public/fonts/`.
+* **Update**: Phones get a CSS [menu background](architecture/rendering.md) instead of the 3D scene, `src/viewport.js`, and a menu that fits on a phone on its side.
 * **Update**: Phase 18: house 11 with [two storeys](gameplay/house-mechanics.md), `src/storeys.js`, `src/stairs.js` and `src/routes.js`.
 * **Update**: Phase 17: `src/settings.js` and the `settings` field of the save, [game controllers](interface/input.md), and a new layout for the HUD and the touch controls.
 * **Update**: Phase 16: the [house builder](levels/house-builder.md), the `myHouses` field of the save, and the house checks in `src/house-check.js`.

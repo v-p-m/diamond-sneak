@@ -13,7 +13,7 @@ sources:
   - { resource: "repository file vite.config.js", last_modified: "2026-12-30T15:58:52Z" }
 ---
 
-Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled by Vite, with `three` as the only runtime dependency. There is no framework, no server and no asset pipeline. Textures and sounds are generated in code.
+Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled by Vite, with `three` as the only runtime library and the Nunito font from npm. There is no framework, no server and no asset pipeline. Textures and sounds are generated in code.
 
 # Layers
 

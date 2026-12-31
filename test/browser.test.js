@@ -27,6 +27,82 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('only big screens have the 3D picture behind the menu', async () => {
+    const isShown = (selector) =>
+      game.evaluate(`document.querySelector('${selector}')?.checkVisibility() ?? false`);
+    // The test starts on a small screen, which never creates the picture.
+    assert.equal(await game.evaluate(`document.querySelector('.menu-scene canvas')`), null);
+    assert.equal(await isShown('.menu-sky'), true);
+    // Counts the frames of the picture.
+    await game.evaluate(`(() => {
+      window.frames3d = 0;
+      const { drawElements } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.drawElements = function (...args) {
+        frames3d += 1;
+        return drawElements.apply(this, args);
+      };
+    })()`);
+    await game.resize({ width: 768, height: 1024 });
+    await game.waitFor(`!!document.querySelector('.menu-scene canvas') && frames3d > 0`);
+    assert.equal(await isShown('.menu-scene canvas'), true);
+    assert.equal(await isShown('.menu-sky'), false);
+
+    await game.resize({ width: 844, height: 390 });
+    await game.waitFor(`!document.querySelector('.menu-scene').checkVisibility()`);
+    const waitABit = () =>
+      game.send('Runtime.evaluate', {
+        expression: 'new Promise((done) => setTimeout(done, 500))',
+        awaitPromise: true,
+      });
+    await waitABit();
+    const before = await game.evaluate('frames3d');
+    await waitABit();
+    assert.equal(await game.evaluate('frames3d'), before);
+    await game.resize();
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('the menu fits on a phone on its side in both languages', async () => {
+    await game.evaluate(`document.getElementById('consent-banner').style.display = 'none'`);
+    const longestTwist = '🌙 Sähkökatko! On pimeää, ja talon asukas näkee vain vähän matkaa.';
+    for (const [width, height] of [[568, 320], [667, 325], [844, 340], [932, 430]]) {
+      await game.resize({ width, height });
+      for (const language of [1, 2]) {
+        const problems = await game.evaluate(`(() => {
+          const root = document.documentElement;
+          const problems = [];
+          // The longest twist, whatever the day is.
+          document.getElementById('challenge-twist').textContent = ${JSON.stringify(longestTwist)};
+          if (root.scrollHeight > innerHeight) problems.push('scrolls down ' + root.scrollHeight);
+          if (root.scrollWidth > innerWidth) problems.push('scrolls sideways');
+          const buttons = [...document.querySelectorAll('#screen-menu button, .game-title, .star-total, .house-heading h2')]
+            .filter((element) => element.checkVisibility());
+          const boxes = buttons.map((element) => element.getBoundingClientRect());
+          const name = (index) => buttons[index].id || buttons[index].ariaLabel || buttons[index].textContent;
+          boxes.forEach((a, i) => {
+            if (a.left < 0 || a.top < 0 || a.right > innerWidth || a.bottom > innerHeight) {
+              problems.push(name(i) + ' is outside');
+            }
+            if (buttons[i].scrollHeight > buttons[i].clientHeight + 1 && buttons[i].matches('button')) {
+              problems.push(name(i) + ' is cut');
+            }
+            boxes.slice(i + 1).forEach((b, j) => {
+              if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) {
+                problems.push(name(i) + ' covers ' + name(i + 1 + j));
+              }
+            });
+          });
+          return problems;
+        })()`);
+        assert.deepEqual(problems, [], `${width} x ${height}, language ${language}`);
+        await click('#screen-menu [data-action="toggle-language"]');
+      }
+    }
+    await game.evaluate(`document.getElementById('consent-banner').style.display = ''`);
+    await game.resize();
+    assert.deepEqual(game.errors, []);
+  });
+
   test('the daily challenge gives a badge, but no stars and no next house', async () => {
     await click('#btn-challenge');
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);

@@ -18,6 +18,7 @@ import * as storage from './storage.js';
 import { watchControls } from './touch.js';
 import * as ui from './ui.js';
 import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
+import { phoneScreen } from './viewport.js';
 import * as wardrobe from './wardrobe.js';
 import { createWardrobeScene } from './wardrobe-scene.js';
 
@@ -83,7 +84,7 @@ const gamepad = createGamepad();
 let layout = null;
 // Created when the first level starts, so the menu also works without WebGL.
 let game = null;
-// Created after the menu has been drawn. Stays null without WebGL.
+// Created after the menu has been drawn. Stays null on phones and without WebGL.
 let menuScene = null;
 // Created when the outfits are opened. Stays null without WebGL.
 let wardrobeScene = null;
@@ -169,7 +170,8 @@ function startGame() {
 }
 
 function showMenuScene() {
-  if (state.screen !== 'menu') return;
+  // Phones have a CSS background instead, which saves the battery.
+  if (state.screen !== 'menu' || phoneScreen.matches) return;
   try {
     menuScene ??= createMenuScene(ui.menuSceneContainer);
   } catch (error) {
@@ -177,8 +179,8 @@ function showMenuScene() {
     console.warn('Could not start the menu background:', error);
     return;
   }
-  menuScene.setLook(wardrobe.getLook());
   menuScene.start();
+  menuScene.setLook(wardrobe.getLook());
 }
 
 function openMenu() {
@@ -476,6 +478,12 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) refreshMenu();
 });
 setInterval(refreshMenu, UPDATE_CHECK_MS);
+
+// A tablet can be turned, and a window can change its size.
+phoneScreen.addEventListener('change', () => {
+  if (phoneScreen.matches) menuScene?.stop();
+  else showMenuScene();
+});
 
 const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);

@@ -1,9 +1,21 @@
+/*
+ * Bundled by Vite, so nothing comes from another server. The Latin letters are
+ * enough for English and Finnish. The license is in public/fonts/Nunito-OFL.txt.
+ */
+@font-face {
+  font-family: 'Nunito';
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
   --ink: #23324d;
   --sky: #5cc8ff;
   --grass: #6fd35a;
   --edge: rgb(35 50 77 / 28%);
-  font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', Verdana, sans-serif;
+  /* Apple devices have the first one. The others get Nunito from above. */
+  font-family: 'Arial Rounded MT Bold', 'Nunito', 'Quicksand', system-ui, sans-serif;
   color: var(--ink);
 }
 
@@ -26,33 +38,66 @@ p {
   margin: 0;
 }
 
+h1,
+h2,
+h3 {
+  font-weight: 900;
+}
+
 .screen {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
-/* Chunky toy-block buttons */
+/*
+ * Chunky toy buttons with a thick lower lip. A variant only sets the colours and
+ * the depth. Pressing moves the button down and shortens the lip as much, so the
+ * lower edge stays in place.
+ */
 .btn {
+  --face: linear-gradient(#fff, #dbe3ff);
+  --lip: #7e8ac6;
+  --gloss: rgb(255 255 255 / 75%);
+  --depth: 5px;
+  --press: 0px;
+  position: relative;
   min-height: 48px;
   padding: 10px 22px;
   border: 0;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 5px 0 var(--edge);
+  border-radius: 14px;
+  /* The border box, so that the colours do not start again under a border. */
+  background: var(--face) border-box;
+  box-shadow:
+    inset 0 2px 0 var(--gloss),
+    0 calc(var(--depth) - var(--press)) 0 var(--lip),
+    0 calc(var(--depth) - var(--press) + 2px) 6px rgb(15 12 50 / 30%);
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
+  font-weight: 800;
   cursor: pointer;
+  transform: translateY(var(--press));
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out;
 }
 
-.btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+/* Not on touch screens, where the last button would stay down. */
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    --press: calc(var(--depth) * 0.6);
+  }
+
+  /* Still under the mouse at the upper edge, so the button does not flicker. */
+  .btn:hover:not(:disabled)::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--depth) * -1) 0 0;
+  }
 }
 
 .btn:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 var(--edge);
+  --press: calc(var(--depth) * 0.85);
 }
 
 .btn:disabled {
@@ -62,20 +107,46 @@ p {
 
 :focus-visible,
 [data-controls='gamepad'] :focus {
-  outline: 4px solid #7a3cff;
+  outline: 4px solid var(--focus, #7a3cff);
   outline-offset: 3px;
 }
 
+/* The dark outline keeps the white text easy to read on the bright green. */
 .btn-green {
-  background: #58d64a;
+  --face:
+    linear-gradient(rgb(255 255 255 / 32%), rgb(255 255 255 / 8%) 46%, transparent 47%),
+    linear-gradient(#4ade80, #16a34a);
+  --lip: #0f6b31;
+  --gloss: rgb(255 255 255 / 55%);
+  --line: #0b4f24;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 900;
+  text-shadow:
+    -1px -1px 0 var(--line),
+    1px -1px 0 var(--line),
+    -1px 1px 0 var(--line),
+    1px 1px 0 var(--line),
+    0 2px 0 var(--line),
+    0 3px 0 var(--line);
 }
 
 .btn-yellow {
-  background: #ffd43b;
+  --face: linear-gradient(#ffe987, #ffc21f);
+  --lip: #b47a06;
 }
 
-.btn-on {
-  background: #b8f0b0;
+/* The game mode, and a hotter colour when it is not the normal one. */
+[data-action='change-mode'] {
+  --face: linear-gradient(#ffeabb, #ffc35c);
+  --lip: #b86f12;
+  color: #4a2600;
+}
+
+[data-action='change-mode'].btn-on {
+  --face: linear-gradient(#ffc56b, #ff9636);
+  --lip: #a84a08;
+  color: #3d1a00;
 }
 
 .btn-small {
@@ -117,6 +188,39 @@ p {
   animation: fade-in 0.6s ease-out;
 }
 
+/* Phones get this instead of the 3D picture. See the phone rules below. */
+.menu-sky {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* Two round hills in front of the sky. */
+  background:
+    radial-gradient(ellipse 75% 24% at 18% 100%, #58c847 98%, transparent),
+    radial-gradient(ellipse 85% 30% at 88% 100%, #7ee065 98%, transparent),
+    linear-gradient(#2fa8ff, #7fd8ff 45%, #d8f6ff 78%, #6fd35a 78%, #4fbd45);
+}
+
+.menu-sky i {
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1.2;
+  background: linear-gradient(115deg, #f2fdff 28%, #8ae8ff 28% 55%, #38bdf2 55%);
+  clip-path: polygon(24% 0, 76% 0, 100% 34%, 50% 100%, 0 34%);
+  opacity: 0.75;
+  animation: float 6s ease-in-out infinite;
+}
+
+.menu-sky i:nth-child(1) { --size: 44px; top: 7%; left: 5%; }
+.menu-sky i:nth-child(2) { --size: 26px; top: 4%; left: 46%; animation-delay: -2s; }
+.menu-sky i:nth-child(3) { --size: 36px; top: 13%; right: 6%; animation-delay: -4s; }
+.menu-sky i:nth-child(4) { --size: 22px; top: 42%; left: 1%; animation-delay: -1s; }
+.menu-sky i:nth-child(5) { --size: 30px; top: 55%; right: 1%; animation-delay: -3s; }
+.menu-sky i:nth-child(6) { --size: 40px; top: 84%; left: 8%; animation-delay: -5s; }
+.menu-sky i:nth-child(7) { --size: 28px; top: 90%; right: 12%; animation-delay: -2.5s; }
+
 /* Darker towards the edges and behind the card. */
 .menu-scene::after {
   content: '';
@@ -153,39 +257,40 @@ p {
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  border: 5px solid #fff;
+  border: 4px solid #a5b4fc;
   border-radius: 32px;
-  background: linear-gradient(rgb(108 60 224 / 80%), rgb(46 38 140 / 86%));
+  background: linear-gradient(150deg, #1e1b4b 0%, #2e2a78 60%, #1e293b 100%);
   box-shadow:
-    0 8px 0 rgb(35 24 92 / 70%),
-    0 20px 40px rgb(20 16 60 / 35%);
+    inset 0 2px 1px rgb(255 255 255 / 25%),
+    inset 0 -4px 10px rgb(8 6 30 / 45%),
+    0 0 0 3px #12103a,
+    0 11px 0 #12103a,
+    0 26px 50px rgb(10 8 40 / 55%);
   color: #fff;
   text-align: center;
-  -webkit-backdrop-filter: blur(5px);
-  backdrop-filter: blur(5px);
+  /* The outline of the focused button. */
+  --focus: #5ff2ff;
 }
 
 .game-title {
-  --line: #2a1a6e;
-  color: #ffd93b;
-  font-family: 'Arial Rounded MT Bold', 'Chalkboard SE', 'Comic Sans MS', 'Trebuchet MS', Verdana, sans-serif;
+  /* Brighter than the card, so that the outline shows. */
+  --line: #7440f0;
+  --side: #7a2e0c;
+  padding-bottom: 0.08em;
+  background: linear-gradient(#fffbd1 12%, #ffe04a 42%, #ffb300 62%, #ff8a00 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   /* Small enough for "Timanttihiippari" on one line. */
   font-size: clamp(1.6rem, 10.5cqi, 3.2rem);
-  font-weight: 900;
   line-height: 1.1;
-  /* An outline all the way round, and a thick lower edge. */
-  text-shadow:
-    -3px -3px 0 var(--line),
-    0 -3px 0 var(--line),
-    3px -3px 0 var(--line),
-    -3px 0 0 var(--line),
-    3px 0 0 var(--line),
-    -3px 3px 0 var(--line),
-    0 3px 0 var(--line),
-    3px 3px 0 var(--line),
-    -3px 6px 0 var(--line),
-    0 7px 0 var(--line),
-    3px 6px 0 var(--line);
+  /*
+   * An orange-brown side, then an outline round it all, then a thick lower edge.
+   * Not text-shadow, which would be drawn on top of the gradient. Each shadow here
+   * is also a shadow of the ones before it.
+   */
+  filter: drop-shadow(0 2px 0 var(--side)) drop-shadow(2px 0 0 var(--line)) drop-shadow(-2px 0 0 var(--line))
+    drop-shadow(0 2px 0 var(--line)) drop-shadow(0 -2px 0 var(--line)) drop-shadow(0 4px 0 #35159a);
 }
 
 .tagline {
@@ -193,7 +298,8 @@ p {
 }
 
 .menu-card h2 {
-  font-size: 1.1rem;
+  font-size: 1.15rem;
+  text-shadow: 0 2px 0 #12103a;
 }
 
 .logo {
@@ -211,14 +317,13 @@ p {
   }
 }
 
+/* The rest of its look comes from .btn-green. */
 .btn-play {
-  border: 4px solid #fff;
+  --depth: 8px;
+  border: 3px solid #d3fbe0;
   border-radius: 22px;
-  background: linear-gradient(#8bf06c, #4ccb3c);
-  box-shadow: 0 9px 0 #23801f;
-  color: #0f3d14;
   font-size: 2.2rem;
-  font-weight: 900;
+  letter-spacing: 0.02em;
 }
 
 .btn-play::before {
@@ -228,25 +333,7 @@ p {
   border: solid transparent;
   border-width: 0.36em 0 0.36em 0.58em;
   border-left-color: currentcolor;
-}
-
-.btn-play:active:not(:disabled) {
-  transform: translateY(7px);
-  box-shadow: 0 2px 0 #23801f;
-}
-
-@media (hover: hover) {
-  .btn-play:hover:not(:active) {
-    animation: bounce 0.7s ease-in-out infinite;
-  }
-}
-
-/* The lower edge stays in place while the button jumps. */
-@keyframes bounce {
-  50% {
-    transform: translateY(-5px);
-    box-shadow: 0 14px 0 #23801f;
-  }
+  filter: drop-shadow(0 3px 0 var(--line));
 }
 
 .menu-options {
@@ -260,16 +347,29 @@ p {
   flex: 1 1 auto;
 }
 
+#btn-outfits {
+  --face: linear-gradient(#f1fbff, #b5e3ff);
+  --lip: #4b97c4;
+  color: #0b3a5c;
+}
+
+/* A golden ticket: a notch on both sides, and a stub for the badges. */
 .challenge {
+  --notch: #2a2669;
+  --face:
+    radial-gradient(circle at 0 50%, var(--notch) 8px, transparent 9px),
+    radial-gradient(circle at 100% 50%, var(--notch) 8px, transparent 9px),
+    linear-gradient(115deg, transparent 38%, rgb(255 255 255 / 45%) 39% 47%, transparent 48% 51%, rgb(255 255 255 / 35%) 52% 54%, transparent 55%),
+    linear-gradient(#ffe88a, #ffc832 55%, #f7ab1e);
+  --lip: #a35f06;
   width: 100%;
-  padding: 10px 14px;
+  padding: 10px 18px;
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 3px solid #ffd43b;
-  border-radius: 18px;
-  background: #fffbea;
-  font-weight: 400;
+  border-radius: 14px;
+  color: #452300;
+  font-weight: 600;
   text-align: left;
 }
 
@@ -291,24 +391,34 @@ p {
   align-items: center;
   gap: 2px 8px;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 900;
 }
 
 .challenge-house {
   padding: 1px 8px;
   border-radius: 999px;
-  background: #ffdc5c;
+  background: #6b3204;
+  color: #ffeeb0;
   font-size: 0.8rem;
 }
 
 .challenge-badges {
-  font-weight: 700;
+  align-self: stretch;
+  padding-left: 12px;
+  display: grid;
+  place-items: center;
+  border-left: 3px dashed rgb(107 50 4 / 55%);
+  font-weight: 900;
   white-space: nowrap;
 }
 
 .star-total {
-  font-weight: 700;
+  font-weight: 900;
   white-space: nowrap;
+}
+
+.house-heading .star-total {
+  color: #ffdf5e;
 }
 
 .house-heading {
@@ -334,9 +444,26 @@ p {
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  border: 3px solid #ffb74d;
+  --face: linear-gradient(#fffef5, #ffe79c);
+  --lip: #b57708;
+  border: 3px solid #ffc926;
   border-radius: 18px;
-  background: #fff6dd;
+}
+
+/* Houses that can be played shine. */
+.house:not(:disabled) {
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 calc(var(--depth) - var(--press)) 0 var(--lip),
+    0 0 14px 2px rgb(255 201 38 / 50%);
+}
+
+.house-name {
+  font-weight: 900;
+}
+
+.star:not(.star-missing) {
+  filter: drop-shadow(0 0 3px #ffae00);
 }
 
 .house-icon svg {
@@ -344,21 +471,27 @@ p {
 }
 
 .house-difficulty {
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  background: var(--strong);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
 }
 
 .difficulty-1 {
-  background: #a5ec93;
+  --strong: #15803d;
+  --soft: #86efac;
 }
 
 .difficulty-2 {
-  background: #ffdc5c;
+  --strong: #b45309;
+  --soft: #fcd34d;
 }
 
 .difficulty-3 {
-  background: #ffab91;
+  --strong: #be123c;
+  --soft: #fda4af;
 }
 
 .house-rooms {
@@ -374,20 +507,24 @@ p {
   font-size: 1rem;
 }
 
-/* Grey instead of see-through, so the text stays easy to read. */
+/* Sunk into the card. The text stays light enough to read easily. */
 .house:disabled {
-  border-color: #9aa3b8;
-  background: #d5dae6;
+  border-color: rgb(165 180 252 / 22%);
+  background: rgb(15 23 42 / 45%);
+  box-shadow: inset 0 3px 6px rgb(5 4 25 / 55%);
+  color: #bcc6ea;
   opacity: 1;
 }
 
 .house:disabled .house-icon {
-  filter: grayscale(1);
-  opacity: 0.55;
+  filter: grayscale(1) brightness(1.2);
+  opacity: 0.4;
 }
 
 .house:disabled .house-difficulty {
-  background: #eef1f7;
+  background: rgb(15 23 42 / 60%);
+  box-shadow: inset 0 0 0 1px;
+  color: var(--soft);
 }
 
 .house-lock {
@@ -456,7 +593,10 @@ p {
   align-items: center;
   gap: 16px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 88%);
+  background: rgb(18 16 58 / 82%);
+  color: #dbe3ff;
+  font-weight: 700;
+  --focus: #5ff2ff;
 }
 
 /* With room beside the card, the buttons do not push it down. */
@@ -468,15 +608,280 @@ p {
   }
 }
 
-/* A phone on its side: a wider card that needs less height. */
-@media (max-height: 560px) and (min-width: 640px) {
-  .menu-card {
-    width: min(100%, 600px);
+/* Phones. src/viewport.js has the same query, and keeps the 3D picture off. */
+@media (max-width: 767.98px), (max-height: 599.98px) {
+  .menu-scene {
+    display: none;
   }
 
-  .logo {
-    width: 56px;
-    height: 56px;
+  .menu-sky {
+    display: block;
+  }
+}
+
+/*
+ * A phone on its side: everything fits on the screen without scrolling. The
+ * card has the buttons on the left and the houses on the right. The settings and
+ * the footer lie on the card, above and below the houses.
+ */
+@media (orientation: landscape) and (max-height: 599.98px) and (min-width: 560px) {
+  .menu {
+    --edge-gap: 6px;
+    display: grid;
+    /* A fixed height, so that the rows of the card share what there is. */
+    height: 100dvh;
+    min-height: 300px;
+    grid-template-columns: minmax(0, 960px);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    justify-content: center;
+    padding: max(var(--edge-gap), env(safe-area-inset-top)) max(var(--edge-gap), env(safe-area-inset-right))
+      max(var(--edge-gap), env(safe-area-inset-bottom)) max(var(--edge-gap), env(safe-area-inset-left));
+  }
+
+  .menu-settings,
+  .menu-card,
+  .menu-footer {
+    grid-area: 1 / 1;
+  }
+
+  .menu-settings {
+    position: static;
+    z-index: 1;
+    place-self: start end;
+    margin: 10px 13px;
+    gap: 8px;
+  }
+
+  .menu-settings .btn {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+  }
+
+  .menu-card {
+    width: 100%;
+    margin: 0;
+    padding: 6px 10px 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: 44px minmax(48px, 1.3fr) minmax(44px, 1fr) minmax(min-content, 1.2fr) minmax(44px, 1fr);
+    gap: 8px 14px;
+    border-width: 3px;
+    border-radius: 22px;
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 25%),
+      0 0 0 2px #12103a,
+      0 4px 14px rgb(10 8 40 / 55%);
+  }
+
+  .menu-card > * {
+    grid-column: 1;
+  }
+
+  .logo,
+  .tagline {
+    display: none;
+  }
+
+  .game-title,
+  .update-notice {
+    grid-row: 1;
+  }
+
+  .game-title {
+    font-size: clamp(1.2rem, 3.8cqi, 2rem);
+  }
+
+  /* An update takes the place of the title. */
+  .menu-card:has(.update-notice:not([hidden])) .game-title {
+    display: none;
+  }
+
+  .update-notice {
+    height: 44px;
+    padding: 0 0 0 8px;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    text-align: left;
+  }
+
+  .update-notice .btn {
+    min-height: 38px;
+    padding: 4px 10px;
+    --depth: 0px;
+    white-space: nowrap;
+  }
+
+  .btn-play,
+  .menu-options,
+  .challenge,
+  .btn-builder {
+    height: 100%;
+    max-height: 84px;
+  }
+
+  .btn-play {
+    min-height: 0;
+    padding: 0 16px;
+    --depth: 5px;
+    font-size: 1.8rem;
+  }
+
+  .menu-options {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .menu-options .btn {
+    min-width: 0;
+    padding: 2px 6px;
+    font-size: 0.85rem;
+    line-height: 1.1;
+  }
+
+  .challenge {
+    min-height: 0;
+    padding: 2px 14px;
+    gap: 8px;
+  }
+
+  .challenge-text {
+    gap: 0;
+    font-size: 0.75rem;
+    line-height: 1.15;
+  }
+
+  .challenge-title {
+    font-size: 0.85rem;
+  }
+
+  .challenge-house {
+    font-size: 0.7rem;
+  }
+
+  .challenge-badges {
+    padding-left: 8px;
+  }
+
+  .btn-builder {
+    min-height: 0;
+    padding: 2px 10px;
+    font-size: 0.9rem;
+    line-height: 1.1;
+  }
+
+  .menu-card > .house-heading,
+  .menu-card > .house-list {
+    grid-column: 2;
+  }
+
+  .house-heading {
+    grid-row: 1;
+    justify-content: flex-start;
+    font-size: 0.85rem;
+  }
+
+  .house-heading h2 {
+    font-size: 0.95rem;
+  }
+
+  .house-list {
+    grid-row: 2 / -1;
+    align-self: stretch;
+    /* Room for the footer. */
+    margin-bottom: 34px;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 7px 8px;
+  }
+
+  .house {
+    min-height: 0;
+    padding: 1px 4px;
+    justify-content: center;
+    gap: 1px;
+    border-width: 2px;
+    border-radius: 12px;
+    --depth: 4px;
+    font-size: 0.85rem;
+    line-height: 1.15;
+  }
+
+  .house-icon,
+  .house-rooms {
+    display: none;
+  }
+
+  .house-difficulty {
+    padding: 0 8px;
+    font-size: 0.7rem;
+  }
+
+  .house-stars,
+  .house-lock {
+    min-height: 0;
+    font-size: 0.75rem;
+  }
+
+  .menu-footer {
+    z-index: 1;
+    place-self: end;
+    margin: 0 13px 9px;
+    padding: 0 12px;
+    font-size: 0.8rem;
+  }
+
+  .menu-footer .link-button {
+    min-height: 30px;
+  }
+
+  .consent {
+    padding: 8px 16px;
+    gap: 8px 16px;
+    font-size: 0.85rem;
+  }
+}
+
+/* A small phone on its side. The stars stay beside the settings without a heading. */
+@media (orientation: landscape) and (max-height: 599.98px) and (min-width: 560px) and (max-width: 759.98px) {
+  .house-heading h2,
+  .challenge-icon {
+    display: none;
+  }
+
+  .challenge {
+    padding: 2px 11px;
+    gap: 6px;
+    font-weight: 500;
+  }
+
+  .challenge-badges {
+    padding-left: 6px;
+    border-left-width: 2px;
+    font-size: 0.85rem;
+  }
+
+  .challenge-text {
+    font-size: 0.68rem;
+    line-height: 1.1;
+  }
+
+  .challenge-title {
+    font-size: 0.75rem;
+  }
+
+  .house-list {
+    gap: 6px;
+  }
+
+  .house {
+    padding: 1px 2px;
+  }
+
+  .house-difficulty {
+    padding: 0 4px;
+    font-size: 0.55rem;
   }
 }
 
@@ -495,8 +900,12 @@ p {
 @media (prefers-reduced-motion: reduce) {
   .logo,
   .menu-scene canvas,
-  .btn-play:hover:not(:active) {
+  .menu-sky i {
     animation: none;
+  }
+
+  .btn {
+    transition: none;
   }
 }
 
@@ -510,12 +919,19 @@ p {
   cursor: pointer;
 }
 
-/* Building a house */
+/* Building a house. The button is a piece of a blueprint. */
 .btn-builder {
+  --grid: rgb(190 255 246 / 13%);
+  --face:
+    repeating-linear-gradient(var(--grid) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, var(--grid) 0 1px, transparent 1px 12px),
+    linear-gradient(#0f766e, #0b5c5a);
+  --lip: #063b3c;
+  --gloss: transparent;
   width: 100%;
-  border: 3px solid #63d2c6;
-  border-radius: 18px;
-  background: #e9fffb;
+  border: 2px dashed #7ef0e2;
+  border-radius: 14px;
+  color: #eafffb;
 }
 
 .builder {
@@ -538,7 +954,8 @@ p {
 
 .builder-tabs .btn[aria-pressed='true'],
 .tool[aria-pressed='true'] {
-  background: #ffd43b;
+  --face: linear-gradient(#ffe987, #ffc21f);
+  --lip: #b47a06;
 }
 
 .builder-body {
@@ -870,7 +1287,9 @@ p {
   bottom: 0;
   width: var(--jump);
   height: var(--jump);
-  background: #23903a;
+  --face: linear-gradient(#23903a, #1a742d);
+  --lip: #0d4a1a;
+  --gloss: rgb(255 255 255 / 40%);
   font-size: 1rem;
 }
 
@@ -994,9 +1413,10 @@ p {
 .dialog {
   width: min(calc(100% - 32px), 400px);
   padding: 28px;
-  border: 0;
+  border: 4px solid #2e2a78;
   border-radius: 24px;
   background: #fffbea;
+  box-shadow: 0 20px 50px rgb(10 8 40 / 55%);
   color: inherit;
   text-align: center;
 }
@@ -1208,12 +1628,14 @@ p {
 }
 
 .item[aria-pressed='true'] {
+  --face: linear-gradient(#d3f8cc, #a3e89a);
+  --lip: #1f7a30;
   border-color: #2b9a3e;
-  background: #b8f0b0;
 }
 
 /* Grey instead of see-through, so the text stays easy to read. */
 .item:disabled {
+  --lip: #a9b1c6;
   background: #d5dae6;
   opacity: 1;
 }
@@ -1290,5 +1712,5 @@ p {
 }
 
 .consent .btn:not(.btn-green) {
-  background: #e6ecf5;
+  --face: linear-gradient(#f3f6fd, #d5ddf0);
 }
