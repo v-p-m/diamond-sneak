@@ -16,6 +16,8 @@ describe('in the browser', { skip }, () => {
   const click = (selector) =>
     game.evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const getText = (id) => game.evaluate(`document.getElementById('${id}').textContent`);
+  const getIcon = (selector) =>
+    game.evaluate(`document.querySelector('${selector} .icon').dataset.icon`);
   const countOpenHouses = () =>
     game.evaluate(`document.querySelectorAll('#house-list button:not(:disabled)').length`);
   const countSaves = () => game.evaluate('localStorage.length');
@@ -64,7 +66,7 @@ describe('in the browser', { skip }, () => {
 
   test('the menu fits on a phone on its side in both languages', async () => {
     await game.evaluate(`document.getElementById('consent-banner').style.display = 'none'`);
-    const longestTwist = '🌙 Sähkökatko! On pimeää, ja talon asukas näkee vain vähän matkaa.';
+    const longestTwist = 'Sähkökatko! On pimeää, ja talon asukas näkee vain vähän matkaa.';
     for (const [width, height] of [[568, 320], [667, 325], [844, 340], [932, 430]]) {
       await game.resize({ width, height });
       for (const language of [1, 2]) {
@@ -106,13 +108,13 @@ describe('in the browser', { skip }, () => {
   test('the daily challenge gives a badge, but no stars and no next house', async () => {
     await click('#btn-challenge');
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
-    assert.match(await getText('hud-house'), /^🏅/u);
+    assert.equal(await getIcon('#hud-house'), 'medal');
     await click('#btn-debug-complete');
     await game.waitFor(`document.getElementById('dialog-complete').open`);
     assert.equal(await game.evaluate(`document.getElementById('btn-next').hidden`), true);
     await click('#btn-complete-menu');
-    assert.equal(await getText('challenge-badges'), '🏅 1');
-    assert.match(await game.evaluate(`document.querySelector('.star-total').textContent`), /^⭐ 0\//u);
+    assert.equal(await getText('challenge-badges'), ' 1');
+    assert.match(await game.evaluate(`document.querySelector('.star-total').textContent`), /^ 0\//);
     assert.equal(await countOpenHouses(), 1);
     assert.deepEqual(game.errors, []);
   });
@@ -145,8 +147,8 @@ describe('in the browser', { skip }, () => {
       floor.y + ((row + 0.5) / 10) * floor.height,
     ]));
   }
-  const countDiamonds = async () =>
-    (await game.evaluate(`document.getElementById('builder-plan').textContent`)).split('💎').length - 1;
+  const countDiamonds = () =>
+    game.evaluate(`document.querySelectorAll('#builder-plan [data-icon="diamond"]').length`);
 
   test('a house that cannot be finished does not start, and a repaired one does', async () => {
     await click('#btn-complete-menu');
@@ -168,7 +170,8 @@ describe('in the browser', { skip }, () => {
     await game.resize();
     await click('#btn-builder-play');
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
-    assert.match(await getText('hud-house'), /^🔨.* 1$/u);
+    assert.equal(await getIcon('#hud-house'), 'hammer');
+    assert.match(await getText('hud-house'), / 1$/);
 
     await click('#btn-debug-complete');
     await game.waitFor(`document.getElementById('dialog-complete').open`);
@@ -230,7 +233,7 @@ describe('in the browser', { skip }, () => {
       await touch('touchEnd', tapping);
     }
     assert.equal(await game.evaluate(`document.querySelector('.touch-sneak').getAttribute('aria-pressed')`), 'true');
-    assert.equal(await game.evaluate(`document.querySelector('.hud .btn-round').textContent`), '🔇');
+    assert.equal(await getIcon('.hud .btn-round'), 'soundOff');
     assert.equal(await getKnob(), knob);
     await touch('touchEnd', lookingNow);
     assert.equal(await getKnob(), knob);
@@ -315,7 +318,7 @@ describe('in the browser', { skip }, () => {
     assert.equal(await countSaves(), 1);
     await game.load();
     assert.equal(await countOpenHouses(), LEVELS.length);
-    assert.equal(await getText('challenge-badges'), '🏅 1');
+    assert.equal(await getText('challenge-badges'), ' 1');
     assert.equal(await game.evaluate(`document.getElementById('setting-music').value`), '3');
     // The house that the player built.
     await click('#btn-builder');

@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Inline SVG [icons](interface/ui-and-state.md) in `src/icons.js` instead of emojis.
 * **Update**: Built files keep [the same names](project/build-and-versioning.md), with a content hash in their addresses instead.
 * **Update**: New look for the menu and all buttons in `src/style.css`. A button variant sets only `--face`, `--lip`, `--gloss` and `--depth`, and `.btn` does the pressing. The Nunito font is bundled from npm, with its license in `public/fonts/`.
 * **Update**: Phones get a CSS [menu background](architecture/rendering.md) instead of the 3D scene, `src/viewport.js`, and a menu that fits on a phone on its side.

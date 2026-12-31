@@ -9,7 +9,8 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <!-- Text comes from src/i18n.js through the data-i18n attributes. -->
+    <!-- Text comes from src/i18n.js through the data-i18n attributes, and pictures
+         from src/icons.js through data-icon. -->
     <main id="screen-menu" class="screen menu">
       <!-- The background on phones, made in CSS alone. -->
       <div class="menu-sky" aria-hidden="true">
@@ -21,11 +22,11 @@
       <div class="menu-settings">
         <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
         <button type="button" class="btn btn-small" data-action="toggle-language"></button>
-        <button type="button" id="btn-settings" class="btn btn-small">⚙️</button>
+        <button type="button" id="btn-settings" class="btn btn-small"><span data-icon="gear"></span></button>
       </div>
 
       <div class="menu-card">
-        <img class="logo" src="./diamond.svg" alt="" width="80" height="80" />
+        <div class="logo"><span data-icon="diamond"></span></div>
         <h1 class="game-title" data-i18n="title"></h1>
         <p class="tagline" data-i18n="tagline"></p>
 
@@ -35,10 +36,11 @@
         </div>
 
         <button type="button" id="btn-play" class="btn btn-big btn-green btn-play">
+          <span data-icon="playTriangle"></span>
           <span data-i18n="play"></span>
         </button>
         <div class="menu-options">
-          <button type="button" id="btn-outfits" class="btn btn-small">👕 <span data-i18n="outfits"></span></button>
+          <button type="button" id="btn-outfits" class="btn btn-small"><span data-icon="shirt"></span> <span data-i18n="outfits"></span></button>
           <button type="button" class="btn btn-small" data-action="change-mode"></button>
         </div>
         <button type="button" id="btn-challenge" class="btn challenge">
@@ -52,7 +54,7 @@
           </span>
           <span id="challenge-badges" class="challenge-badges" role="img"></span>
         </button>
-        <button type="button" id="btn-builder" class="btn btn-builder">🔨 <span data-i18n="buildHouse"></span></button>
+        <button type="button" id="btn-builder" class="btn btn-builder"><span data-icon="hammer"></span> <span data-i18n="buildHouse"></span></button>
         <div class="house-heading">
           <h2 data-i18n="chooseHouse"></h2>
           <span class="star-total" role="img"></span>
@@ -82,12 +84,12 @@
           <div id="builder-message" class="builder-message" aria-live="polite"></div>
           <div id="builder-tools" class="builder-tools"></div>
           <div class="builder-actions">
-            <button type="button" id="btn-builder-undo" class="btn btn-small">↩️ <span data-i18n="undo"></span></button>
-            <button type="button" id="btn-builder-clear" class="btn btn-small">🗑️ <span data-i18n="clearHouse"></span></button>
+            <button type="button" id="btn-builder-undo" class="btn btn-small"><span data-icon="undo"></span> <span data-i18n="undo"></span></button>
+            <button type="button" id="btn-builder-clear" class="btn btn-small"><span data-icon="trash"></span> <span data-i18n="clearHouse"></span></button>
             <button type="button" class="btn btn-small" data-action="change-mode"></button>
           </div>
-          <button type="button" id="btn-builder-play" class="btn btn-green btn-builder-play">▶ <span data-i18n="playMyHouse"></span></button>
-          <p id="builder-saved" class="builder-saved">💾 <span data-i18n="myHouseSaved"></span></p>
+          <button type="button" id="btn-builder-play" class="btn btn-green btn-builder-play"><span data-icon="playTriangle"></span> <span data-i18n="playMyHouse"></span></button>
+          <p id="builder-saved" class="builder-saved"><span data-icon="save"></span> <span data-i18n="myHouseSaved"></span></p>
           <button type="button" id="btn-builder-save" class="link-button" data-i18n="myHouseNotSaved"></button>
         </div>
       </div>
@@ -95,11 +97,11 @@
 
     <main id="screen-game" class="screen game" hidden>
       <header class="hud">
-        <button type="button" id="btn-pause" class="btn btn-small">⏸️</button>
+        <button type="button" id="btn-pause" class="btn btn-small"><span data-icon="pause"></span></button>
         <button type="button" id="btn-menu" class="btn btn-small" hidden></button>
         <span id="hud-house" class="hud-pill"></span>
         <span id="hud-diamonds" class="hud-pill"></span>
-        <span id="hud-key" class="hud-pill" role="img" hidden>🔑</span>
+        <span id="hud-key" class="hud-pill" role="img" hidden><span data-icon="key"></span></span>
         <span id="hud-homeowner" class="hud-pill" role="img" hidden></span>
         <span id="hud-time" class="hud-pill hud-time"></span>
         <button type="button" class="btn btn-round" data-action="toggle-sound"></button>
@@ -142,7 +144,7 @@
     </main>
 
     <dialog id="dialog-complete" class="dialog" aria-labelledby="complete-title">
-      <img src="./diamond.svg" alt="" width="72" height="72" />
+      <div class="dialog-picture"><span data-icon="diamond"></span></div>
       <h2 id="complete-title" data-i18n="levelComplete"></h2>
       <ul id="complete-goals" class="goals"></ul>
       <p id="complete-message"></p>
@@ -160,7 +162,7 @@
       <ul id="pause-goals" class="goals"></ul>
       <div class="dialog-options">
         <button type="button" class="btn btn-small" data-action="toggle-language"></button>
-        <button type="button" id="btn-pause-settings" class="btn btn-small">⚙️ <span data-i18n="settings"></span></button>
+        <button type="button" id="btn-pause-settings" class="btn btn-small"><span data-icon="gear"></span> <span data-i18n="settings"></span></button>
       </div>
       <div class="dialog-actions">
         <button type="button" id="btn-resume" class="btn btn-green" autofocus data-i18n="resume"></button>
@@ -204,13 +206,13 @@
     <dialog id="dialog-settings" class="dialog" aria-labelledby="settings-title">
       <h2 id="settings-title" data-i18n="settings"></h2>
       <div class="settings">
-        <label for="setting-music">🎵 <span data-i18n="setting-music"></span></label>
+        <label for="setting-music"><span data-icon="music"></span> <span data-i18n="setting-music"></span></label>
         <output for="setting-music"></output>
         <input type="range" id="setting-music" />
-        <label for="setting-effects">🔔 <span data-i18n="setting-effects"></span></label>
+        <label for="setting-effects"><span data-icon="bell"></span> <span data-i18n="setting-effects"></span></label>
         <output for="setting-effects"></output>
         <input type="range" id="setting-effects" />
-        <label for="setting-camera">🎥 <span data-i18n="setting-camera"></span></label>
+        <label for="setting-camera"><span data-icon="camera"></span> <span data-i18n="setting-camera"></span></label>
         <output for="setting-camera"></output>
         <input type="range" id="setting-camera" />
       </div>

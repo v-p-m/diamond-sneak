@@ -22,6 +22,16 @@ All UI is static HTML in `index.html`, filled in by `render(state)` in `src/ui.j
 
 Buttons that exist in several places (language, sound, mode) use `data-action` attributes instead of ids.
 
+# Icons
+
+Do not use emojis: every device draws them differently, and `test/icons.test.js` rejects them. All pictures are inline SVG in `src/icons.js`, on a 24 x 24 grid with a shared dark outline. Add a drawing to `SQUARE` there, and use it by name:
+
+- Fixed icons: `<span data-icon="gear"></span>` in `index.html`. `fillIcons()` replaces it when the page starts.
+- Icons that change: `setContent(element, { icon: 'timer' }, ' 0:01')`. It writes only when something changes.
+- On the floor plan: `drawIcon()` in `src/builder-ui.js`, sized in metres.
+
+An icon is 1.2em, so the font size of the text around it sets its size. The houses in the house list depend on `difficulty`, and get the colours of the level from the CSS variables `--wall` and `--roof`. `public/diamond.svg` is only the icon of the browser tab, and is the same drawing as `diamond`.
+
 # Behaviour that is easy to break
 
 - **Dialogs** are native `<dialog>` elements opened with `showModal()`. Escape would close them without a state change, so `complete` and `caught` treat it as leaving the house (to the menu, or to the builder from the player's own house), and closing `pause` resumes the game.

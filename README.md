@@ -43,7 +43,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
      one checks a noise or cleans up a mess, and the other one carries on.
    - **Two floors:** press E at the stairs to go up or down. Nobody notices you on
      the stairs, or for a second after them. You see only the floor you are on, and
-     👤 at the top of the screen tells where the homeowner is. Footprints at the
+     the person at the top of the screen tells where the homeowner is. Footprints at the
      stairs mean that the homeowner is coming. Noise is also heard through the floor.
 7. When you have every diamond, escape through the front door.
 
@@ -112,7 +112,7 @@ of a controller is pressed. The reminder about looking around fades away after
 four seconds, or as soon as the camera is moved. The speaker button turns the
 sound and the music off and on.
 
-**Settings** (⚙️ in the main menu, and in the pause dialog) has the volumes of the
+**Settings** (the gear in the main menu, and in the pause dialog) has the volumes of the
 music and the sound effects, and the speed of the camera.
 
 A controller also works in the menus: move with the left stick or the cross,
@@ -195,6 +195,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | --- | --- |
 | `src/main.js` | Entry point: state, and connections between modules |
 | `src/ui.js`, `src/style.css` | Menu, HUD, dialogs and banners |
+| `src/icons.js` | Every picture of the menus and the HUD, as inline SVG |
 | `src/i18n.js` | All text in English and Finnish |
 | `src/storage.js`, `src/progress.js` | Consent, saving, unlocked houses and stars |
 | `src/challenge.js` | The daily challenge: house and twist of a date, and badges |

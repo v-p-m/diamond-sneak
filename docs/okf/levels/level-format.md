@@ -23,7 +23,7 @@ Required fields. The arrays may be empty unless noted, but must exist.
 
 | Field | Shape | Notes |
 | --- | --- | --- |
-| `difficulty` | 1 to 3 | Label in the menu only. Does not change the game. |
+| `difficulty` | 1 to 3 | Label and house picture in the menu only. Does not change the game. |
 | `targetSeconds` | number | Time for the "fast" star. |
 | `ground`, `wallColor` | colour | The wall colour also colours the menu icon. |
 | `homeowner` | `{ patrolSpeed, clothes, hat }` | Speed in m/s before the mode multiplier. `hat` is also the roof colour in the menu icon. |

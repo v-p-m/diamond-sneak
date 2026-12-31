@@ -2,12 +2,15 @@
 
 import { bindBuilder, renderBuilder } from './builder-ui.js';
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
+import { createIcon, fillIcons, setContent } from './icons.js';
 import { LEVELS } from './levels.js';
 import { SETTINGS } from './settings.js';
 import { onPress } from './touch.js';
 import { WARDROBE } from './wardrobe.js';
 
 const byId = (id) => document.getElementById(id);
+
+fillIcons();
 
 const elements = {
   menu: byId('screen-menu'),
@@ -72,7 +75,7 @@ const itemButtons = Object.entries(WARDROBE).flatMap(([kind, items]) => {
     button.className = 'btn item';
     const name = createSpan('item-name');
     const price = createSpan('item-price');
-    button.append(createSpan('item-icon', item.icon), name, price);
+    button.append(createSpan('item-icon', createIcon(item.icon)), name, price);
     list.append(button);
     return { kind, item, button, name, price };
   });
@@ -174,13 +177,13 @@ function formatTime(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** List the three goals, each with a bright or a faded star. */
+const createStar = (earned) => createSpan('star', createIcon(earned ? 'starFilled' : 'starEmpty'));
+
+/** List the three goals, each with a bright or an empty star. */
 function renderGoals(list, goals) {
   const items = goals.map(({ goal, earned, targetSeconds }) => {
     const item = document.createElement('li');
-    const star = document.createElement('span');
-    star.className = earned ? 'star' : 'star star-missing';
-    star.textContent = '⭐';
+    const star = createStar(earned);
     star.setAttribute('role', 'img');
     star.setAttribute('aria-label', t(earned ? 'starYes' : 'starNo'));
     const text = targetSeconds ? { time: formatTime(targetSeconds) } : {};
@@ -209,12 +212,12 @@ export function render(state) {
   });
 
   document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
-    button.textContent = state.muted ? '🔇' : '🔊';
+    setContent(button, { icon: state.muted ? 'soundOff' : 'soundOn' });
     button.setAttribute('aria-label', t(state.muted ? 'soundOn' : 'soundOff'));
   });
 
   document.querySelectorAll('[data-action="change-mode"]').forEach((button) => {
-    button.textContent = `${MODE_ICONS[state.mode]} ${t(`mode-${state.mode}`)}`;
+    setContent(button, { icon: MODE_ICONS[state.mode] }, ` ${t(`mode-${state.mode}`)}`);
     button.classList.toggle('btn-on', state.mode !== 'normal');
   });
 
@@ -230,22 +233,23 @@ export function render(state) {
   const twist = state.challenge && getTwistText(state.challenge);
   const isMyHouse = state.myHouse !== null;
   const house = isMyHouse
-    ? `🔨 ${t('myHouse', { number: state.myHouse + 1 })}`
-    : t('house', { number: state.level });
+    ? [{ icon: 'hammer' }, ` ${t('myHouse', { number: state.myHouse + 1 })}`]
+    : [t('house', { number: state.level })];
   // From a house of their own, players go back to building it.
   for (const button of [elements.menuButton, ...elements.leaveButtons]) {
     button.textContent = t(isMyHouse ? 'keepBuilding' : 'menu');
   }
-  elements.hudHouse.textContent = twist ? `🏅 ${house}` : house;
-  elements.hudDiamonds.textContent = t('diamonds', {
-    found: state.diamondsFound,
-    total: state.diamondsTotal,
-  });
+  setContent(elements.hudHouse, ...(twist ? [{ icon: 'medal' }, ' '] : []), ...house);
+  setContent(
+    elements.hudDiamonds,
+    { icon: 'diamond' },
+    ` ${t('diamonds', { found: state.diamondsFound, total: state.diamondsTotal })}`,
+  );
   elements.hudKey.hidden = state.hasKey === null;
   elements.hudKey.classList.toggle('hud-key-missing', !state.hasKey);
   elements.hudKey.setAttribute('aria-label', t(state.hasKey ? 'keyFound' : 'keyMissing'));
   renderHomeowner(state);
-  elements.hudTime.textContent = `⏱️ ${formatTime(state.seconds)}`;
+  setContent(elements.hudTime, { icon: 'timer' }, ` ${formatTime(state.seconds)}`);
   elements.pauseButton.setAttribute('aria-label', t('pause'));
   // Without a picture there is nothing to pause, only a way out.
   elements.pauseButton.hidden = state.webglFailed;
@@ -274,19 +278,17 @@ export function render(state) {
   }
 
   elements.next.hidden = !state.hasNextLevel;
-  elements.completeMessage.textContent = getCompleteMessage(state);
+  setContent(elements.completeMessage, ...getCompleteMessage(state));
   elements.completeItems.hidden = state.newItems.length === 0;
-  elements.completeItems.textContent = `🎁 ${t('newItems', {
-    items: state.newItems.map(({ icon, kind, id }) => `${icon} ${t(`${kind}-${id}`)}`).join(', '),
-  })}`;
+  setContent(elements.completeItems, ...getNewItemsMessage(state.newItems));
   setDialogOpen(elements.complete, state.levelComplete);
   setDialogOpen(elements.caught, state.caught);
   // A challenge gives a badge instead of stars, and the player's own house nothing.
   const hasStars = twist === null && !isMyHouse;
   elements.completeGoals.hidden = !hasStars;
   elements.pauseGoals.hidden = !hasStars;
-  elements.pauseMessage.textContent = twist ?? (isMyHouse ? house : t('starsLeft'));
-  elements.caughtMessage.textContent = twist ?? t('caughtMessage');
+  setContent(elements.pauseMessage, ...(twist ?? (isMyHouse ? house : [t('starsLeft')])));
+  setContent(elements.caughtMessage, ...(twist ?? [t('caughtMessage')]));
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
   setDialogOpen(elements.pause, state.paused);
@@ -314,34 +316,48 @@ function renderSettings({ settings, settingsOpen }) {
   setDialogOpen(elements.settings, settingsOpen);
 }
 
-const TWIST_ICONS = { running: '🐾', lights: '🌙', hiding: '🚪', messes: '🧃' };
+const TWIST_ICONS = { running: 'footsteps', lights: 'flashlight', hiding: 'door', messes: 'juice' };
 
-const getTwistText = ({ twist }) => `${TWIST_ICONS[twist]} ${t(`twist-${twist}`)}`;
+/** Parts for setContent(), like the other messages with an icon. */
+const getTwistText = ({ twist }) => [{ icon: TWIST_ICONS[twist] }, ` ${t(`twist-${twist}`)}`];
 
 function renderChallenge({ today, todayDone, badges }) {
-  elements.challengeIcon.textContent = todayDone ? '✅' : TWIST_ICONS[today.twist];
+  setContent(elements.challengeIcon, { icon: todayDone ? 'check' : TWIST_ICONS[today.twist] });
   elements.challengeHouse.textContent = t('house', { number: today.level });
   elements.challengeTwist.textContent = t(todayDone ? 'challengeDone' : `twist-${today.twist}`);
-  elements.challengeBadges.textContent = `🏅 ${badges}`;
+  setContent(elements.challengeBadges, { icon: 'medal' }, ` ${badges}`);
   elements.challengeBadges.setAttribute('aria-label', t('badges', { count: badges }));
 }
 
 function getCompleteMessage({ myHouse, challenge, newBadge, badges, hasNextLevel, level }) {
-  if (myHouse !== null) return `🔨 ${t('myHouseDone')}`;
-  if (challenge) return `🏅 ${t(newBadge ? 'badgeWon' : 'badgeAgain', { count: badges })}`;
-  return hasNextLevel ? t('houseUnlocked', { number: level + 1 }) : t('allComplete');
+  if (myHouse !== null) return [{ icon: 'hammer' }, ` ${t('myHouseDone')}`];
+  if (challenge) {
+    return [{ icon: 'medal' }, ` ${t(newBadge ? 'badgeWon' : 'badgeAgain', { count: badges })}`];
+  }
+  return [hasNextLevel ? t('houseUnlocked', { number: level + 1 }) : t('allComplete')];
+}
+
+function getNewItemsMessage(newItems) {
+  // The icons go in the middle of the sentence, where the list of items is.
+  const [before, after] = t('newItems', { items: '\n' }).split('\n');
+  const items = newItems.flatMap(({ icon, kind, id }, index) => [
+    index === 0 ? '' : ', ',
+    { icon },
+    ` ${t(`${kind}-${id}`)}`,
+  ]);
+  return [{ icon: 'gift' }, ` ${before}`, ...items, after];
 }
 
 function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
   document.querySelectorAll('.star-total').forEach((element) => {
-    element.textContent = `⭐ ${totalStars}/${maxStars}`;
+    setContent(element, { icon: 'starFilled' }, ` ${totalStars}/${maxStars}`);
     element.setAttribute('aria-label', t('starTotal', { stars: totalStars, total: maxStars }));
   });
   itemButtons.forEach(({ kind, item, button, name, price }) => {
     const text = t(`${kind}-${item.id}`);
     const locked = item.stars > totalStars;
     name.textContent = text;
-    price.textContent = locked ? `🔒 ⭐ ${item.stars}` : '';
+    setContent(price, ...(locked ? [{ icon: 'lock' }, ' ', { icon: 'starFilled' }, ` ${item.stars}`] : []));
     button.disabled = locked;
     button.setAttribute('aria-pressed', String(look[kind] === item.id));
     button.setAttribute('aria-label', locked ? t('itemLocked', { name: text, stars: item.stars }) : text);
@@ -351,14 +367,19 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
   setDialogOpen(elements.outfits, outfitsOpen);
 }
 
-const PLACE_ICONS = { up: '⬆️', down: '⬇️', stairs: '👣' };
+const PLACE_ICONS = { up: 'arrowUp', down: 'arrowDown', stairs: 'footsteps' };
 
 /** Where the homeowner is, in a house with two storeys. */
 function renderHomeowner({ homeowner }) {
   elements.hudHomeowner.hidden = homeowner === null;
   if (homeowner === null) return;
   const { place, curious } = homeowner;
-  elements.hudHomeowner.textContent = `👤${PLACE_ICONS[place]}${curious ? '❓' : ''}`;
+  setContent(
+    elements.hudHomeowner,
+    { icon: 'person' },
+    { icon: PLACE_ICONS[place] },
+    ...(curious ? [{ icon: 'question' }] : []),
+  );
   elements.hudHomeowner.classList.toggle('hud-homeowner-coming', place === 'stairs');
   elements.hudHomeowner.setAttribute('aria-label', t(`homeowner-${place}`));
 }
@@ -369,35 +390,21 @@ function renderTutorialHint({ hint, controls, padLabels, webglFailed }) {
   if (!shown) return;
   // Such as hint-move-touch. The plain text is for the keyboard.
   const ownKey = `${hint}-${controls}`;
-  const text = `💡 ${t(hasText(ownKey) ? ownKey : hint, padLabels)}`;
-  // Screen readers repeat the hint whenever it is written.
-  if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
+  const text = t(hasText(ownKey) ? ownKey : hint, padLabels);
+  setContent(elements.tutorialHint, { icon: 'bulb' }, ` ${text}`);
 }
 
-const MODE_ICONS = { easy: '🐢', normal: '🙂', hard: '🔥' };
+const MODE_ICONS = { easy: 'modeEasy', normal: 'modeNormal', hard: 'modeHard' };
 
 const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
-/** A little house in the colours of the level. More rooms make it wider. */
-function createHouseIcon({ wallColor, homeowner, floors, upstairs }) {
-  const top = upstairs ? 16 : 21;
-  const windows = upstairs ? [20, 34] : [28];
-  const half = 13 + Math.min(floors.length, 6) * 1.6;
-  const icon = document.createElement('span');
-  icon.className = 'house-icon';
-  // Only numbers and colours from src/levels.js end up in this markup.
-  icon.innerHTML = `
-    <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"
-      stroke="#23324d" stroke-width="2.5" stroke-linejoin="round">
-      <rect x="${32 + half * 0.45}" y="${top - 15}" width="6" height="14" fill="#c98a4b" />
-      <rect x="${32 - half}" y="${top}" width="${half * 2}" height="${45 - top}" fill="${cssColor(wallColor)}" />
-      <path d="M${32 - half - 5} ${top + 2} L32 ${top - 14} L${32 + half + 5} ${top + 2} Z" fill="${cssColor(homeowner.hat)}" />
-      <rect x="27.5" y="31" width="9" height="14" fill="#58d64a" />
-      ${windows
-        .flatMap((y) => [32 - half + 4, 32 + half - 11].map((x) =>
-          `<rect x="${x}" y="${y}" width="7" height="7" fill="#9fe6ff" stroke-width="2" />`))
-        .join('')}
-    </svg>`;
+const HOUSE_ICONS = { 1: 'houseEasy', 2: 'houseMedium', 3: 'houseHard' };
+
+/** A house in the colours of the level. The harder the level, the grander it is. */
+function createHouseIcon({ difficulty, wallColor, homeowner }) {
+  const icon = createSpan('house-icon', createIcon(HOUSE_ICONS[difficulty]));
+  icon.style.setProperty('--wall', cssColor(wallColor));
+  icon.style.setProperty('--roof', cssColor(homeowner.hat));
   return icon;
 }
 
@@ -427,11 +434,8 @@ function renderHouses({ unlockedLevel, bestStars }) {
     );
 
     const badge = locked
-      ? createSpan('house-lock', '🔒')
-      : createSpan(
-          'house-stars',
-          ...[1, 2, 3].map((place) => createSpan(place <= stars ? 'star' : 'star star-missing', '⭐')),
-        );
+      ? createSpan('house-lock', createIcon('lock'))
+      : createSpan('house-stars', ...[1, 2, 3].map((place) => createStar(place <= stars)));
     button.append(
       createHouseIcon(level),
       createSpan('house-name', t('house', { number })),

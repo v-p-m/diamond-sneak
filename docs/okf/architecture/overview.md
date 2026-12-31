@@ -20,7 +20,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 | Layer | Modules in `src/` | Rule |
 | --- | --- | --- |
 | Application state | `main.js` | Owns the `state` object and connects the top-level modules. |
-| DOM | `ui.js`, `builder-ui.js`, `i18n.js`, `style.css`, `index.html` | `ui.render(state)` redraws from state. Holds no game rules. |
+| DOM | `ui.js`, `builder-ui.js`, `icons.js`, `i18n.js`, `style.css`, `index.html` | `ui.render(state)` redraws from state. Holds no game rules. |
 | House builder | `builder-ui.js`, `my-houses.js`, `blueprint.js`, `house-check.js` | See [house builder](../levels/house-builder.md). Only `builder-ui.js` touches the page. |
 | Persistence | `storage.js`, `progress.js`, `challenge.js`, `wardrobe.js`, `settings.js`, `updater.js` | Do not touch page elements or three.js. |
 | 3D game | `game.js` | Owns the renderer, the scene and the frame loop. Reports to `main.js` through callbacks only. |

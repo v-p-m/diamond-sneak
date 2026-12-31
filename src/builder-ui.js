@@ -16,6 +16,7 @@ import {
   WIDTH,
 } from './blueprint.js';
 import { t } from './i18n.js';
+import { ICONS, setContent } from './icons.js';
 import { HOUSE_COUNT } from './my-houses.js';
 
 const byId = (id) => document.getElementById(id);
@@ -33,7 +34,7 @@ const elements = {
 
 const INK = '#23324d';
 // The tools without a drawing of their own on the plan.
-const TOOL_ICONS = { diamond: '💎', route: '👣', turn: '🔄', erase: '🧽' };
+const TOOL_ICONS = { diamond: 'diamond', route: 'footsteps', turn: 'turn', erase: 'sponge' };
 const MARGIN = WALL_THICKNESS + 0.1;
 const MOVE_KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
@@ -44,6 +45,12 @@ const drawRect = (x, z, w, d, fill, more = '') =>
 const drawText = (text, x, z, size, more = '') =>
   `<text transform="translate(${x} ${z}) scale(${size / 100})" font-size="100" text-anchor="middle"
     dominant-baseline="central" ${more}>${text}</text>`;
+/** An icon with its middle at a point of the plan, sized in metres and not by the text. */
+const drawIcon = (name, x, z, size) =>
+  ICONS[name].replace(
+    'class="icon"',
+    `x="${x - size / 2}" y="${z - size / 2}" width="${size}" height="${size}"`,
+  );
 
 const OUTLINE = `stroke="${INK}" stroke-width="0.06" rx="0.08"`;
 const drawTable = () => drawRect(0, 0, 1.8, 1.2, '#58c4f7', OUTLINE);
@@ -54,8 +61,8 @@ const DRAWINGS = {
     drawRect(0, 0, BOX_SIZE, BOX_SIZE, color, OUTLINE) +
     drawRect(0, 0, BOX_SIZE - 0.4, BOX_SIZE - 0.4, 'none', OUTLINE),
   table: drawTable,
-  juice: () => drawTable() + drawText('🧃', 0, 0, 0.85),
-  books: () => drawTable() + drawText('📚', 0, 0, 0.85),
+  juice: () => drawTable() + drawIcon('juice', 0, 0, 0.95),
+  books: () => drawTable() + drawIcon('books', 0, 0, 0.95),
   sofa: () =>
     drawRect(0, 0, 2.4, 1, '#ff7a59', OUTLINE) +
     [-0.47, 0.47].map((x) => drawRect(x, 0.14, 0.88, 0.62, '#ffa38a', OUTLINE)).join(''),
@@ -105,14 +112,14 @@ function drawPlan({ index, blueprint, problems }) {
     ...layout.walls.map(({ x, z, w, d }) => drawRect(x, z, w, d, '#5b4257')),
     drawRect(DOOR.x, DOOR.z, 1.4, WALL_THICKNESS + 0.1, '#ff5d5d', OUTLINE),
     drawRect(SPAWN.x, SPAWN.z + CELL / 2, CELL - 0.1, 2 * CELL - 0.1, '#58d64a', 'rx="0.2" opacity="0.6"'),
-    drawText('🏠', SPAWN.x, SPAWN.z + CELL, 0.8),
+    drawIcon('home', SPAWN.x, SPAWN.z + CELL, 0.9),
     ...layout.blocks.map((block) => drawPiece('box', block, cssColor(block.color))),
     // The tables under the juice and the books are drawn with them.
     ...blueprint.pieces
       .filter(({ type }) => type !== 'box')
       .map((piece) => drawPiece(piece.type, { ...getPiecePlace(piece), turn: piece.turn })),
     drawRoute(layout.patrol),
-    ...layout.diamonds.map(({ x, z }) => drawText('💎', x, z, 0.8)),
+    ...layout.diamonds.map(({ x, z }) => drawIcon('diamond', x, z, 0.9)),
     ...problems
       .flatMap(({ spots }) => spots)
       .map(({ x, z }) => `<circle class="plan-problem" cx="${x}" cy="${z}" r="0.85" />`),
@@ -126,7 +133,7 @@ const drawCursor = () =>
     'class="plan-cursor"');
 
 function createIcon(tool) {
-  if (!DRAWINGS[tool]) return `<span aria-hidden="true">${TOOL_ICONS[tool]}</span>`;
+  if (!DRAWINGS[tool]) return ICONS[TOOL_ICONS[tool]];
   // Half the size of the picture in metres. The bed and the sofa need more room.
   const half = ['bed', 'sofa'].includes(tool) ? 1.3 : 0.95;
   const viewBox = `${-half} ${-half} ${half * 2} ${half * 2}`;
@@ -222,15 +229,17 @@ export function bindBuilder(actions) {
   onClick('btn-builder-save', actions.openConsent);
 }
 
-/** What to tell the player, most important first. */
+/** What to tell the player, most important first, as [icon, text]. */
 function getMessages({ tool, problem, problems, checking }) {
-  if (checking) return [`🔍 ${t('checkingHouse')}`];
-  if (problem) return [`✋ ${t(`cannot-${problem}`)}`];
+  if (checking) return [['search', t('checkingHouse')]];
+  if (problem) return [['stop', t(`cannot-${problem}`)]];
   if (problems.length > 0) {
-    return [...new Set(problems.map(({ type }) => type))].map((type) => `🔧 ${t(`problem-${type}`)}`);
+    return [...new Set(problems.map(({ type }) => type))].map((type) => ['wrench', t(`problem-${type}`)]);
   }
-  return [`💡 ${t(`tip-${tool}`)}`];
+  return [['bulb', t(`tip-${tool}`)]];
 }
+
+let shownMessages = '';
 
 /** `builder` is { index, blueprint, tool, problem, problems, checking, canUndo }. */
 export function renderBuilder({ screen, builder, canSave }) {
@@ -238,7 +247,7 @@ export function renderBuilder({ screen, builder, canSave }) {
   if (screen !== 'builder') return;
 
   tabButtons.forEach((button, index) => {
-    button.textContent = `🏠 ${index + 1}`;
+    setContent(button, { icon: 'home' }, ` ${index + 1}`);
     button.setAttribute('aria-label', t('myHouse', { number: index + 1 }));
     button.setAttribute('aria-pressed', String(index === builder.index));
   });
@@ -250,13 +259,13 @@ export function renderBuilder({ screen, builder, canSave }) {
   elements.plan.setAttribute('aria-label', t('floorPlan'));
 
   const messages = getMessages(builder);
-  const shown = [...elements.message.children].map(({ textContent }) => textContent);
   // Screen readers repeat the messages whenever they are written.
-  if (shown.join() !== messages.join()) {
+  if (shownMessages !== messages.join()) {
+    shownMessages = messages.join();
     elements.message.replaceChildren(
-      ...messages.map((text) => {
+      ...messages.map(([icon, text]) => {
         const line = document.createElement('p');
-        line.textContent = text;
+        setContent(line, { icon }, ` ${text}`);
         return line;
       }),
     );

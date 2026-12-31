@@ -34,7 +34,7 @@ Prices are compared with `getTotalStars()` in `src/progress.js`, the sum of the 
 
 # Add a hat or an outfit
 
-1. Add `{ id, stars, icon }` to `WARDROBE` in `src/wardrobe.js`. Keep the first item of each list at 0 stars.
+1. Add `{ id, stars, icon }` to `WARDROBE` in `src/wardrobe.js`. `icon` is the name of a drawing in `src/icons.js`. Keep the first item of each list at 0 stars.
 2. Add the same id to `HATS` or `OUTFITS` in `src/outfits.js`. The player is mostly seen from behind, so give an outfit something on the back.
 3. Add the name in both languages. Finnish names are long: check a 320 pixel wide screen.
 4. Check it in the menu, the dialog and a house, also while sneaking and jumping.
