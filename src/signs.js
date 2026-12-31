@@ -1,8 +1,11 @@
-// Signs that float above a character: "?", "!" and a timer bar. They always
-// face the camera and show through walls.
+// Signs that float above a character: "?", "!", a timer bar and a speech bubble with
+// a picture from src/speech-pictures.js. They always face the camera and show
+// through walls.
 
 import * as THREE from 'three';
+import { createSpeechTexture } from './speech-pictures.js';
 
+const BUBBLE_SIZE = 1.25;
 const BAR = { width: 1.3, height: 0.2, border: 0.06 };
 
 function createSprite(options, renderOrder) {
@@ -39,6 +42,8 @@ export function createSigns() {
   frame.scale.set(BAR.width + BAR.border * 2, BAR.height + BAR.border * 2, 1);
   const fill = createSprite({ color: 0x58d64a }, 11);
   group.add(...Object.values(symbols), frame, fill);
+  // Drawn when they are needed for the first time. Many people never talk.
+  const bubbles = new Map();
   let time = 0;
 
   return {
@@ -47,6 +52,18 @@ export function createSigns() {
     /** Show '?', '!' or, with null, neither. */
     setSymbol(symbol) {
       for (const [name, sprite] of Object.entries(symbols)) sprite.visible = name === symbol;
+    },
+
+    /** Show a speech bubble with one of SPEECH_PICTURES, or none with null. */
+    setSpeech(picture) {
+      if (picture && !bubbles.has(picture)) {
+        const bubble = createSprite({ map: createSpeechTexture(picture) }, 12);
+        // The tip of the bubble points at the head.
+        bubble.center.set(0.5, 0.15);
+        bubbles.set(picture, bubble);
+        group.add(bubble);
+      }
+      for (const [name, bubble] of bubbles) bubble.visible = name === picture;
     },
 
     /** Show the timer bar with `left` (1 to 0) remaining, or hide it with null. */
@@ -63,6 +80,7 @@ export function createSigns() {
       time += delta;
       const size = 0.9 + Math.sin(time * 8) * 0.08;
       Object.values(symbols).forEach((sprite) => sprite.scale.setScalar(size));
+      bubbles.forEach((bubble) => bubble.scale.setScalar(size * BUBBLE_SIZE));
     },
   };
 }

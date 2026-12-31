@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import './helpers/canvas-stub.js';
+import { KEEP_DISTANCE } from '../src/ai.js';
+import { CHAT_SECONDS } from '../src/chat.js';
 import { createHomeowners } from '../src/homeowners.js';
 import { buildHouse } from '../src/house.js';
 import { LEVELS } from '../src/levels.js';
@@ -91,28 +93,162 @@ describe('two homeowners', () => {
     assert.ok(first > 5, `The other one came too, to ${first} metres`);
   });
 
-  test('they get past each other when they meet', () => {
-    // The same way in opposite directions, so that they have to meet.
-    const ends = [{ x: 0, z: 4.4 }, { x: 7, z: 4.4 }];
-    const { homeowners, run } = createScene((layout) => {
+  /** Let them walk between the given places, the second one in the opposite order. */
+  function createOpposites(ends) {
+    return createScene((layout) => {
       layout.patrol = ends;
       layout.secondHomeowner.patrol = [...ends].reverse();
     });
+  }
+
+  /** Run, and return how close they got and how many times they changed ends. */
+  function measurePassing({ homeowners, run }, ends, seconds) {
     let closest = Infinity;
-    const visited = [0, 1].map(() => new Set());
-    run(20, {
+    const arrivals = [0, 0];
+    const last = [0, 1];
+    run(seconds, {
       check() {
-        const [a, b] = homeowners.positions;
-        closest = Math.min(closest, distanceBetween(a, b));
+        closest = Math.min(closest, distanceBetween(...homeowners.positions));
         homeowners.positions.forEach((position, index) => {
-          ends.forEach((end, name) => {
-            if (distanceBetween(position, end) < 0.4) visited[index].add(name);
-          });
+          const other = 1 - last[index];
+          if (distanceBetween(position, ends[other]) > 0.4) return;
+          last[index] = other;
+          arrivals[index] += 1;
         });
       },
     });
-    assert.ok(visited.every(({ size }) => size === 2), 'Somebody did not get to the other end');
-    assert.ok(closest > 0.5, `They walked through each other, ${closest} metres apart`);
+    return { closest, arrivals };
+  }
+
+  for (const [name, ends] of [
+    ['in a room', [{ x: 0, z: 4.4 }, { x: 7, z: 4.4 }]],
+    ['in a doorway', [{ x: 0, z: 4.2 }, { x: 0, z: -2.6 }]],
+    ['in a doorway between small rooms', [{ x: 7.4, z: -0.2 }, { x: 7.4, z: -4.9 }]],
+  ]) {
+    test(`they get past each other ${name}, and never too close`, () => {
+      const { closest, arrivals } = measurePassing(createOpposites(ends), ends, 60);
+      assert.ok(closest > KEEP_DISTANCE - 0.01, `They were only ${closest} metres apart`);
+      assert.ok(Math.min(...arrivals) >= 4, `They changed ends only ${arrivals} times`);
+    });
+  }
+
+  test('they do not stop each other when their ways cross very closely', () => {
+    // Found by trying random rounds. They stood face to face for ever. Rounded
+    // numbers change the timing, and then they do not meet like this.
+    const layout = structuredClone(LEVELS[4]);
+    layout.patrol = [
+      { x: -3.3233261902816595, z: 3.2149211775977165 },
+      { x: -4.62832158934325, z: -3.777928128698841 },
+      { x: 1.7328973487950865, z: 1.8586674450431016 },
+    ];
+    layout.secondHomeowner = {
+      ...TWO_PEOPLE.secondHomeowner,
+      patrolSpeed: 1.8166360918432476,
+      patrol: [
+        { x: -0.8048919859342281, z: 2.998041302198544 },
+        { x: -7.97878292016685, z: 2.142379558784887 },
+        { x: -3.1299600240774454, z: -5.419064472196624 },
+      ],
+    };
+    const homeowners = createHomeowners(buildHouse(layout));
+    homeowners.reset({ mode: 'hard' });
+    const before = homeowners.positions.map((position) => position.clone());
+    const standing = [0, 0];
+    for (let time = 0; time < 120; time += 1 / 30) {
+      homeowners.update(1 / 30, FAR_AWAY, SILENCE);
+      homeowners.positions.forEach((position, index) => {
+        standing[index] = distanceBetween(position, before[index]) > 1e-4 ? 0 : standing[index] + 1 / 30;
+        before[index].copy(position);
+        assert.ok(standing[index] < 15, `Number ${index + 1} is stuck after ${Math.round(time)} seconds`);
+      });
+    }
+  });
+
+  test('they keep their distance on the rounds of every house, also in a hurry', () => {
+    for (const layout of LEVELS.filter(({ secondHomeowner }) => secondHomeowner)) {
+      const house = buildHouse(layout);
+      for (const mode of ['easy', 'normal', 'hard']) {
+        house.reset();
+        const homeowners = createHomeowners(house);
+        homeowners.reset({ mode });
+        let closest = Infinity;
+        for (let time = 0; time < 100; time += FRAME) {
+          // A mess every now and then.
+          const mess = house.messes[Math.floor(time / 12)];
+          if (mess && !mess.used) mess.makeMess();
+          homeowners.update(FRAME, FAR_AWAY, SILENCE);
+          closest = Math.min(closest, distanceBetween(...homeowners.positions));
+        }
+        assert.ok(closest > KEEP_DISTANCE - 0.01, `${closest} metres in ${mode} mode`);
+        assert.ok(house.messes.every(({ needsCleaning }) => !needsCleaning), 'A mess was left');
+      }
+    }
+  });
+
+  describe('a chat', () => {
+    /** A scene where the chat has just begun. */
+    function startChat() {
+      const scene = createScene();
+      for (let time = 0; !scene.homeowners.isChatting; time += FRAME) {
+        assert.ok(time < 60, 'They never started to chat');
+        scene.run(FRAME);
+      }
+      return scene;
+    }
+
+    test('stops them for a few seconds, and then they walk on', () => {
+      const { homeowners, run } = startChat();
+      const before = homeowners.positions.map((position) => position.clone());
+      run(CHAT_SECONDS - 0.5, { check: () => assert.equal(homeowners.isChatting, true) });
+      homeowners.positions.forEach((position, index) =>
+        assert.ok(distanceBetween(position, before[index]) < 0.01));
+      run(1);
+      assert.equal(homeowners.isChatting, false);
+      // The next one comes later.
+      run(20, { check: () => assert.equal(homeowners.isChatting, false) });
+      homeowners.positions.forEach((position, index) =>
+        assert.ok(distanceBetween(position, before[index]) > 1));
+    });
+
+    test('ends for a mess', () => {
+      const { house, homeowners, run } = startChat();
+      house.messes[1].makeMess();
+      run(FRAME * 2);
+      assert.equal(homeowners.isChatting, false);
+      run(25);
+      assert.equal(house.messes[1].needsCleaning, false);
+    });
+
+    test('ends for a noise', () => {
+      const { homeowners, run } = startChat();
+      const place = { x: 7, y: 0, z: 4 };
+      run(FRAME, { noise: { reaches: () => true, position: place } });
+      run(FRAME);
+      assert.equal(homeowners.isChatting, false);
+    });
+
+    test('ends when one of them sees the player, who is still seen in their light', () => {
+      const { homeowners, run } = startChat();
+      // Long enough to turn to each other.
+      run(1.5);
+      assert.equal(homeowners.hasNoticed, false);
+      const [a, b] = homeowners.positions;
+      // Between the two, but out of reach of their hands.
+      const player = {
+        position: { x: (a.x + b.x) / 2, y: 0, z: (a.z + b.z) / 2 },
+        hidden: false,
+        sneaking: true,
+      };
+      run(FRAME * 2, { player });
+      assert.equal(homeowners.hasNoticed, true);
+      assert.equal(homeowners.isChatting, false);
+    });
+
+    test('is forgotten in a new try', () => {
+      const { homeowners } = startChat();
+      homeowners.reset({ mode: 'normal' });
+      assert.equal(homeowners.isChatting, false);
+    });
   });
 
   test('both of them can catch the player', () => {

@@ -12,7 +12,7 @@ phase is finished, move it to **Done**.
 | 16 | House builder | Done |
 | 17 | Settings and accessibility | Done |
 | 18 | A house with two floors | Done |
-| 19 | Two people meet and chat | Planned |
+| 19 | Two people meet and chat | Done |
 | 20 | Two people, new layouts | Planned |
 | 21 | Two people in a night house | Planned |
 | 22 | Two people on two floors | Planned |
@@ -21,12 +21,6 @@ phase is finished, move it to **Done**.
 
 New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
-- **Phase 19: Two people meet and chat.** Changes how two homeowners behave, first seen in house 10.
-  - They never walk through each other, also in doorways and when one hurries to a mess: one waits or steps aside until the other has passed. They must not get stuck.
-  - When they meet on their rounds, they sometimes stop, turn to each other and chat for a few seconds, then walk on. A pause before the next chat keeps them moving.
-  - The speech is cheerful gibberish made with the Web Audio API, with a different voice for each person. It gets louder nearby and follows the effects volume. Speech bubbles with small pictures show the chat without sound, and need no translation.
-  - A chat is a chance to sneak past, but they still see what is in their light. A mess, a noise or seeing the player ends the chat.
-  - Tests: they keep their distance on every route, get through a narrow doorway from both sides, and end a chat for a mess or a noise. Check that house 10 is still fair.
 - **Phase 20: Two people, new layouts.**
   - House 12, neighbours: two halves joined by two doorways, with one person in each. Easier than house 10. The rounds meet at a doorway, where the two chat.
   - House 13, follow the leader: both walk the same big ring on opposite sides, and the player moves in the gap between them.
@@ -59,3 +53,4 @@ Ideas for later:
 16. **Phase 16:** House builder (`src/blueprint.js`, `src/my-houses.js`, `src/builder-ui.js`): three houses of the player's own on a grid of 12 x 10 cells, with walls, furniture, hiding spots, messes, diamonds and the footsteps of the homeowner. The house checks moved to `src/house-check.js`, and tell in friendly words what to repair before the house can be played. Own houses give no stars. Locks, robots, light switches, squeaky tiles and a second homeowner cannot be built.
 17. **Phase 17:** Settings (`src/settings.js`): separate volumes for music and sound effects, and the camera speed, in a dialog in the main menu and the pause dialog, saved only after consent. Game controllers (`src/gamepad.js`) work in the houses, and in all menus and the house builder (`src/gamepad-menu.js`). The touch controls and the HUD were rearranged for thumbs, and the language button moved from the HUD to the pause dialog.
 18. **Phase 18:** House 11 has two floors (`src/storeys.js`, `src/stairs.js`, `src/routes.js`). Only the floor of the player is drawn, and upstairs fades in on the stairs. E climbs the stairs, and nobody notices the player there or for a second after. The homeowner walks round both floors, hears noises through the floor, and is announced by footprints at the stairs and in the HUD. The house checks and the sneaking tests also use the stairs. The house builder still makes houses with one floor.
+19. **Phase 19:** Two homeowners who meet (`src/meetings.js`). They never walk through each other: one of them steps aside, or walks around the other. Sometimes they stop to chat (`src/chat.js`), with gibberish in two voices and pictures in speech bubbles (`src/speech-pictures.js`). A mess, a noise or seeing the player ends the chat. In house 10 the second round now goes through the front room, where the two meet.

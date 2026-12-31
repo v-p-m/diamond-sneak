@@ -48,7 +48,21 @@ export function isLineClear(rects, from, to) {
   return castRay(rects, from, dx / distance, dz / distance, distance) === distance;
 }
 
-/** Finds ways around `solids` for a walker with the given radius. */
+/** How far a place is from the straight line between two points. */
+export function distanceToLine(place, from, to) {
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const lengthSquared = dx * dx + dz * dz;
+  const along =
+    lengthSquared === 0 ? 0 : ((place.x - from.x) * dx + (place.z - from.z) * dz) / lengthSquared;
+  const nearest = Math.min(Math.max(along, 0), 1);
+  return Math.hypot(from.x + dx * nearest - place.x, from.z + dz * nearest - place.z);
+}
+
+/**
+ * Finds ways around `solids` for a walker with the given radius. `avoid` is one
+ * more round obstacle, { x, z, radius }, that is there only for this one question.
+ */
 export function createPathFinder(solids, radius) {
   const obstacles = solids.map(({ bounds }) => toRect(bounds, radius));
   const minX = Math.min(...obstacles.map((rect) => rect.minX));
@@ -67,11 +81,17 @@ export function createPathFinder(solids, radius) {
     if (isFree(centre(cell))) freeCells.add(cell);
   }
 
-  function nearestFreeCell({ x, z }) {
+  const isAvoided = (place, avoid) =>
+    avoid !== null && Math.hypot(place.x - avoid.x, place.z - avoid.z) < avoid.radius;
+  const canWalk = (from, to, avoid) =>
+    isLineClear(obstacles, from, to) && !(avoid && distanceToLine(avoid, from, to) < avoid.radius);
+
+  function nearestFreeCell({ x, z }, avoid) {
     let best = null;
     let bestDistance = Infinity;
     for (const cell of freeCells) {
       const point = centre(cell);
+      if (isAvoided(point, avoid)) continue;
       const distance = Math.hypot(point.x - x, point.z - z);
       if (distance < bestDistance) {
         best = cell;
@@ -81,32 +101,35 @@ export function createPathFinder(solids, radius) {
     return best;
   }
 
-  function neighbours(cell) {
+  function neighbours(cell, avoid) {
     const column = cell % columns;
     return [
       column > 0 ? cell - 1 : -1,
       column < columns - 1 ? cell + 1 : -1,
       cell - columns,
       cell + columns,
-    ].filter((next) => freeCells.has(next));
+    ].filter((next) => freeCells.has(next) && !isAvoided(centre(next), avoid));
   }
 
   return {
-    /** Whether the walker fits in a place. */
-    isFree,
+    /** Whether the walker can go straight from one place to another. */
+    isClear: (from, to) => isLineClear(obstacles, from, to),
 
     /** Points to walk through in straight lines. Empty if there is no way. */
-    findPath(from, to) {
-      if (isLineClear(obstacles, from, to)) return [{ x: to.x, z: to.z }];
+    findPath(from, to, avoid = null) {
+      if (canWalk(from, to, avoid)) return [{ x: to.x, z: to.z }];
 
       // Search from the goal, so that every cell knows the next step to it.
-      const start = nearestFreeCell(from);
-      const goal = nearestFreeCell(to);
+      const start = nearestFreeCell(from, avoid);
+      const goal = nearestFreeCell(to, avoid);
+      if (start === null || goal === null) return [];
+      // Somebody stands on the goal.
+      if (isAvoided(to, avoid)) return [];
       const next = new Map([[goal, null]]);
       const queue = [goal];
       for (const cell of queue) {
         if (cell === start) break;
-        for (const neighbour of neighbours(cell)) {
+        for (const neighbour of neighbours(cell, avoid)) {
           if (next.has(neighbour)) continue;
           next.set(neighbour, cell);
           queue.push(neighbour);
@@ -123,12 +146,26 @@ export function createPathFinder(solids, radius) {
       let index = 0;
       while (index < steps.length) {
         let farthest = steps.length - 1;
-        while (farthest > index && !isLineClear(obstacles, position, steps[farthest])) farthest -= 1;
+        while (farthest > index && !canWalk(position, steps[farthest], avoid)) farthest -= 1;
         position = steps[farthest];
         path.push(position);
         index = farthest + 1;
       }
       return path;
+    },
+
+    /** The nearest place on foot where `isGood` is true, or null. */
+    findPlace(from, isGood, avoid = null) {
+      const start = nearestFreeCell(from, avoid);
+      if (start === null) return null;
+      const known = new Set([start]);
+      for (const cell of known) {
+        const place = centre(cell);
+        if (isGood(place)) return place;
+        // A set also visits what is added on the way.
+        neighbours(cell, avoid).forEach((next) => known.add(next));
+      }
+      return null;
     },
   };
 }

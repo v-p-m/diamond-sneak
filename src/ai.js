@@ -1,9 +1,11 @@
 // One homeowner: walks a round through the house, looks for the player, goes to
 // clean up when there is a mess, and comes to look when there is a noise. Who
-// takes care of what in a house with two of them is decided in src/homeowners.js.
+// takes care of what in a house with two of them is decided in src/homeowners.js,
+// and who makes way and when they chat in src/meetings.js.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
+import { createSpeech } from './chat.js';
 import { createCharacter } from './character.js';
 import { createHomeownerFace } from './faces.js';
 import { dressHomeowner } from './outfits.js';
@@ -15,6 +17,8 @@ import { createVision } from './vision.js';
 const HURRY_SPEED = 2.4;
 const TURN_SPEED = 3.5;
 export const BODY_RADIUS = 0.4;
+// Nobody takes a step that brings them closer than this to somebody else.
+export const KEEP_DISTANCE = 0.85;
 // A little bigger than the player.
 const SIZE = 1.08;
 const SIGN_HEIGHT = 2.65;
@@ -31,6 +35,8 @@ const NOISE_MOVED_DISTANCE = 0.7;
 // Stand next to the mess, not in it.
 export const CLEAN_DISTANCE = 0.9;
 const SCRUB_SPEED = 9;
+// How fast the hands move while talking.
+const TALK_SPEED = 7;
 // Steps and scrubbing get louder as the homeowner comes closer.
 const HEARING_DISTANCE = 11;
 // The music gets tenser when the homeowner is this close, up to TENSE_NEAR.
@@ -95,12 +101,24 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
   const signs = createSigns();
   group.add(model.root, ...visions.map(({ cone }) => cone), signs.group);
 
-  // 'patrol' and 'look' are the normal round. A mess leads to 'alert', 'hurry'
+  const speech = createSpeech(person.voice);
+
+  // 'patrol' and 'look' are the normal round, and 'chat' is a break from it. A mess leads to 'alert', 'hurry'
   // and 'clean', and a noise or a glimpse to 'wonder', 'alert', 'approach' and 'search'.
   let state = 'patrol';
   let stateTime = 0;
   let patrolIndex = 0;
   let path = [];
+  // The way to a place where somebody else can pass, or null. Everything else
+  // waits until goOn() is called.
+  let aside = null;
+  // Where the other people of the house are.
+  let others = [];
+  // Whether one of them stopped the last step.
+  let blocked = false;
+  // Whom they chat with, as { position, speaksFirst }.
+  let partner = null;
+  let wasLooking = false;
   // The other end of the stairs while walking on them, or null.
   let climb = null;
   let lookHeading = 0;
@@ -118,6 +136,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
   function enter(next) {
     state = next;
     stateTime = 0;
+    aside = null;
   }
 
   /** Find a way from here. On the stairs it starts with the rest of them. */
@@ -140,11 +159,24 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     return shortest - step;
   }
 
-  /** Walk along the path. Returns the speed, which is 0 at the end. */
-  function walk(normalSpeed, delta, player) {
-    if (path.length === 0) return 0;
+  const flatStep = (x, z) => ({ x: position.x + x, y: position.y, z: position.z + z });
+
+  /** Whether a step would bump into somebody. A step away from them is fine. */
+  const isBlocked = (place) =>
+    others.some((other) => {
+      const distance = flatDistance(place, other);
+      return (
+        isSameStorey(position, other) &&
+        distance < KEEP_DISTANCE &&
+        distance < flatDistance(position, other)
+      );
+    });
+
+  /** Walk along `way`. Returns the speed, which is 0 at the end. */
+  function walk(way, normalSpeed, delta, player) {
+    if (way.length === 0) return 0;
     const speed = normalSpeed * rules.speed;
-    const [next] = path;
+    const [next] = way;
     if (next.climb && !climb) {
       // Let the player come out first.
       if (player.climbing) return 0;
@@ -156,14 +188,21 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     const pace = speed * Math.max(Math.cos(remainingTurn), 0) ** 3;
     const step = Math.min(pace * delta, distance);
     if (distance > 0) {
-      position.x += ((next.x - position.x) / distance) * step;
-      position.z += ((next.z - position.z) / distance) * step;
+      const place = flatStep(
+        ((next.x - position.x) / distance) * step,
+        ((next.z - position.z) / distance) * step,
+      );
+      // Nobody stops on the stairs.
+      blocked = !climb && isBlocked(place);
+      if (blocked) return 0;
+      position.x = place.x;
+      position.z = place.z;
     }
     if (climb) position.y = stairs.getHeight(position);
     if (distance - step < 0.01) {
       if (climb) position.y = climb.y;
       climb = null;
-      path.shift();
+      way.shift();
     }
     return pace;
   }
@@ -171,7 +210,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
   /** Go and look at a place, or change direction when already on the way. */
   function investigate(place) {
     const next = { x: place.x, y: getFloorY(place), z: place.z };
-    if (state === 'patrol' || state === 'look' || state === 'search') {
+    if (state === 'patrol' || state === 'look' || state === 'chat' || state === 'search') {
       target = next;
       enter('wonder');
     } else if (!isSameStorey(target, next) || flatDistance(target, next) > NOISE_MOVED_DISTANCE) {
@@ -193,14 +232,30 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     turnTo(lookHeading + Math.sin((stateTime / seconds) * Math.PI * 2) * LOOK_ANGLE, delta);
   }
 
+  /** The normal walking speed of the current state. */
+  const getSpeed = () => (mess ? HURRY_SPEED : patrolSpeed);
+
+  /** Where the current walk leads to, or null when there is none. */
+  function getGoal() {
+    if (state === 'patrol') return patrol[patrolIndex];
+    return state === 'approach' || state === 'hurry' ? target : null;
+  }
+
+  /** Whether somebody stands on the place to look at, so that this is near enough. */
+  const isGoalTaken = () =>
+    path.length === 1 &&
+    flatDistance(position, path[0]) < KEEP_DISTANCE * 2 &&
+    others.some((other) => isSameStorey(position, other) && flatDistance(other, path[0]) < KEEP_DISTANCE);
+
   /** Do what the current state needs. Returns the walking speed. */
   function act(delta, player, noise) {
-    stateTime += delta;
     listen(noise);
+    if (aside) return walk(aside, getSpeed(), delta, player);
+    stateTime += delta;
 
     switch (state) {
       case 'patrol': {
-        const speed = walk(patrolSpeed, delta, player);
+        const speed = walk(path, getSpeed(), delta, player);
         if (path.length === 0) {
           lookHeading = rotation.y;
           enter('look');
@@ -214,6 +269,9 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
           startPatrol();
         }
         return 0;
+      case 'chat':
+        turnTo(headingTo(position, partner.position), delta);
+        return 0;
       case 'wonder':
         if (stateTime >= WONDER_SECONDS) enter('alert');
         return 0;
@@ -225,8 +283,8 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
         }
         return 0;
       case 'approach': {
-        const speed = walk(patrolSpeed, delta, player);
-        if (path.length === 0) {
+        const speed = walk(path, getSpeed(), delta, player);
+        if (path.length === 0 || isGoalTaken()) {
           lookHeading = rotation.y;
           enter('search');
         }
@@ -237,7 +295,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
         if (stateTime >= SEARCH_SECONDS) startPatrol();
         return 0;
       case 'hurry': {
-        const speed = walk(HURRY_SPEED, delta, player);
+        const speed = walk(path, getSpeed(), delta, player);
         // Only the last straight line can end next to the mess.
         const arrived =
           path.length === 1 && !climb && flatDistance(position, mess.spill) <= CLEAN_DISTANCE;
@@ -270,6 +328,20 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     });
   }
 
+  /** Wave the hands while talking. */
+  function poseTalking() {
+    model.arms.forEach((arm, index) => {
+      arm.rotation.x = -0.75 + Math.sin(stateTime * TALK_SPEED + index * 2) * 0.35;
+    });
+  }
+
+  /** Go on with the round after a chat. */
+  function stopChatting() {
+    if (state !== 'chat') return;
+    if (wasLooking) patrolIndex = (patrolIndex + 1) % patrol.length;
+    startPatrol();
+  }
+
   /** See less in a dark room. */
   function updateEyesight(delta) {
     const goal = isDarkAt(position) ? DARK_REACH : 1;
@@ -288,6 +360,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       getVision().canSee(position, rotation.y, player.position);
     if (seen && notice === 0) playSound('noticed');
     if (seen) hasNoticed = true;
+    if (seen) stopChatting();
     if (seen && rules.followsGlimpses && !mess) investigate(player.position);
     const noticeSeconds =
       (player.sneaking ? NOTICE_SNEAKING_SECONDS : NOTICE_SECONDS) * rules.notice;
@@ -371,13 +444,77 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       playSound('alert');
     },
 
-    /** Take a small step to the side, unless something is in the way. */
-    stepAside(dx, dz) {
-      const place = { x: position.x + dx, y: position.y, z: position.z + dz };
-      if (climb || !routes.isFree(place)) return;
-      position.x = place.x;
-      position.z = place.z;
+    // The rest is for src/meetings.js.
+
+    /** Who goes first when two people meet: a mess before a noise before a round. */
+    get urgency() {
+      if (mess) return 2;
+      return isCurious() ? 1 : 0;
     },
+    /** In metres per second. */
+    get speed() {
+      return getSpeed() * rules.speed;
+    },
+    /** Whether they are on their way somewhere, also when somebody blocks it. */
+    get isWalking() {
+      return aside ? aside.length > 0 : getGoal() !== null && path.length > 0;
+    },
+    /** The straight lines ahead on this storey, starting from where they are. */
+    get way() {
+      const ahead = aside ?? (getGoal() ? path : []);
+      const stairs = ahead.findIndex((point) => point.climb);
+      return [position, ...(stairs === -1 ? ahead : ahead.slice(0, stairs))];
+    },
+    /** Whether somebody was in the way of their last step. */
+    get isBlocked() {
+      return blocked;
+    },
+    get isAside() {
+      return aside !== null;
+    },
+    /** Whether they can leave what they are doing to make way. */
+    get canStepAside() {
+      return !climb && ['patrol', 'look', 'approach', 'search', 'hurry'].includes(state);
+    },
+
+    /** The way to the nearest place where `isGood` is true, or null. */
+    findWayAside(isGood, avoid) {
+      const place = routes.findPlace(position, isGood, avoid);
+      const way = place && routes.findRoute(position, place, avoid);
+      return way?.length > 0 ? way : null;
+    },
+    stepAside(way) {
+      aside = way;
+    },
+    /** The way to go on with, or null if there is none. */
+    findWayOn(avoid) {
+      const goal = getGoal();
+      if (!goal) return [];
+      const way = routes.findRoute(position, goal, avoid);
+      return way.length > 0 ? way : null;
+    },
+    /** Go on along a way from findWayOn(). */
+    goOn(way) {
+      aside = null;
+      path = way;
+    },
+
+    get canChat() {
+      return !climb && !aside && notice === 0 && (state === 'patrol' || state === 'look');
+    },
+    get isChatting() {
+      return state === 'chat';
+    },
+    /** Whether nothing is in the way to a place on the same storey. */
+    isNextTo: (place) => isSameStorey(position, place) && routes.isClear(position, place),
+    /** Stop to talk. The one who `speaksFirst` starts, and then they take turns. */
+    chat(next) {
+      partner = next;
+      wasLooking = state === 'look';
+      speech.start(next.speaksFirst);
+      enter('chat');
+    },
+    stopChatting,
 
     /** How close the player is to being spotted, from 0 to 1, for the music. */
     getTension(player) {
@@ -408,6 +545,9 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       hasNoticed = false;
       curiosity = 0;
       startPatrol();
+      partner = null;
+      blocked = false;
+      signs.setSpeech(null);
       model.setExpression('calm');
       model.resetPose();
       signs.setSymbol(null);
@@ -416,10 +556,12 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     },
 
     /**
-     * Advance one frame. `noise` comes from src/noise.js. Returns true when the
-     * player gets caught.
+     * Advance one frame. `noise` comes from src/noise.js, and `crowd` has the
+     * positions of the other homeowners. Returns true when the player gets caught.
      */
-    update(delta, player, noise) {
+    update(delta, player, noise, crowd = []) {
+      others = crowd;
+      blocked = false;
       const above = position.y - player.position.y;
       const distance = Math.hypot(flatDistance(position, player.position), above);
       loudness = Math.max(1 - distance / HEARING_DISTANCE, 0);
@@ -427,6 +569,9 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       model.setExpression(notice > 0.2 ? 'alarmed' : isCurious() ? 'curious' : 'calm');
       model.animate(delta, speed);
       if (state === 'clean') poseCleaning();
+      const picture = state === 'chat' ? speech.update(stateTime, loudness) : null;
+      if (picture) poseTalking();
+      signs.setSpeech(picture);
       updateEyesight(delta);
       updateNotice(delta, player);
       updateVisibility(player);
@@ -443,6 +588,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       model.animate(delta, 0);
       model.arms[1].rotation.x = -Math.PI / 2;
       notice = 1;
+      signs.setSpeech(null);
       signs.setSymbol('!');
       signs.setTimer(null);
       draw(delta);

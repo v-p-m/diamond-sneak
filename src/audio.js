@@ -163,6 +163,23 @@ const SOUNDS = {
     });
   },
 
+  // One syllable of cheerful gibberish: a buzz through a mouth that opens or closes.
+  // `pitch` is the voice in hertz.
+  babble: ({ volume, pitch }) => {
+    const duration = 0.1 + Math.random() * 0.06;
+    const from = pitch * semitones(Math.round(Math.random() * 7));
+    const [closed, open] = [pitch * 2, pitch * 5];
+    const opens = Math.random() < 0.6;
+    const voice = context.createOscillator();
+    voice.type = 'sawtooth';
+    slide(voice.frequency, { duration, from, to: from * (0.9 + Math.random() * 0.3) });
+    const mouth = context.createBiquadFilter();
+    mouth.type = 'lowpass';
+    mouth.Q.value = 4;
+    slide(mouth.frequency, { duration, from: opens ? closed : open, to: opens ? open : closed });
+    voice.connect(mouth);
+    playSource(voice, mouth, { duration, volume: 0.3 * volume });
+  },
   // The homeowner says "Hm?"
   alert: ({ volume }) => {
     tone({ wave: 'triangle', from: 330, duration: 0.12, volume: 0.4 * volume });

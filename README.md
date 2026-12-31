@@ -40,7 +40,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
    - **Night house:** switch off the light of a room, and the homeowner sees only
      half as far while standing in that room.
    - **Two homeowners:** each has their own round and their own light. The nearest
-     one checks a noise or cleans up a mess, and the other one carries on.
+     one checks a noise or cleans up a mess, and the other one carries on. When they
+     meet, they sometimes stop for a chat. That is a good time to sneak past, but
+     they still see what is in their light. A mess or a noise ends the chat.
    - **Two floors:** press E at the stairs to go up or down. Nobody notices you on
      the stairs, or for a second after them. You see only the floor you are on, and
      the person at the top of the screen tells where the homeowner is. Footprints at the
@@ -229,6 +231,8 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/storeys.js`, `src/stairs.js`, `src/routes.js` | Two floors: their heights, the stairs, and ways through the whole house |
 | `src/lights.js` | Room lights and their switches |
 | `src/homeowners.js` | Everybody in the house: who takes care of which mess or noise |
+| `src/meetings.js` | Two homeowners who meet: making way, and stopping for a chat |
+| `src/chat.js`, `src/speech-pictures.js` | What they say in a chat: gibberish, and pictures in speech bubbles |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |
 | `src/search-help.js` | Help with finding the last diamonds |

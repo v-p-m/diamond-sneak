@@ -30,7 +30,8 @@
 //   room are the easiest to see.
 // - `secondHomeowner` (optional) is one more person like `homeowner`, with a
 //   `patrol` of their own. Keep the two rounds mostly apart, so that there is
-//   always a part of the house where nobody is.
+//   always a part of the house where nobody is. Where the rounds touch, the two
+//   sometimes stop for a chat.
 // - `upstairs` (optional) is a second storey inside the same outer walls, with
 //   `floors`, `rugs`, `walls`, `blocks`, `furniture`, `hidingSpots`, `messes` and
 //   `diamonds` of its own. Heights are measured from its floor. `stairs` leads
@@ -943,7 +944,8 @@ export const LEVELS = [
     ],
   },
 
-  // House 10: two homeowners. One walks round the right side, the other the left.
+  // House 10: two homeowners. One walks round the right side, the other the left, and
+  // they meet in the front room in the middle.
   {
     intro: 'two',
     difficulty: 3,
@@ -956,10 +958,12 @@ export const LEVELS = [
       clothes: 0xff8fb3,
       hat: 0xffc21a,
       patrol: [
-        { x: -7, z: -1.6 },
-        { x: -0.8, z: -2.6 },
-        { x: -0.6, z: -5 },
         { x: -6.4, z: -5 },
+        { x: -0.6, z: -5 },
+        // The front room, where the two meet.
+        { x: 0, z: 3.4 },
+        { x: -0.8, z: -2.6 },
+        { x: -7, z: -1.6 },
       ],
     },
     spawn: { x: -8, z: 5 },

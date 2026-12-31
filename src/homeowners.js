@@ -1,13 +1,14 @@
 // Everybody who lives in the house, one or two people. Shares out the messes and
-// the noises, so that they do not all run to the same place.
+// the noises, so that they do not all run to the same place. What happens when they
+// meet is in src/meetings.js.
 
 import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
+import { createMeetings } from './meetings.js';
 import { getStorey, isSameStorey } from './storeys.js';
 
-// Two people closer together than this step aside, at this speed.
-const PERSONAL_SPACE = 0.9;
-const STEP_ASIDE_SPEED = 1.5;
+// For the chats. High and low, so that it is easy to hear who is talking.
+const VOICES = [{ pitch: 190 }, { pitch: 330 }];
 
 const SILENCE = { reaches: () => false };
 
@@ -19,7 +20,10 @@ const distanceBetween = (a, b) =>
 
 /** `house` comes from src/house.js. */
 export function createHomeowners(house) {
-  const people = house.homeowners.map((person) => createHomeowner(house, person));
+  const people = house.homeowners.map((person, index) =>
+    createHomeowner(house, { ...person, voice: VOICES[index % VOICES.length] }),
+  );
+  const meetings = createMeetings(people);
   const group = new THREE.Group();
   group.add(...people.map((person) => person.group));
 
@@ -55,22 +59,14 @@ export function createHomeowners(house) {
     return listeners.length > 0 ? findNearest(listeners, noise.position) : null;
   }
 
-  /** Two people who meet walk past each other, both on their own right side. */
-  function makeWay(delta) {
-    people.forEach((a, index) => {
-      for (const b of people.slice(index + 1)) {
-        const distance = distanceBetween(a.position, b.position);
-        if (distance === 0 || distance >= PERSONAL_SPACE) continue;
-        const awayX = (a.position.x - b.position.x) / distance;
-        const awayZ = (a.position.z - b.position.z) / distance;
-        const step = Math.min(STEP_ASIDE_SPEED * delta, PERSONAL_SPACE - distance);
-        const stepX = (awayX + awayZ) * Math.SQRT1_2 * step;
-        const stepZ = (awayZ - awayX) * Math.SQRT1_2 * step;
-        a.stepAside(stepX, stepZ);
-        b.stepAside(-stepX, -stepZ);
-      }
-    });
-  }
+  /** Advance one person, who keeps away from the others. */
+  const updatePerson = (person, delta, player, noise) =>
+    person.update(
+      delta,
+      player,
+      noise,
+      people.filter((other) => other !== person).map(({ position }) => position),
+    );
 
   return {
     group,
@@ -78,6 +74,11 @@ export function createHomeowners(house) {
     /** True once anybody has seen the player, even for a moment. */
     get hasNoticed() {
       return people.some(({ hasNoticed }) => hasNoticed);
+    },
+
+    /** Whether two people are chatting. */
+    get isChatting() {
+      return people.some(({ isChatting }) => isChatting);
     },
 
     /** Whether somebody is on the stairs. */
@@ -114,6 +115,7 @@ export function createHomeowners(house) {
       taken.clear();
       catchers = [];
       people.forEach((person) => person.reset(options));
+      meetings.reset();
     },
 
     /**
@@ -123,10 +125,11 @@ export function createHomeowners(house) {
     update(delta, player, noise) {
       shareMesses();
       const listener = findListener(noise);
+      meetings.update(delta);
       catchers = people.filter((person) =>
-        person.update(delta, player, person === listener ? noise : SILENCE),
+        updatePerson(person, delta, player, person === listener ? noise : SILENCE),
       );
-      makeWay(delta);
+      if (catchers.length > 0) meetings.stopChats();
       return catchers.length > 0;
     },
 
@@ -135,7 +138,7 @@ export function createHomeowners(house) {
       const nobody = { position: target, hidden: true, sneaking: false };
       people.forEach((person) => {
         if (catchers.includes(person)) person.pointAt(delta, target);
-        else person.update(delta, nobody, SILENCE);
+        else updatePerson(person, delta, nobody, SILENCE);
       });
     },
   };

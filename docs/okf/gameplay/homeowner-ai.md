@@ -18,6 +18,7 @@ sources:
 | --- | --- |
 | Normal round | `patrol` → `look` (2 s, left and right) → next waypoint |
 | Mess | `alert` (1 s) → `hurry` → `clean` → `patrol` |
+| Meeting somebody | `patrol` or `look` → `chat` (`CHAT_SECONDS`, 5.2 s) → `patrol` |
 | Noise, or a glimpse in hard mode | `wonder` (0.7 s) → `alert` (1 s) → `approach` → `search` (2.5 s) → `patrol` |
 
 `wonder` exists to give the player a moment to get away before the homeowner turns round.
@@ -35,8 +36,17 @@ sources:
 - **Mess:** the nearest person without a mess cleans it. If everybody is busy, it waits.
 - **Noise:** only the nearest person who hears it, and has no mess, reacts.
 - **Glimpse** (hard mode): everybody acts on what they see themselves.
-- **Meeting:** people closer than `PERSONAL_SPACE` (0.9 m) step aside, unless a wall or furniture is in the way. In a narrow doorway they may overlap for a moment.
+- **Meeting:** see below.
 - **Catching:** either one can catch the player. Only the one who did points at the player.
+
+# Meeting and chatting
+
+- **Distance:** `walk()` in `src/ai.js` never takes a step that brings two people closer than `KEEP_DISTANCE` (0.85 m), except on the stairs. That alone would leave them stuck face to face.
+- **Making way:** `src/meetings.js` looks 1.2 s ahead. If two people would collide, or one has just been stopped by the other, one walks around the other who stands still, or steps aside until the way is free. The less urgent one steps aside (round, then noise, then mess), or the one with the shorter way to a free place. After 5 s of waiting they change roles.
+- **Stepping aside** is not a state: `aside` in `src/ai.js` pauses the current one until `goOn()`. Entering any state clears it.
+- **Chat:** starts within `CHAT_DISTANCE` (2.2 m) with nothing between them, when both are on their round, and at least `CHAT_PAUSE_SECONDS` (25) after the last one. A mess, a noise or seeing the player ends it for both. They still see what is in their light.
+- **Nothing is random** in how they move, because the sneaking tests play the same round twice. Only the sound of the gibberish varies.
+- **Speech:** `src/chat.js` takes turns, plays `babble` in the voice of the speaker, and picks a picture from `src/speech-pictures.js`. The voices are in `src/homeowners.js`.
 
 # Being caught
 

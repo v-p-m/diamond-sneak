@@ -55,7 +55,7 @@ One-metre tiles that make a noise when stepped on, also when sneaking. Only the 
 
 One more person like `homeowner`, with a `patrol` of their own. How they share the work is in [homeowner AI](homeowner-ai.md).
 
-- Keep the two rounds mostly apart, so that some part of the house is always empty.
+- Keep the two rounds mostly apart, so that some part of the house is always empty. Where they touch, the two sometimes stop for a chat. Two rounds that take the same time close the same doorways together again and again, which can leave no gap for the player. The sneaking tests find that.
 - Neither may see the spawn point. The house checks cover both.
 - Give them different `clothes` and `hat` colours.
 
