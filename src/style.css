@@ -2089,6 +2089,33 @@ kbd {
   }
 }
 
+/* A small upright phone. */
+@media (max-width: 480px) and (max-height: 700px) {
+  #dialog-complete {
+    width: calc(100% - 24px);
+    max-height: calc(100% - 12px);
+    padding: 12px 12px 18px;
+  }
+
+  #dialog-complete .dialog-picture .icon {
+    width: 48px;
+    height: 48px;
+  }
+
+  #dialog-complete h2 {
+    margin: 4px 0;
+    font-size: 1.6rem;
+  }
+
+  #dialog-complete .goals {
+    margin: 10px auto;
+  }
+
+  #dialog-complete .dialog-actions {
+    margin-top: 16px;
+  }
+}
+
 /* A phone on its side: wide and low, so that nothing needs scrolling. */
 @media (max-height: 480px) and (min-width: 560px) {
   #dialog-pause {
@@ -2122,6 +2149,40 @@ kbd {
 
   #dialog-pause .dialog-actions {
     margin-top: 14px;
+  }
+
+  #dialog-complete {
+    width: min(calc(100% - 32px), 540px);
+    max-height: calc(100% - 12px);
+    padding: 10px 16px 14px;
+  }
+
+  #dialog-complete .dialog-picture {
+    display: none;
+  }
+
+  #dialog-complete h2 {
+    margin: 0;
+    font-size: 1.6rem;
+    line-height: 1.2;
+  }
+
+  #dialog-complete .goals {
+    margin: 6px auto;
+    gap: 2px;
+  }
+
+  #dialog-complete .new-items {
+    margin-top: 6px;
+    padding: 6px 12px;
+  }
+
+  #dialog-complete .dialog-actions {
+    margin-top: 14px;
+  }
+
+  #dialog-complete .dialog-actions .btn {
+    padding-inline: 16px;
   }
 
   /* The sliders on the left, and the rest on the right. */

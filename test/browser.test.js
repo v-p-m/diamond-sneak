@@ -286,6 +286,34 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the results need no scrolling on phones', async () => {
+    // The first house, so that there is a next one.
+    await click('#house-list button');
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    // The language button of the pause dialog also works while that dialog is closed.
+    for (const language of [1, 2]) {
+      // As when two things open at once, whatever the player had before.
+      await game.evaluate(`(() => {
+        const items = document.getElementById('complete-items');
+        items.hidden = false;
+        items.textContent = 'Uutta asuissa: Velhonhattu, Avaruuspuku!';
+      })()`);
+      for (const [width, height] of [[568, 320], [667, 375], [812, 375], [844, 340], [320, 568], [375, 667], [390, 844]]) {
+        await game.resize({ width, height });
+        const extra = await game.evaluate(`(() => {
+          const dialog = document.getElementById('dialog-complete');
+          return [dialog.scrollHeight - dialog.clientHeight, dialog.scrollWidth - dialog.clientWidth];
+        })()`);
+        assert.deepEqual(extra, [0, 0], `${width} x ${height}, language ${language}`);
+      }
+      await click('#dialog-pause [data-action="toggle-language"]');
+    }
+    await game.resize();
+    await click('#btn-complete-menu');
+    assert.deepEqual(game.errors, []);
+  });
+
   const getBox = (selector) =>
     game.evaluate(`(() => {
       const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
