@@ -212,19 +212,32 @@
 
     <!-- After the pause dialog, because it can open on top of it. -->
     <dialog id="dialog-settings" class="dialog" aria-labelledby="settings-title">
-      <h2 id="settings-title" data-i18n="settings"></h2>
+      <h2 id="settings-title"><span data-icon="gear"></span> <span data-i18n="settings"></span></h2>
       <div class="settings">
-        <label for="setting-music"><span data-icon="music"></span> <span data-i18n="setting-music"></span></label>
-        <output for="setting-music"></output>
-        <input type="range" id="setting-music" />
-        <label for="setting-effects"><span data-icon="bell"></span> <span data-i18n="setting-effects"></span></label>
-        <output for="setting-effects"></output>
-        <input type="range" id="setting-effects" />
-        <label for="setting-camera"><span data-icon="camera"></span> <span data-i18n="setting-camera"></span></label>
-        <output for="setting-camera"></output>
-        <input type="range" id="setting-camera" />
+        <div class="setting">
+          <label for="setting-music"><span class="setting-icon"><span data-icon="music"></span></span> <span data-i18n="setting-music"></span></label>
+          <output for="setting-music"></output>
+          <input type="range" id="setting-music" />
+        </div>
+        <div class="setting">
+          <label for="setting-effects"><span class="setting-icon"><span data-icon="bell"></span></span> <span data-i18n="setting-effects"></span></label>
+          <output for="setting-effects"></output>
+          <input type="range" id="setting-effects" />
+        </div>
+        <div class="setting">
+          <label for="setting-camera"><span class="setting-icon"><span data-icon="camera"></span></span> <span data-i18n="setting-camera"></span></label>
+          <output for="setting-camera"></output>
+          <input type="range" id="setting-camera" />
+        </div>
       </div>
-      <div class="dialog-actions">
+      <div class="update-bar">
+        <span id="settings-version" class="update-version"></span>
+        <button type="button" id="btn-check-update" class="btn btn-small btn-check-update" data-i18n="checkForUpdates"></button>
+        <!-- Always in the page, so that screen readers notice a new text. -->
+        <div id="update-status" class="update-status" role="status"></div>
+        <button type="button" id="btn-settings-update" class="btn btn-small btn-yellow" data-i18n="updateNow" hidden></button>
+      </div>
+      <div class="dialog-actions settings-actions">
         <button type="button" class="btn" data-action="toggle-sound"></button>
         <button type="button" id="btn-settings-done" class="btn btn-green" data-i18n="done"></button>
       </div>

@@ -322,6 +322,64 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the settings can check for updates', async () => {
+    const getStatus = () => game.evaluate(`document.getElementById('update-status').dataset.status`);
+    // Answers in place of the server. The first one is the real answer.
+    await game.evaluate(`(() => {
+      window.realFetch = window.fetch;
+      window.askedFor = [];
+      window.answerWith = (answer) => {
+        window.fetch = (address, options) => {
+          askedFor.push(String(address));
+          return answer ? answer() : realFetch(address, options);
+        };
+      };
+      answerWith(null);
+    })()`);
+    // Before opening: a scrollbar of the smaller size would make itself needed.
+    await game.resize({ width: 568, height: 320 });
+    await click('#btn-settings');
+    assert.equal(await getStatus(), '');
+    assert.match(await getText('settings-version'), /^v\d+\.\d+\.\d+$/);
+
+    const check = async (status) => {
+      await click('#btn-check-update');
+      await game.waitFor(`document.getElementById('update-status').dataset.status === '${status}'`);
+    };
+    await check('latest');
+    assert.match(await game.evaluate('askedFor.at(-1)'), /^\.\/version\.json\?t=\d+$/);
+    assert.equal(await isHidden('btn-settings-update'), true);
+
+    await game.evaluate(`answerWith(() => Promise.reject(new TypeError('No network')))`);
+    await check('offline');
+    assert.equal(await isHidden('btn-settings-update'), true);
+
+    await game.evaluate(`answerWith(() => Promise.resolve(new Response('{"version":"99.1.2"}')))`);
+    await check('available');
+    assert.match(await getText('update-status'), /\(v99\.1\.2\)/);
+    assert.equal(await isHidden('btn-settings-update'), false);
+    assert.equal(await isHidden('update-notice'), false);
+
+    // Everything fits on a small phone on its side, also with the longest answer.
+    for (const language of [1, 2]) {
+      await click('#screen-menu [data-action="toggle-language"]');
+      const extra = await game.evaluate(`(() => {
+        const dialog = document.getElementById('dialog-settings');
+        return [dialog.scrollHeight - dialog.clientHeight, dialog.scrollWidth - dialog.clientWidth];
+      })()`);
+      assert.deepEqual(extra, [0, 0], `language ${language}`);
+    }
+    await game.resize();
+
+    // Back on the same version, the menu does not ask to update either.
+    await game.evaluate('answerWith(null)');
+    await check('latest');
+    assert.equal(await isHidden('update-notice'), true);
+    await game.evaluate('window.fetch = realFetch');
+    await click('#btn-settings-done');
+    assert.deepEqual(game.errors, []);
+  });
+
   test('a game controller works in the menu, the settings and a house', async () => {
     await game.evaluate(`(() => {
       window.pad = { id: 'Xbox', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: [] };

@@ -3,16 +3,21 @@
 /* global __APP_VERSION__ */
 export const CURRENT_VERSION = __APP_VERSION__;
 
-/** Resolve to true when the server's version differs from this one. */
-export async function isUpdateAvailable() {
+const CHECK_TIMEOUT_MS = 10_000;
+
+/** Resolve to the version on the server, or to null if there is no answer. */
+export async function fetchServerVersion() {
   try {
-    const response = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) return false;
+    const response = await fetch(`./version.json?t=${Date.now()}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
     const { version } = await response.json();
-    return typeof version === 'string' && version !== CURRENT_VERSION;
+    return typeof version === 'string' ? version : null;
   } catch {
     // Offline or invalid response: keep playing the current version.
-    return false;
+    return null;
   }
 }
 

@@ -17,7 +17,7 @@ import * as settings from './settings.js';
 import * as storage from './storage.js';
 import { watchControls } from './touch.js';
 import * as ui from './ui.js';
-import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
+import { CURRENT_VERSION, fetchServerVersion, reloadToUpdate } from './updater.js';
 import { phoneScreen } from './viewport.js';
 import * as wardrobe from './wardrobe.js';
 import { createWardrobeScene } from './wardrobe-scene.js';
@@ -75,7 +75,10 @@ const state = {
   // The hats and clothes that the last try opened.
   newItems: [],
   consentOpen: false,
-  updateAvailable: false,
+  // The version on the server when it differs from this one, or null.
+  newVersion: null,
+  // The check in the settings: 'checking', 'available', 'latest', 'offline' or null.
+  updateCheck: null,
   updating: false,
 };
 
@@ -130,8 +133,27 @@ function save() {
 
 async function checkForUpdate() {
   // Once found, an update stays available, even if a later check has no network.
-  if (state.updateAvailable || !(await isUpdateAvailable())) return;
-  state.updateAvailable = true;
+  if (state.newVersion !== null) return;
+  const version = await fetchServerVersion();
+  if (version === null || version === CURRENT_VERSION) return;
+  state.newVersion = version;
+  // The settings may be open with an older answer.
+  if (state.updateCheck !== 'checking') state.updateCheck = 'available';
+  render();
+}
+
+/** The button in the settings, which always asks the server and shows the answer. */
+async function checkForUpdateNow() {
+  if (state.updateCheck === 'checking') return;
+  state.updateCheck = 'checking';
+  render();
+  const version = await fetchServerVersion();
+  if (version === null) {
+    state.updateCheck = 'offline';
+  } else {
+    state.newVersion = version === CURRENT_VERSION ? null : version;
+    state.updateCheck = state.newVersion === null ? 'latest' : 'available';
+  }
   render();
 }
 
@@ -359,6 +381,8 @@ function wear(kind, id) {
 
 function openSettings() {
   state.settingsOpen = true;
+  // Forget an old answer, but not an update that is known already.
+  if (state.updateCheck !== 'checking') state.updateCheck = state.newVersion === null ? null : 'available';
   // The pause is silent, but the volume needs something to listen to.
   startMusic();
   render();
@@ -451,6 +475,7 @@ ui.bindActions({
     storage.declineStorage();
     setConsentOpen(false);
   },
+  checkForUpdate: checkForUpdateNow,
   update: () => {
     state.updating = true;
     render();

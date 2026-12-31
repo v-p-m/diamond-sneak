@@ -315,7 +315,8 @@ h3 {
   gap: 8px;
 }
 
-.menu-top .btn {
+.menu-top .btn,
+.settings-actions [data-action='toggle-sound'] {
   --face: rgb(15 23 42 / 65%);
   --lip: rgb(15 23 42 / 90%);
   --gloss: rgb(255 255 255 / 12%);
@@ -332,25 +333,25 @@ h3 {
 }
 
 /* White icons, because their dark outline does not show on these buttons. */
-:is(.menu-top, .hud) .btn .icon > :not([fill='none']) {
+:is(.menu-top, .hud, .settings-actions) .btn .icon > :not([fill='none']) {
   fill: #fff;
 }
 
-:is(.menu-top, .hud) .btn .icon > [fill='none'] {
+:is(.menu-top, .hud, .settings-actions) .btn .icon > [fill='none'] {
   stroke: #fff;
 }
 
-:is(.menu-top, .hud) .btn .icon > circle {
+:is(.menu-top, .hud, .settings-actions) .btn .icon > circle {
   fill: #1e1b4b;
 }
 
 /* The cross of the muted speaker. */
-:is(.menu-top, .hud) .btn [data-icon='soundOff'] > [fill='none'] {
+:is(.menu-top, .hud, .settings-actions) .btn [data-icon='soundOff'] > [fill='none'] {
   stroke: #ff8a8a;
 }
 
 @media (hover: hover) {
-  :is(.menu-top, .hud) .btn:hover {
+  :is(.menu-top, .hud, .settings-actions) .btn:hover {
     border-color: #ffd43b;
   }
 }
@@ -1757,34 +1758,265 @@ kbd {
   gap: 12px;
 }
 
+/* The settings look like the card of the main menu. */
+#dialog-settings {
+  width: min(calc(100% - 24px), 440px);
+  padding: 20px;
+  border: 2px solid rgb(251 191 36 / 55%);
+  border-radius: 22px;
+  background: linear-gradient(150deg, #1e1b4b 0%, #2e2a78 60%, #1e293b 100%) border-box;
+  box-shadow:
+    inset 0 2px 1px rgb(255 255 255 / 20%),
+    0 0 0 3px #12103a,
+    0 24px 60px rgb(5 4 25 / 75%);
+  color: #fff;
+  --focus: #5ff2ff;
+}
+
+#dialog-settings::backdrop {
+  background: rgb(12 10 40 / 65%);
+}
+
+#settings-title {
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  line-height: 1.15;
+}
+
+#settings-title > span {
+  background: linear-gradient(#fff 15%, #ffe98a 48%, #fbbf24 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 #7a2e0c) drop-shadow(0 2px 0 #12103a);
+}
+
+#settings-title .icon {
+  width: 1.1em;
+  height: 1.1em;
+  /* The usual outline would hide the teeth on the dark card. */
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 0 #12103a);
+}
+
+#settings-title .icon > path {
+  fill: #fbbf24;
+}
+
 .settings {
-  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+}
+
+.setting,
+.update-bar {
+  border: 1.5px solid rgb(129 140 248 / 35%);
+  border-radius: 18px;
+  background: rgb(15 23 42 / 55%);
+  box-shadow: inset 0 3px 8px rgb(5 4 25 / 55%);
+}
+
+.setting {
+  padding: 8px 14px 4px;
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 4px 12px;
-  font-weight: 700;
+  align-items: center;
+  column-gap: 12px;
+  font-weight: 800;
   text-align: left;
 }
 
-.settings input {
+/* Round the whole row, because round the slider it would cover the label. */
+.setting:has(input:focus-visible),
+[data-controls='gamepad'] .setting:has(input:focus) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.setting input:is(:focus, :focus-visible) {
+  outline: none;
+}
+
+.setting label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* A light tile, because the dark outline of the icons needs one. */
+.setting-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: linear-gradient(#eef2ff, #c7d2fe);
+  box-shadow: 0 2px 0 #12103a;
+}
+
+.setting-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.setting output {
+  min-width: 2.6em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(251 191 36 / 16%);
+  color: #ffe04a;
+  text-align: center;
+}
+
+/*
+ * The browsers do not accept a list with the parts of each other, so the track
+ * and the thumb are written twice, from the same variables.
+ */
+.setting input {
+  --thumb: 28px;
+  /* To the middle of the thumb. src/ui.js sets --filled, from 0 to 1. */
+  --end: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--filled, 0));
+  --track:
+    linear-gradient(rgb(255 255 255 / 40%), transparent 55%),
+    linear-gradient(90deg, #22d3ee, #34d399) 0 0 / var(--end) 100% no-repeat,
+    #0b1030;
+  --track-shadow: inset 0 0 0 2px rgb(8 6 30 / 60%), 0 0 10px rgb(45 220 220 / 45%);
+  --thumb-face: radial-gradient(circle, #fbbf24 0 30%, #fff 34%);
+  --thumb-shadow: 0 3px 0 #b47a06, 0 5px 8px rgb(5 4 25 / 60%);
+  -webkit-appearance: none;
+  appearance: none;
   grid-column: 1 / -1;
   width: 100%;
   height: 44px;
-  margin: 0 0 8px;
-  accent-color: #2b9a3e;
+  margin: 0;
+  border-radius: 999px;
+  background: none;
   cursor: pointer;
+}
+
+.setting input::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 999px;
+  background: var(--track);
+  box-shadow: var(--track-shadow);
+}
+
+.setting input::-moz-range-track {
+  height: 16px;
+  border-radius: 999px;
+  background: var(--track);
+  box-shadow: var(--track-shadow);
+}
+
+.setting input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  /* Half of what it is higher than the track. */
+  margin-top: -6px;
+  border: 3px solid #fbbf24;
+  border-radius: 50%;
+  background: var(--thumb-face);
+  box-shadow: var(--thumb-shadow);
+}
+
+.setting input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 3px solid #fbbf24;
+  border-radius: 50%;
+  background: var(--thumb-face);
+  box-shadow: var(--thumb-shadow);
+}
+
+@media (max-width: 350px) {
+  #dialog-settings {
+    padding: 14px;
+  }
+}
+
+/* The version and the update check */
+.update-bar {
+  margin-top: 10px;
+  padding: 10px 14px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.update-version {
+  color: #c7d2fe;
+  font-weight: 800;
+}
+
+.btn-check-update {
+  --face: linear-gradient(#818cf8, #4f46e5);
+  --lip: #2a2390;
+  --gloss: rgb(255 255 255 / 40%);
+  --depth: 4px;
+  color: #fff;
+  text-shadow: 0 1px 2px #1e1b4b;
+}
+
+.btn-check-update[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.update-status {
+  flex: 1 1 100%;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.update-status:not(:empty) {
+  margin-top: 12px;
+  padding: 7px 10px;
+  background: rgb(148 163 184 / 18%);
+  color: #e2e8f0;
+}
+
+.update-status[data-status='latest'] {
+  background: rgb(34 197 94 / 20%);
+  box-shadow: inset 0 0 0 1.5px rgb(74 222 128 / 60%);
+  color: #bbf7d0;
+}
+
+.update-status[data-status='available'] {
+  background: rgb(251 191 36 / 18%);
+  box-shadow: inset 0 0 0 1.5px rgb(251 191 36 / 60%);
+  color: #ffe98a;
+}
+
+#btn-settings-update {
+  flex: 1 1 100%;
+  margin-top: 10px;
+}
+
+#dialog-settings .dialog-actions {
+  margin-top: 16px;
+}
+
+#btn-settings-done {
+  flex: 1;
 }
 
 /* A phone on its side: wide and low, so that nothing needs scrolling. */
 @media (max-height: 480px) and (min-width: 560px) {
-  #dialog-pause,
-  #dialog-settings {
+  #dialog-pause {
     width: min(calc(100% - 32px), 540px);
     padding: 12px 20px 18px;
   }
 
-  #dialog-pause h2,
-  #dialog-settings h2 {
+  #dialog-pause h2 {
     margin: 0 0 4px;
     font-size: 1.6rem;
   }
@@ -1794,24 +2026,78 @@ kbd {
     gap: 2px;
   }
 
-  #dialog-pause .dialog-actions,
-  #dialog-settings .dialog-actions {
+  #dialog-pause .dialog-actions {
     margin-top: 16px;
   }
 
-  .settings {
-    grid-template-columns: auto 1fr 2ch;
-    grid-auto-flow: dense;
-    align-items: center;
+  /* The sliders on the left, and the rest on the right. */
+  #dialog-settings[open] {
+    width: min(calc(100% - 24px), 720px);
+    padding: 10px 14px 14px;
+    display: grid;
+    /* Nothing may wrap in the width beside a scrollbar, or the bar would stay. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    gap: 6px 12px;
   }
 
-  .settings input {
-    grid-column: 2;
+  #settings-title {
+    grid-column: 1 / -1;
     margin: 0;
+    font-size: 1.4rem;
   }
 
-  .settings output {
-    grid-column: 3;
+  .settings {
+    grid-row: 2 / 4;
+    gap: 6px;
+  }
+
+  .setting {
+    padding: 4px 10px 0;
+    column-gap: 6px;
+  }
+
+  .setting label {
+    gap: 8px;
+  }
+
+  .setting-icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .setting input {
+    height: 34px;
+  }
+
+  .update-bar {
+    margin: 0;
+    padding: 6px 10px 9px;
+    align-content: center;
+    column-gap: 6px;
+  }
+
+  .update-bar .btn {
+    min-height: 38px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+
+  .update-version {
+    font-size: 0.85rem;
+  }
+
+  .update-status {
+    font-size: 0.85rem;
+  }
+
+  .update-status:not(:empty) {
+    margin-top: 8px;
+    padding: 5px 8px;
+  }
+
+  #dialog-settings .dialog-actions {
+    margin: 0 0 5px;
   }
 }
 

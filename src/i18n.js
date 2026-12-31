@@ -179,6 +179,11 @@ export const STRINGS = {
     debugComplete: 'Debug: Simulate Level Complete',
     updateAvailable: 'A new version is ready!',
     updateNow: 'Update Now',
+    checkForUpdates: 'Check for Updates',
+    'update-checking': 'Checking…',
+    'update-available': 'New version available! (v{version})',
+    'update-latest': "You're on the latest version!",
+    'update-offline': 'Offline / Could not check',
     storageSettings: 'Storage settings',
     consentTitle: 'Can we save your game?',
     consentText:
@@ -363,6 +368,11 @@ export const STRINGS = {
     debugComplete: 'Debug: Simuloi tason läpäisy',
     updateAvailable: 'Uusi versio on valmis!',
     updateNow: 'Päivitä nyt',
+    checkForUpdates: 'Tarkista päivitykset',
+    'update-checking': 'Tarkistetaan…',
+    'update-available': 'Uusi versio saatavilla! (v{version})',
+    'update-latest': 'Peli on ajan tasalla!',
+    'update-offline': 'Ei verkkoyhteyttä',
     storageSettings: 'Tallennusasetukset',
     consentTitle: 'Saammeko tallentaa pelisi?',
     consentText:

@@ -42,9 +42,11 @@ An old cached copy therefore carries its old number and can compare it with the 
 
 # Update check
 
-`isUpdateAvailable()` fetches `./version.json?t=<timestamp>` without cache. Any **different** version counts, not just a higher one, so going back to an older release also prompts players. Network errors count as "no update".
+`fetchServerVersion()` fetches `./version.json?t=<timestamp>` without cache, and gives `null` when there is no answer in 10 seconds. Any **different** version counts, not just a higher one, so going back to an older release also prompts players. In the automatic check, network errors count as "no update".
 
 `src/main.js` checks when the menu opens, every 60 seconds while it stays open, and when the page becomes visible again. The last one is for tablets, which keep a page alive for days. It never interrupts a game in progress.
+
+The settings dialog, also from the pause dialog, has a "Check for Updates" button that always asks the server. `state.updateCheck` holds its answer: `checking`, `available`, `latest` or `offline`, with the texts `update-<answer>`. `state.newVersion` is the different version found by either check, and shows the notice in the menu.
 
 # Update
 

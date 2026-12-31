@@ -51,6 +51,10 @@ const elements = {
   outfitsHint: byId('outfits-hint'),
   settings: byId('dialog-settings'),
   settingsButton: byId('btn-settings'),
+  settingsVersion: byId('settings-version'),
+  checkUpdateButton: byId('btn-check-update'),
+  updateStatus: byId('update-status'),
+  settingsUpdateButton: byId('btn-settings-update'),
   caught: byId('dialog-caught'),
   caughtMessage: byId('caught-message'),
   pause: byId('dialog-pause'),
@@ -89,7 +93,7 @@ const itemButtons = Object.entries(WARDROBE).flatMap(([kind, items]) => {
 const settingRows = Object.entries(SETTINGS).map(([name, { min, max }]) => {
   const input = byId(`setting-${name}`);
   Object.assign(input, { min, max, step: 1 });
-  return { name, input, output: document.querySelector(`output[for="setting-${name}"]`) };
+  return { name, min, max, input, output: document.querySelector(`output[for="setting-${name}"]`) };
 });
 
 export function bindActions(actions) {
@@ -129,6 +133,8 @@ export function bindActions(actions) {
     if (name === 'effects') input.addEventListener('change', () => actions.clickSound());
   });
   onClick('btn-update', actions.update);
+  onClick('btn-settings-update', actions.update);
+  onClick('btn-check-update', actions.checkForUpdate);
   onClick('btn-storage', actions.openConsent);
   onClick('btn-consent-accept', actions.acceptStorage);
   onClick('btn-consent-decline', actions.declineStorage);
@@ -302,7 +308,7 @@ export function render(state) {
 
   // Not in a house, where it would cover the touch controls.
   elements.consent.hidden = !state.consentOpen || state.screen === 'game';
-  elements.updateNotice.hidden = !state.updateAvailable;
+  elements.updateNotice.hidden = state.newVersion === null;
   elements.updateButton.disabled = state.updating;
 }
 
@@ -337,10 +343,31 @@ function getActionKey({ controls, padLabels }) {
   return controls === 'gamepad' ? `[${padLabels.action}] ` : '[E] ';
 }
 
-function renderSettings({ settings, settingsOpen }) {
+const UPDATE_ICONS = { checking: 'search', available: 'gift', latest: 'check', offline: 'offline' };
+
+/** The version and the answer of the update check, in the settings dialog. */
+function renderUpdateCheck({ version, newVersion, updateCheck, updating }) {
+  elements.settingsVersion.textContent = `v${version}`;
+  // Not disabled, because that would take the focus away from the button.
+  elements.checkUpdateButton.setAttribute('aria-disabled', String(updateCheck === 'checking'));
+  elements.updateStatus.dataset.status = updateCheck ?? '';
+  const answer = updateCheck && [
+    { icon: UPDATE_ICONS[updateCheck] },
+    ` ${t(`update-${updateCheck}`, { version: newVersion })}`,
+  ];
+  setContent(elements.updateStatus, ...(answer ?? []));
+  elements.settingsUpdateButton.hidden = updateCheck !== 'available';
+  elements.settingsUpdateButton.disabled = updating;
+}
+
+function renderSettings(state) {
+  const { settings, settingsOpen } = state;
+  renderUpdateCheck(state);
   elements.settingsButton.setAttribute('aria-label', t('settings'));
-  settingRows.forEach(({ name, input, output }) => {
+  settingRows.forEach(({ name, min, max, input, output }) => {
     input.value = settings[name];
+    // How much of the track is coloured, for src/style.css.
+    input.style.setProperty('--filled', (settings[name] - min) / (max - min));
     output.textContent = settings[name];
   });
   setDialogOpen(elements.settings, settingsOpen);

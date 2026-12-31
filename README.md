@@ -177,7 +177,8 @@ served over HTTP or HTTPS; opening `index.html` directly from disk does not work
 
 The build stores this version in the game, and the main menu compares it with
 the `version.json` on the server. Players with an older copy get an
-**Update Now** button that reloads the game and keeps their progress. If the
+**Update Now** button that reloads the game and keeps their progress. **Check for
+Updates** in the settings asks the server at once. If the
 version is not changed, they are not told about the update.
 
 ## Saved data
