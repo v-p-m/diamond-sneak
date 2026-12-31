@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 22: [house 15](levels/houses.md), two people on two storeys, who [take turns on the stairs](gameplay/homeowner-ai.md), `src/stairs-turns.js`.
 * **Update**: Phase 21: [house 14](levels/houses.md), two people in a night house.
 * **Update**: Phase 20: [houses 12 and 13](levels/houses.md), the neighbours and follow the leader.
 * **Update**: Phase 19: two homeowners [make way for each other and chat](gameplay/homeowner-ai.md), `src/meetings.js`, `src/chat.js` and `src/speech-pictures.js`. House 10 has a new second round.

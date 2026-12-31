@@ -44,6 +44,7 @@ sources:
 - **Distance:** `walk()` in `src/ai.js` never takes a step that brings two people closer than `KEEP_DISTANCE` (0.85 m), except on the stairs. That alone would leave them stuck face to face.
 - **Making way:** `src/meetings.js` looks 1.2 s ahead. If two people would collide, or one has just been stopped by the other, one walks around the other who stands still, or steps aside until the way is free. The less urgent one steps aside (round, then noise, then mess), or the one with the shorter way to a free place. After 5 s of waiting they change roles.
 - **Stepping aside** is not a state: `aside` in `src/ai.js` pauses the current one until `goOn()`. Entering any state clears it.
+- **Stairs:** `src/stairs-turns.js` gives one person at a time the turn, from 2.6 m before the stairs until they have left the other end. They start only when nobody stands at the other end. Anybody else who wants the stairs waits 1.8 m away, and steps aside when they stand where the other one arrives.
 - **Chat:** starts within `CHAT_DISTANCE` (2.2 m) with nothing between them, when both are on their round, and at least `CHAT_PAUSE_SECONDS` (25) after the last one. A mess, a noise or seeing the player ends it for both. They still see what is in their light.
 - **Nothing is random** in how they move, because the sneaking tests play the same round twice. Only the sound of the gibberish varies.
 - **Speech:** `src/chat.js` takes turns, plays `babble` in the voice of the speaker, and picks a picture from `src/speech-pictures.js`. The voices are in `src/homeowners.js`.

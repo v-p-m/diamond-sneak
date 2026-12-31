@@ -4,9 +4,9 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Fourteen houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
-  the ideas of the earlier ones, house 11 has two floors, and two people live in
-  houses 10 and 12 to 14
+- Fifteen houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
+  the ideas of the earlier ones, houses 11 and 15 have two floors, and two people
+  live in houses 10 and 12 to 15
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it
@@ -48,6 +48,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
      the stairs, or for a second after them. You see only the floor you are on, and
      the person at the top of the screen tells where the homeowner is. Footprints at the
      stairs mean that the homeowner is coming. Noise is also heard through the floor.
+     In the house where two people live on two floors, there is one person at the top
+     of the screen for everybody who is on the other floor.
 7. When you have every diamond, escape through the front door.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
@@ -233,6 +235,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/lights.js` | Room lights and their switches |
 | `src/homeowners.js` | Everybody in the house: who takes care of which mess or noise |
 | `src/meetings.js` | Two homeowners who meet: making way, and stopping for a chat |
+| `src/stairs-turns.js` | Two homeowners at the stairs: one at a time |
 | `src/chat.js`, `src/speech-pictures.js` | What they say in a chat: gibberish, and pictures in speech bubbles |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |

@@ -1513,4 +1513,188 @@ export const LEVELS = [
       { x: 4.8, z: 6.2 },
     ],
   },
+
+  // House 15: two people on two storeys. One lives downstairs and the other
+  // upstairs, and now and then each of them visits the other storey. The stairs are
+  // in the middle, with a way round them on both storeys.
+  {
+    intro: 'two-floors',
+    difficulty: 3,
+    targetSeconds: 150,
+    ground: 0x74d680,
+    wallColor: 0xffe3ec,
+    homeowner: { patrolSpeed: 1.6, clothes: 0x58c26a, hat: 0xff5d8f },
+    secondHomeowner: {
+      patrolSpeed: 1.5,
+      clothes: 0xffb52e,
+      hat: 0x7a5cff,
+      // Twice round upstairs, and then a visit to the hall downstairs.
+      patrol: [
+        { x: 6.6, z: 3, storey: 1 },
+        { x: 6.6, z: -4, storey: 1 },
+        { x: -6.4, z: -4, storey: 1 },
+        { x: -6.4, z: 3.4, storey: 1 },
+        { x: 0, z: 4, storey: 1 },
+        { x: 6.6, z: 3, storey: 1 },
+        { x: 6.6, z: -4, storey: 1 },
+        { x: 0.6, z: 3.4 },
+        { x: -6.4, z: -4, storey: 1 },
+        { x: -6.4, z: 3.4, storey: 1 },
+        { x: 0, z: 4, storey: 1 },
+      ],
+    },
+    spawn: { x: -8, z: 5 },
+    floors: [
+      { x: -6.5, z: 3.5, w: 7, d: 7, colors: [0xffd9a0, 0xffcb85] },
+      { x: -6.5, z: -3.5, w: 7, d: 7, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: 0, z: 0, w: 6, d: 14, colors: [0xbfeaff, 0xa3dcf7] },
+      { x: 6.5, z: 3.5, w: 7, d: 7, colors: [0xffffff, 0xffd1d1] },
+      { x: 6.5, z: -3.5, w: 7, d: 7, colors: [0xc9f2d0, 0xb0e8ba] },
+    ],
+    rugs: [
+      { x: -6.8, z: 3.4, w: 2.8, d: 2.2, color: 0xff7eb6 },
+      { x: -6.4, z: -3.8, w: 2.6, d: 2.2, color: 0xffd43b },
+      { x: 0, z: 3.4, w: 3, d: 2.6, color: 0x4dabf7 },
+      { x: 6.4, z: -3.8, w: 2.8, d: 2.2, color: 0xff9f1c },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 14 },
+      { x: 10.15, z: 0, w: 0.3, d: 14 },
+      // Left side of the hall, with two doorways.
+      { x: -3, z: -6.3, w: 0.3, d: 1.4 },
+      { x: -3, z: -0.8, w: 0.3, d: 6 },
+      { x: -3, z: 5.6, w: 0.3, d: 2.8 },
+      // Right side of the hall, with two doorways.
+      { x: 3, z: -6.3, w: 0.3, d: 1.4 },
+      { x: 3, z: -1.2, w: 0.3, d: 5.2 },
+      { x: 3, z: 5.2, w: 0.3, d: 3.6 },
+      // Between the left rooms, with a doorway.
+      { x: -8.8, z: 0, w: 2.4, d: 0.3 },
+      { x: -4.425, z: 0, w: 2.55, d: 0.3 },
+      // Between the right rooms, with a doorway.
+      { x: 4.425, z: 0, w: 2.55, d: 0.3 },
+      { x: 8.8, z: 0, w: 2.4, d: 0.3 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 9.4, z: 6.4, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 9.4, z: 4, w: 1.2, h: 0.9, d: 3.6, color: 0xff9f6b },
+    ],
+    exit: { x: -8, z: 7.15, turn: 2 },
+    stairs: { x: 0, z: -3.2 },
+    furniture: [
+      { type: 'table', x: -4.6, z: 6.3 },
+      { type: 'table', x: 6.2, z: 6.3 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -9.45, z: 2, turn: 1 },
+      { type: 'wardrobe', x: -3.6, z: 1, turn: 3 },
+      { type: 'bed', x: -9, z: -5.6 },
+      { type: 'wardrobe', x: -3.6, z: -1.4, turn: 3 },
+      { type: 'sofa', x: 0, z: 6.45, turn: 2 },
+      { type: 'wardrobe', x: 2.4, z: 0, turn: 3 },
+      { type: 'wardrobe', x: 3.6, z: 4.4, turn: 1 },
+      { type: 'wardrobe', x: 9.5, z: -1.4, turn: 3 },
+      { type: 'sofa', x: 5, z: -6.45 },
+    ],
+    messes: [
+      { type: 'books', x: -4.6, y: 0.8, z: 6.1, spill: { x: -4.8, z: 4.7 } },
+      { type: 'juice', x: 6.2, y: 0.8, z: 6.1, spill: { x: 6.2, z: 4.8 } },
+    ],
+    diamonds: [
+      { x: -9.2, z: -1 },
+      { x: 2.2, z: 6.2 },
+      { x: 9.4, y: 0.9, z: 3 },
+      { x: 9.2, z: -6.2 },
+    ],
+    upstairs: {
+      floors: [
+        { x: -6.5, z: -3.5, w: 7, d: 7, colors: [0xffffff, 0xcfd8ff] },
+        { x: -6.5, z: 3.5, w: 7, d: 7, colors: [0xffd9a0, 0xffcb85] },
+        { x: 0, z: -3, w: 6, d: 8, colors: [0xc9f2d0, 0xb0e8ba] },
+        { x: 0, z: 4, w: 6, d: 6, colors: [0xe2d4ff, 0xd2bfff] },
+        { x: 6.5, z: 3, w: 7, d: 8, colors: [0xbfeaff, 0xa3dcf7] },
+        { x: 6.5, z: -4, w: 7, d: 6, colors: [0xffffff, 0xffd1d1] },
+      ],
+      rugs: [
+        { x: -6.4, z: -3.8, w: 2.6, d: 2.2, color: 0xff9f1c },
+        { x: -6.4, z: 3.4, w: 2.8, d: 2.2, color: 0x4dabf7 },
+        { x: 0, z: 4, w: 2.6, d: 2.2, color: 0xffd43b },
+        { x: 6.6, z: 3, w: 3, d: 2.6, color: 0x58d64a },
+      ],
+      walls: [
+        { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+        { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+        { x: -10.15, z: 0, w: 0.3, d: 14 },
+        { x: 10.15, z: 0, w: 0.3, d: 14 },
+        // Left side of the landing and the reading room, with two doorways.
+        { x: -3, z: -6.7, w: 0.3, d: 0.6 },
+        { x: -3, z: -0.7, w: 0.3, d: 7.4 },
+        { x: -3, z: 5.9, w: 0.3, d: 2.2 },
+        // Right side of them, with two doorways.
+        { x: 3, z: -6.7, w: 0.3, d: 0.6 },
+        { x: 3, z: -0.7, w: 0.3, d: 7.4 },
+        { x: 3, z: 5.9, w: 0.3, d: 2.2 },
+        // Between the landing and the reading room, with a doorway.
+        { x: -1.925, z: 1, w: 1.85, d: 0.3 },
+        { x: 1.925, z: 1, w: 1.85, d: 0.3 },
+        // Between the left rooms, with a doorway.
+        { x: -8.8, z: 0, w: 2.4, d: 0.3 },
+        { x: -4.425, z: 0, w: 2.55, d: 0.3 },
+        // Between the right rooms, with a doorway.
+        { x: 4.425, z: -1, w: 2.55, d: 0.3 },
+        { x: 8.8, z: -1, w: 2.4, d: 0.3 },
+      ],
+      blocks: [
+        // Steps to climb in the playroom.
+        { x: 9.4, z: 5.2, w: 1.2, h: 0.8, d: 1.2, color: 0xffd43b },
+        { x: 9.4, z: 6.4, w: 1.2, h: 1.5, d: 1.2, color: 0xff7eb6 },
+      ],
+      furniture: [
+        { type: 'table', x: -6.4, z: 6.3 },
+        { type: 'table', x: 6, z: 6.3 },
+      ],
+      hidingSpots: [
+        { type: 'bed', x: -9, z: -5.6 },
+        // Next to the diamond in the corner, where the player could get trapped.
+        { type: 'wardrobe', x: -9.5, z: -2.5, turn: 1 },
+        { type: 'wardrobe', x: -3.6, z: -1.6, turn: 3 },
+        { type: 'bed', x: -9, z: 5.6, turn: 2 },
+        { type: 'wardrobe', x: -3.6, z: 1.4, turn: 3 },
+        { type: 'wardrobe', x: 2.4, z: 0, turn: 3 },
+        { type: 'sofa', x: 0, z: 6.45, turn: 2 },
+        { type: 'wardrobe', x: 3.6, z: 0.8, turn: 1 },
+        { type: 'sofa', x: 6.4, z: -6.45 },
+        { type: 'wardrobe', x: 9.5, z: -2.4, turn: 3 },
+      ],
+      messes: [
+        { type: 'juice', x: -6.4, y: 0.8, z: 6.1, spill: { x: -6.4, z: 4.8 } },
+        { type: 'books', x: 6, y: 0.8, z: 6.1, spill: { x: 6, z: 4.8 } },
+      ],
+      diamonds: [
+        { x: -9.2, z: -1 },
+        { x: -4, z: 6.2 },
+        { x: 2.2, z: 6.2 },
+        { x: 9.4, y: 1.5, z: 6.4 },
+        { x: 9.2, z: -6.2 },
+      ],
+    },
+    // Twice round downstairs, and then a visit to the reading room upstairs.
+    patrol: [
+      { x: 6.4, z: -3.6 },
+      { x: 6.2, z: 2.6 },
+      { x: 0.4, z: 3 },
+      // Past the stairs, and not through the room with the front door.
+      { x: -1.8, z: -4.6 },
+      { x: -6.4, z: -3.8 },
+      { x: 6.4, z: -3.6 },
+      { x: 6.2, z: 2.6 },
+      { x: 0, z: 3.4, storey: 1 },
+      { x: 0.4, z: 3 },
+      { x: -1.8, z: -4.6 },
+      { x: -6.4, z: -3.8 },
+    ],
+  },
 ];

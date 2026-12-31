@@ -1,7 +1,8 @@
 // One homeowner: walks a round through the house, looks for the player, goes to
 // clean up when there is a mess, and comes to look when there is a noise. Who
 // takes care of what in a house with two of them is decided in src/homeowners.js,
-// and who makes way and when they chat in src/meetings.js.
+// who makes way and when they chat in src/meetings.js, and who may use the stairs
+// in src/stairs-turns.js.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -121,6 +122,8 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
   let wasLooking = false;
   // The other end of the stairs while walking on them, or null.
   let climb = null;
+  // From src/stairs-turns.js, in a house with two people.
+  let stairsRules = { mayClimb: true, keepOff: [] };
   let lookHeading = 0;
   // The mess to clean, if any. It matters more than any noise.
   let mess = null;
@@ -172,6 +175,17 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       );
     });
 
+  /** Whether a step would get in the way of somebody else at the stairs. */
+  const isKeptOff = (place) =>
+    stairsRules.keepOff.some((spot) => {
+      const distance = flatDistance(place, spot);
+      return (
+        isSameStorey(position, spot) &&
+        distance < spot.distance &&
+        distance < flatDistance(position, spot)
+      );
+    });
+
   /** Walk along `way`. Returns the speed, which is 0 at the end. */
   function walk(way, normalSpeed, delta, player) {
     if (way.length === 0) return 0;
@@ -179,7 +193,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     const [next] = way;
     if (next.climb && !climb) {
       // Let the player come out first.
-      if (player.climbing) return 0;
+      if (player.climbing || !stairsRules.mayClimb) return 0;
       climb = next;
     }
     const distance = flatDistance(position, next);
@@ -194,7 +208,7 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       );
       // Nobody stops on the stairs.
       blocked = !climb && isBlocked(place);
-      if (blocked) return 0;
+      if (blocked || (!climb && isKeptOff(place))) return 0;
       position.x = place.x;
       position.z = place.z;
     }
@@ -381,18 +395,27 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
 
   const isCurious = () => ['wonder', 'alert', 'hurry', 'approach', 'search'].includes(state);
 
-  /** The storey that the homeowner is about to come to by the stairs, or null. */
-  function getArrivalStorey() {
-    if (climb) return getStorey(climb);
+  /**
+   * The next climb on the way, as { distance, from, to } with the distance to the
+   * stairs and the two storeys, or null.
+   */
+  function getClimbAhead() {
     const index = path.findIndex((point) => point.climb);
-    if (index === -1 || !['patrol', 'approach', 'hurry'].includes(state)) return null;
+    if (climb || aside || index === -1 || getGoal() === null) return null;
     let distance = 0;
     let from = position;
     for (const point of path.slice(0, index)) {
       distance += flatDistance(from, point);
       from = point;
     }
-    return distance < STAIRS_WARNING_DISTANCE ? getStorey(path[index]) : null;
+    return { distance, from: getStorey(position), to: getStorey(path[index]) };
+  }
+
+  /** The storey that the homeowner is about to come to by the stairs, or null. */
+  function getArrivalStorey() {
+    if (climb) return getStorey(climb);
+    const ahead = getClimbAhead();
+    return ahead && ahead.distance < STAIRS_WARNING_DISTANCE ? ahead.to : null;
   }
 
   /** Nobody is drawn on a storey that the player does not see. */
@@ -444,7 +467,18 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       playSound('alert');
     },
 
-    // The rest is for src/meetings.js.
+    // The rest is for src/meetings.js and src/stairs-turns.js.
+
+    get climbAhead() {
+      return getClimbAhead();
+    },
+    /**
+     * `mayClimb` tells whether the stairs are free, and `keepOff` has the places
+     * to stay away from, as { x, y, z, distance }.
+     */
+    setStairsRules(next) {
+      stairsRules = next;
+    },
 
     /** Who goes first when two people meet: a mess before a noise before a round. */
     get urgency() {
@@ -461,9 +495,14 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     },
     /** The straight lines ahead on this storey, starting from where they are. */
     get way() {
-      const ahead = aside ?? (getGoal() ? path : []);
-      const stairs = ahead.findIndex((point) => point.climb);
-      return [position, ...(stairs === -1 ? ahead : ahead.slice(0, stairs))];
+      let ahead = aside ?? (getGoal() ? path : []);
+      if (climb) {
+        // On the way down they are seen as downstairs, and will come out there.
+        if (!isSameStorey(position, climb)) return [position];
+        ahead = [{ x: climb.x, z: climb.z }, ...ahead.slice(1)];
+      }
+      const next = ahead.findIndex((point) => point.climb);
+      return [position, ...(next === -1 ? ahead : ahead.slice(0, next))];
     },
     /** Whether somebody was in the way of their last step. */
     get isBlocked() {
@@ -480,7 +519,8 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
     /** The way to the nearest place where `isGood` is true, or null. */
     findWayAside(isGood, avoid) {
       const place = routes.findPlace(position, isGood, avoid);
-      const way = place && routes.findRoute(position, place, avoid);
+      // The place is on the same storey, also upstairs.
+      const way = place && routes.findRoute(position, { ...place, y: getFloorY(position) }, avoid);
       return way?.length > 0 ? way : null;
     },
     stepAside(way) {

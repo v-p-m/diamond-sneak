@@ -6,6 +6,7 @@ import { CHAT_SECONDS } from '../src/chat.js';
 import { createHomeowners } from '../src/homeowners.js';
 import { buildHouse } from '../src/house.js';
 import { LEVELS } from '../src/levels.js';
+import { isSameStorey } from '../src/storeys.js';
 
 const FRAME = 1 / 60;
 const FAR_AWAY = { position: { x: 100, y: 0, z: 100 }, hidden: false, sneaking: false };
@@ -177,7 +178,9 @@ describe('two homeowners', () => {
           const mess = house.messes[Math.floor(time / 12)];
           if (mess && !mess.used) mess.makeMess();
           homeowners.update(FRAME, FAR_AWAY, SILENCE);
-          closest = Math.min(closest, distanceBetween(...homeowners.positions));
+          if (isSameStorey(...homeowners.positions)) {
+            closest = Math.min(closest, distanceBetween(...homeowners.positions));
+          }
         }
         assert.ok(closest > KEEP_DISTANCE - 0.01, `${closest} metres in ${mode} mode`);
         assert.ok(house.messes.every(({ needsCleaning }) => !needsCleaning), 'A mess was left');

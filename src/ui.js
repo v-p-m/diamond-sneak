@@ -426,19 +426,19 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
 
 const PLACE_ICONS = { up: 'arrowUp', down: 'arrowDown', stairs: 'footsteps' };
 
-/** Where the homeowner is, in a house with two storeys. */
+/** Who is on the other storey, in a house with two. One icon for each person. */
 function renderHomeowner({ homeowner }) {
   elements.hudHomeowner.hidden = homeowner === null;
   if (homeowner === null) return;
-  const { place, curious } = homeowner;
+  const { place, count, curious } = homeowner;
   setContent(
     elements.hudHomeowner,
-    { icon: 'person' },
+    ...Array.from({ length: count }, () => ({ icon: 'person' })),
     { icon: PLACE_ICONS[place] },
     ...(curious ? [{ icon: 'question' }] : []),
   );
   elements.hudHomeowner.classList.toggle('hud-homeowner-coming', place === 'stairs');
-  elements.hudHomeowner.setAttribute('aria-label', t(`homeowner-${place}`));
+  elements.hudHomeowner.setAttribute('aria-label', t(`homeowner-${place}${count > 1 ? '-both' : ''}`));
 }
 
 function renderTutorialHint({ hint, controls, padLabels, webglFailed }) {

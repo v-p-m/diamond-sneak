@@ -67,8 +67,8 @@ Everything stands at its real height: upstairs is `STOREY_HEIGHT` (3.2 m) up. `g
 - **Solids:** `house.solids` has everything, for the player. `house.storeys[n].solids` has one storey without the slab, for sight and path finding. Those two are flat, so never give them the solids of both storeys.
 - **Drawing:** `house.showStoreys(player)` hides upstairs while the player is downstairs, and fades it on the stairs. Homeowners and diamonds on a storey that cannot be seen are hidden too.
 - **Player:** E starts `player.climb()`, which ignores the controls until the other end. `player.safe` is true on the stairs and for `SAFE_SECONDS` (1) after them: no sight, no touch.
-- **Homeowner:** `createRouteFinder()` in `src/routes.js` joins the paths of the two storeys with a point that has `climb: true`. On the stairs they neither see nor catch, and always finish the climb. Only one side uses the stairs at a time: the player gets `stairsBusy`, and the homeowner waits.
-- **Warning:** footprints at the stairs and in the HUD, from 3 m before the homeowner starts to climb.
+- **Homeowner:** `createRouteFinder()` in `src/routes.js` joins the paths of the two storeys with a point that has `climb: true`. On the stairs they neither see nor catch, and always finish the climb. Only one side uses the stairs at a time: the player gets `stairsBusy`, and the homeowner waits. Two homeowners [take turns](homeowner-ai.md).
+- **Warning:** footprints at the stairs and in the HUD, from 3 m before the homeowner starts to climb. The HUD has one person icon for everybody on the other storey, and only those who are coming when somebody is.
 - **Noise** goes through the floor with its full radius.
 - Locks, robots, light switches and squeaky tiles only work downstairs. The house builder has one storey.
 - The outer walls must be the same on both storeys. Leave a metre free at both ends of the stairs.

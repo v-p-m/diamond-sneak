@@ -1,10 +1,11 @@
 // Everybody who lives in the house, one or two people. Shares out the messes and
 // the noises, so that they do not all run to the same place. What happens when they
-// meet is in src/meetings.js.
+// meet is in src/meetings.js, and who may use the stairs in src/stairs-turns.js.
 
 import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
 import { createMeetings } from './meetings.js';
+import { createStairsTurns } from './stairs-turns.js';
 import { getStorey, isSameStorey } from './storeys.js';
 
 // For the chats. High and low, so that it is easy to hear who is talking.
@@ -24,6 +25,8 @@ export function createHomeowners(house) {
     createHomeowner(house, { ...person, voice: VOICES[index % VOICES.length] }),
   );
   const meetings = createMeetings(people);
+  // One person never has to wait for a turn.
+  const turns = house.stairs && people.length > 1 ? createStairsTurns(people, house.stairs) : null;
   const group = new THREE.Group();
   group.add(...people.map((person) => person.group));
 
@@ -91,8 +94,9 @@ export function createHomeowners(house) {
     },
 
     /**
-     * What to tell about the people on the other storey, as { place, curious }, or
-     * null if there are none. `place` is 'up', 'down' or 'stairs'.
+     * What to tell about the people on the other storey, as { place, count, curious },
+     * or null if there are none. `place` is 'up', 'down' or 'stairs', and `count`
+     * how many are there. Somebody who is coming goes before somebody who is not.
      */
     getElsewhere(player) {
       const others = people.filter(
@@ -100,9 +104,11 @@ export function createHomeowners(house) {
       );
       if (others.length === 0) return null;
       const here = getStorey(player.position);
-      const isComing = others.some(({ arrivalStorey }) => arrivalStorey === here);
+      const coming = others.filter(({ arrivalStorey }) => arrivalStorey === here);
+      const isComing = coming.length > 0;
       return {
         place: isComing ? 'stairs' : here === 0 ? 'up' : 'down',
+        count: isComing ? coming.length : others.length,
         curious: others.some(({ isCurious }) => isCurious),
       };
     },
@@ -116,6 +122,7 @@ export function createHomeowners(house) {
       catchers = [];
       people.forEach((person) => person.reset(options));
       meetings.reset();
+      turns?.reset();
     },
 
     /**
@@ -126,6 +133,7 @@ export function createHomeowners(house) {
       shareMesses();
       const listener = findListener(noise);
       meetings.update(delta);
+      turns?.update();
       catchers = people.filter((person) =>
         updatePerson(person, delta, player, person === listener ? noise : SILENCE),
       );
