@@ -31,7 +31,8 @@
 // - `secondHomeowner` (optional) is one more person like `homeowner`, with a
 //   `patrol` of their own. Keep the two rounds mostly apart, so that there is
 //   always a part of the house where nobody is. Where the rounds touch, the two
-//   sometimes stop for a chat.
+//   sometimes stop for a chat. Rounds with as many points and the same walking
+//   time stay in step in every mode, until a mess or a noise.
 // - `upstairs` (optional) is a second storey inside the same outer walls, with
 //   `floors`, `rugs`, `walls`, `blocks`, `furniture`, `hidingSpots`, `messes` and
 //   `diamonds` of its own. Heights are measured from its floor. `stairs` leads
@@ -1188,6 +1189,214 @@ export const LEVELS = [
       { x: 0.8, z: -2.6, storey: 1 },
       { x: -3.6, z: -2.6 },
       { x: 2.6, z: -0.8 },
+    ],
+  },
+
+  // House 12: neighbours. One person lives in each half, and two doorways join the
+  // halves. Both rounds take about as long, so the two keep meeting at the doorway
+  // at the back, and the one at the front is free while they chat.
+  {
+    intro: 'neighbours',
+    difficulty: 2,
+    targetSeconds: 90,
+    ground: 0x7ed957,
+    wallColor: 0xe6f0ff,
+    homeowner: { patrolSpeed: 1.35, clothes: 0x9b7bff, hat: 0xffc21a },
+    secondHomeowner: {
+      patrolSpeed: 1.6,
+      clothes: 0xff9f43,
+      hat: 0x2fbf8f,
+      patrol: [
+        { x: 7, z: -3.6 },
+        { x: 7, z: 2.8 },
+        { x: 2, z: 3 },
+        // The doorway at the back, where the two meet.
+        { x: 1, z: -3.4 },
+      ],
+    },
+    spawn: { x: -8, z: 4 },
+    floors: [
+      { x: -5, z: 3.25, w: 10, d: 5.5, colors: [0xffd9a0, 0xffcb85] },
+      { x: -5, z: -2.75, w: 10, d: 6.5, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: 5, z: 2.75, w: 10, d: 6.5, colors: [0xffffff, 0xffd1d1] },
+      { x: 5, z: -3.25, w: 10, d: 5.5, colors: [0xc9f2d0, 0xb0e8ba] },
+    ],
+    rugs: [
+      { x: -6.4, z: 3.2, w: 3, d: 2, color: 0x4dabf7 },
+      { x: -4.6, z: -3, w: 3.4, d: 2.2, color: 0xff7eb6 },
+      { x: 5, z: 2.6, w: 3, d: 2.2, color: 0x58d64a },
+      { x: 6.2, z: -2.6, w: 2.6, d: 1.8, color: 0xff9f1c },
+    ],
+    walls: [
+      { x: 0, z: -6.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 6.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 12 },
+      { x: 10.15, z: 0, w: 0.3, d: 12 },
+      // Between the two halves, with a doorway at the front and one at the back.
+      { x: 0, z: -5.125, w: 0.3, d: 1.75 },
+      { x: 0, z: 0, w: 0.3, d: 5.1 },
+      { x: 0, z: 5.125, w: 0.3, d: 1.75 },
+      // Front and back of the left half, with two doorways.
+      { x: -9.425, z: 0.5, w: 1.15, d: 0.3 },
+      { x: -5, z: 0.5, w: 4.3, d: 0.3 },
+      { x: -0.65, z: 0.5, w: 1, d: 0.3 },
+      // Front and back of the right half, with two doorways.
+      { x: 0.75, z: -0.5, w: 1.2, d: 0.3 },
+      { x: 4.8, z: -0.5, w: 3.5, d: 0.3 },
+      { x: 9.125, z: -0.5, w: 1.75, d: 0.3 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 9.4, z: 5.2, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 9.4, z: 3, w: 1.2, h: 0.9, d: 3.2, color: 0xff9f6b },
+      // Steps to climb in the back left room.
+      { x: -9.3, z: -5.3, w: 1.2, h: 0.8, d: 1.2, color: 0xffd43b },
+      { x: -8.1, z: -5.3, w: 1.2, h: 1.5, d: 1.2, color: 0x4dabf7 },
+    ],
+    exit: { x: -8, z: 6.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: -4.6, z: 4.9 },
+      { type: 'table', x: 4.4, z: -5.2 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -9.45, z: 2.2, turn: 1 },
+      { type: 'wardrobe', x: -4.2, z: 1.1 },
+      { type: 'wardrobe', x: -5, z: -0.1, turn: 2 },
+      { type: 'wardrobe', x: -9.5, z: -2.8, turn: 1 },
+      { type: 'sofa', x: -4, z: -5.45 },
+      { type: 'wardrobe', x: 0.6, z: -1.5, turn: 1 },
+      { type: 'wardrobe', x: 4.8, z: -1.1, turn: 2 },
+      { type: 'bed', x: 8.9, z: -4.6 },
+      { type: 'wardrobe', x: 4.8, z: 0.1 },
+      { type: 'sofa', x: 3.4, z: 5.45, turn: 2 },
+    ],
+    messes: [
+      { type: 'juice', x: -4.6, y: 0.8, z: 4.7, spill: { x: -4.6, z: 3.4 } },
+      { type: 'books', x: 4.4, y: 0.8, z: -5, spill: { x: 4.4, z: -3.7 } },
+    ],
+    patrol: [
+      { x: -7, z: -3.4 },
+      { x: -5.2, z: -1.4 },
+      { x: -1.9, z: 2.6 },
+      // The other side of the same doorway.
+      { x: -1, z: -3.4 },
+    ],
+    diamonds: [
+      { x: -1.2, z: 5.2 },
+      { x: -8.1, y: 1.5, z: -5.3 },
+      { x: -9.2, z: -1.2 },
+      { x: 9.4, y: 0.9, z: 3 },
+      { x: 6.4, z: 5.2 },
+      { x: 1.1, z: 0.6 },
+      { x: 9.1, z: -1.6 },
+    ],
+  },
+
+  // House 13: follow the leader. Both walk the same ring round the room in the
+  // middle, always on opposite sides, so there is a gap behind each of them. The
+  // corners are the only stops: that keeps the two in step in every mode.
+  {
+    intro: 'ring',
+    difficulty: 3,
+    targetSeconds: 120,
+    ground: 0x5fcf8a,
+    wallColor: 0xffe3ec,
+    homeowner: { patrolSpeed: 1.6, clothes: 0x58c26a, hat: 0x7a5cf0 },
+    secondHomeowner: {
+      patrolSpeed: 1.6,
+      clothes: 0xffd166,
+      hat: 0xff5d8f,
+      patrol: [
+        { x: -7.2, z: 1.3 },
+        { x: -7.2, z: -5 },
+        { x: 7.2, z: -5 },
+        { x: 7.2, z: 1.3 },
+      ],
+    },
+    spawn: { x: -8, z: 5 },
+    floors: [
+      { x: -5.5, z: 5, w: 9, d: 4, colors: [0xffd9a0, 0xffcb85] },
+      { x: 4.5, z: 5, w: 11, d: 4, colors: [0xffffff, 0xffd1d1] },
+      { x: -7.25, z: -2, w: 5.5, d: 10, colors: [0xbfeaff, 0xa3dcf7] },
+      { x: 7.25, z: -2, w: 5.5, d: 10, colors: [0xc9f2d0, 0xb0e8ba] },
+      { x: 0, z: -5.1, w: 9, d: 3.8, colors: [0xe2d4ff, 0xd2bfff] },
+      { x: 0, z: 1.4, w: 9, d: 3.2, colors: [0xffffff, 0xcfd8ff] },
+      { x: 0, z: -1.7, w: 9, d: 3, colors: [0xfff0b8, 0xffe38a] },
+    ],
+    rugs: [
+      { x: -6, z: 5, w: 3, d: 2, color: 0x9b7bff },
+      { x: -0.4, z: -1.7, w: 3, d: 1.6, color: 0xff7eb6 },
+      { x: 0, z: 1.3, w: 5, d: 1.4, color: 0x4dabf7 },
+      { x: 0, z: -4.8, w: 5, d: 1.4, color: 0xff9f1c },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 14 },
+      { x: 10.15, z: 0, w: 0.3, d: 14 },
+      // Between the front rooms and the ring, with two doorways. The left one is far
+      // from the front door, so that nobody looks in at the player there.
+      { x: -7.25, z: 3, w: 5.5, d: 0.3 },
+      { x: 1.4, z: 3, w: 8.2, d: 0.3 },
+      { x: 8.65, z: 3, w: 2.7, d: 0.3 },
+      // Between the front rooms, with a doorway.
+      { x: -1, z: 3.675, w: 0.3, d: 1.05 },
+      { x: -1, z: 6.45, w: 0.3, d: 1.1 },
+      // The room in the middle, with a doorway at the back and one at the front.
+      { x: -3.75, z: -3.2, w: 1.8, d: 0.3 },
+      { x: 1.75, z: -3.2, w: 5.8, d: 0.3 },
+      { x: -1.75, z: -0.2, w: 5.8, d: 0.3 },
+      { x: 3.75, z: -0.2, w: 1.8, d: 0.3 },
+      { x: -4.5, z: -1.7, w: 0.3, d: 2.7 },
+      { x: 4.5, z: -1.7, w: 0.3, d: 2.7 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 9.4, z: 6.4, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 9.4, z: 4.5, w: 1.2, h: 0.9, d: 2.6, color: 0xff9f6b },
+      // Steps to climb in the back left corner.
+      { x: -9.3, z: -6.3, w: 1.2, h: 0.8, d: 1.2, color: 0xff7eb6 },
+      { x: -9.3, z: -5.1, w: 1.2, h: 1.5, d: 1.2, color: 0xffd43b },
+    ],
+    exit: { x: -8, z: 7.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: 2, z: 5.6 },
+      { type: 'table', x: 1.6, z: -6.3 },
+      { type: 'table', x: 9.3, z: -1.8, turn: 1 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -3.4, z: 6.45, turn: 2 },
+      { type: 'wardrobe', x: 5, z: 6.55, turn: 2 },
+      { type: 'wardrobe', x: -9.5, z: -0.6, turn: 1 },
+      { type: 'sofa', x: -5.2, z: -1.7, turn: 3 },
+      { type: 'wardrobe', x: -3.6, z: -6.55 },
+      { type: 'wardrobe', x: 5, z: -6.55 },
+      { type: 'wardrobe', x: 5.1, z: -1.7, turn: 1 },
+      { type: 'bed', x: 9, z: 1.6, turn: 2 },
+      { type: 'wardrobe', x: -1.2, z: 2.4, turn: 2 },
+      { type: 'wardrobe', x: 3.9, z: -1.7, turn: 3 },
+    ],
+    messes: [
+      { type: 'juice', x: 2, y: 0.8, z: 5.4, spill: { x: 2, z: 4.1 } },
+      { type: 'books', x: 1.6, y: 0.8, z: -6.1, spill: { x: 1.6, z: -4.8 } },
+      { type: 'juice', x: 9.1, y: 0.8, z: -1.8, spill: { x: 7.8, z: -1.8 } },
+    ],
+    // The same corners in the same order, from the opposite one.
+    patrol: [
+      { x: 7.2, z: -5 },
+      { x: 7.2, z: 1.3 },
+      { x: -7.2, z: 1.3 },
+      { x: -7.2, z: -5 },
+    ],
+    diamonds: [
+      { x: 0.2, z: 6.3 },
+      { x: 9.4, y: 0.9, z: 4.4 },
+      { x: -9.2, z: 2.1 },
+      { x: -9.3, y: 1.5, z: -5.1 },
+      { x: -3.7, z: -1.7 },
+      { x: -0.6, z: -6.3 },
+      { x: 9.2, z: -6.2 },
+      { x: 3.8, z: 0.5 },
     ],
   },
 ];

@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records what the code contains after phase 19.
+The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records what the code contains after phase 20.
 
-# Done: phases 1 to 19
+# Done: phases 1 to 20
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records
 | 17 | Settings, game controllers, touch layout | [Input](../interface/input.md), [audio](../interface/audio.md) |
 | 18 | House 11 with two storeys | [Mechanics](../gameplay/house-mechanics.md), [level format](../levels/level-format.md) |
 | 19 | Two homeowners who make way and chat | [AI](../gameplay/homeowner-ai.md) |
+| 20 | Houses 12 and 13, new layouts for two homeowners | [Houses](../levels/houses.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
 

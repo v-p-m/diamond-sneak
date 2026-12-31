@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 20: [houses 12 and 13](levels/houses.md), the neighbours and follow the leader.
 * **Update**: Phase 19: two homeowners [make way for each other and chat](gameplay/homeowner-ai.md), `src/meetings.js`, `src/chat.js` and `src/speech-pictures.js`. House 10 has a new second round.
 * **Update**: [Help with the last diamonds](interface/tutorial-and-hints.md): a hint and beams of light, `src/search-help.js`.
 * **Update**: The settings dialog looks like the menu card, and has a button for the [update check](project/build-and-versioning.md).

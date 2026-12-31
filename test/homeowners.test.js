@@ -185,6 +185,40 @@ describe('two homeowners', () => {
     }
   });
 
+  /** Walk the rounds of a house without a player, and call `check` every frame. */
+  function watchRounds(intro, mode, seconds, check) {
+    const homeowners = createHomeowners(buildHouse(LEVELS.find((layout) => layout.intro === intro)));
+    homeowners.reset({ mode });
+    for (let time = 0; time < seconds; time += FRAME) {
+      homeowners.update(FRAME, FAR_AWAY, SILENCE);
+      check(homeowners);
+    }
+  }
+
+  for (const mode of ['easy', 'normal', 'hard']) {
+    test(`the neighbours keep chatting at the doorway at the back in ${mode} mode`, () => {
+      let chats = 0;
+      let wasChatting = false;
+      watchRounds('neighbours', mode, 120, ({ isChatting, positions: [left, right] }) => {
+        if (isChatting && !wasChatting) {
+          chats += 1;
+          assert.ok(left.x < 0 && right.x > 0, 'They are not on their own sides');
+          for (const { z } of [left, right]) assert.ok(Math.abs(z + 3.4) < 0.5, `They chat at z = ${z}`);
+        }
+        wasChatting = isChatting;
+      });
+      assert.ok(chats >= 3, `They chatted only ${chats} times`);
+    });
+
+    test(`the two on the ring stay on opposite sides in ${mode} mode`, () => {
+      let closest = Infinity;
+      watchRounds('ring', mode, 120, ({ positions }) => {
+        closest = Math.min(closest, distanceBetween(...positions));
+      });
+      assert.ok(closest > 6, `They were only ${closest} metres apart`);
+    });
+  }
+
   describe('a chat', () => {
     /** A scene where the chat has just begun. */
     function startChat() {

@@ -1,6 +1,6 @@
 ---
 type: Reference
-title: "The eleven houses"
+title: "The thirteen houses"
 description: "What each existing house teaches and contains, to use as a template or for balancing a new one."
 tags: [levels, reference]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
@@ -23,12 +23,16 @@ Values from `LEVELS` in `src/levels.js`. "Floors" is the number shown as rooms i
 | 9 | Combines `lock` and `robots`, `intro: 'key-robot'` | 8 | 3 | 120 s | 1.8 | 8 | 11 | 2 |
 | 10 | `secondHomeowner`, `intro: 'two'` | 6 | 3 | 110 s | 1.7 and 1.5 | 8 | 12 | 3 |
 | 11 | `upstairs` and `stairs`, `intro: 'stairs'` | 3 + 4 | 3 | 130 s | 1.8 | 4 + 4 | 6 + 8 | 2 + 2 |
+| 12 | Neighbours, one person in each half, `intro: 'neighbours'` | 4 | 2 | 90 s | 1.35 and 1.6 | 7 | 10 | 2 |
+| 13 | Follow the leader, two people on one ring, `intro: 'ring'` | 7 | 3 | 120 s | 1.6 and 1.6 | 8 | 10 | 3 |
 
-Outer sizes, walls included, are 16.6 x 12.6 m (house 1), 18.6 x 12.6 m (2, 6 and 11) and 20.6 x 14.6 m (3, 4, 5 and 7 to 10).
+Outer sizes, walls included, are 16.6 x 12.6 m (house 1), 18.6 x 12.6 m (2, 6 and 11), 20.6 x 12.6 m (12) and 20.6 x 14.6 m (3, 4, 5, 7 to 10 and 13).
 
 # Shared patterns
 
 - Every house has a two-step climb, a 0.8 m block beside a 1.5 m one, with a diamond on top. In house 11 it is upstairs, because the ceiling stops it downstairs.
 - Front door and spawn are at the front left.
 - Houses 1 to 7 use at most one mechanic each. Houses 8 and 9 combine two.
+- The two people in houses 12 and 13 have as many patrol points and nearly the same walking time as each other. That keeps them in step in every mode, because the 2 s at each point do not change with the speed. A mess or a noise changes the timing. In house 12 a chat brings them back in step.
+- In house 12 the wardrobe in the back left corner gives cover. Without it, a sneaking player can get trapped there.
 - House 1 is also the background of the menu, see [rendering](../architecture/rendering.md).

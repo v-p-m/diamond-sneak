@@ -88,6 +88,9 @@ describe('in the browser', { skip }, () => {
             if (buttons[i].scrollHeight > buttons[i].clientHeight + 1 && buttons[i].matches('button')) {
               problems.push(name(i) + ' is cut');
             }
+            if (buttons[i].matches('.house') && buttons[i].scrollWidth > buttons[i].clientWidth) {
+              problems.push(name(i) + ' is too narrow for its text');
+            }
             boxes.slice(i + 1).forEach((b, j) => {
               if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) {
                 problems.push(name(i) + ' covers ' + name(i + 1 + j));
