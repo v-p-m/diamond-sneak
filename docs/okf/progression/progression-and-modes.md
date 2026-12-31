@@ -13,7 +13,7 @@ sources:
 
 # Unlocking
 
-Finishing a house unlocks the next. `src/progress.js` keeps one number, `unlockedLevel`, and an array `bestStars`. Levels are numbered from 1 in the code and in the UI, so house `n` is `LEVELS[n - 1]`.
+Finishing a house unlocks the next, and its gate opens on the [street](../architecture/game-loop.md). `src/progress.js` keeps one number, `unlockedLevel`, and an array `bestStars`. Levels are numbered from 1 in the code and in the UI, so house `n` is `LEVELS[n - 1]`.
 
 # Stars
 

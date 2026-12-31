@@ -147,10 +147,35 @@ describe('in the browser', { skip }, () => {
     await press('keyup', 'KeyW');
   }
 
+  const isOnStreet = `document.querySelector('#hud-house .icon')?.dataset.icon === 'car'`;
+
+  test('Play starts on the street, and finishing a house opens the next gate', async () => {
+    await click('#btn-play');
+    await game.waitFor(isOnStreet);
+    // To the fence, along it, and in through the open gate without E.
+    await press('keydown', 'KeyW', 'KeyD');
+    await game.waitFor(`!(${isOnStreet})`);
+    await press('keyup', 'KeyW', 'KeyD');
+    await walkIn();
+    assert.match(await getText('hud-house'), / 1$/);
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    await click('#btn-next');
+    await game.waitFor(isOnStreet);
+    assert.match(await getText('tutorial-hint'), /next house|Seuraavan talon/);
+    // The celebration ends by itself, and then the car is the next thing.
+    await game.waitFor(`/Walk to the car|Kävele autolle/.test(document.getElementById('tutorial-hint').textContent)`);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await countOpenHouses(), 2);
+    assert.deepEqual(game.errors, []);
+  });
+
   LEVELS.forEach(({ diamonds, upstairs }, index) => {
     const total = diamonds.length + (upstairs?.diamonds.length ?? 0);
     test(`house ${index + 1} starts and runs`, async () => {
-      await click(index === 0 ? '#btn-play' : '#btn-next');
+      if (index > 0) await click('#btn-complete-menu');
+      await click(`#house-list [data-level="${index + 1}"]`);
       await walkIn();
       // The clock only moves when frames are drawn without errors.
       await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
@@ -275,8 +300,13 @@ describe('in the browser', { skip }, () => {
       await press('keydown', 'KeyE');
       await press('keyup', 'KeyE');
     };
-    // All the houses are open by now, so the street starts at the last one.
-    await click('#btn-street');
+    // The first visit is at the house before the last one, to see the last gate open.
+    await click('#btn-play');
+    await game.waitFor(isOnStreet);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    // After that the street starts at the last house.
+    await click('#btn-play');
     assert.equal(await getIcon('#hud-house'), 'car');
     assert.equal(await isShown('hud-diamonds'), false);
     assert.equal(await isShown('btn-debug-complete'), false);
@@ -317,7 +347,7 @@ describe('in the browser', { skip }, () => {
   });
 
   test('the pause dialog needs no scrolling on phones', async () => {
-    await click('#btn-play');
+    await click('#house-list button');
     await click('#btn-pause');
     for (const [width, height] of [[568, 320], [667, 375], [844, 390], [320, 568], [390, 844]]) {
       await game.resize({ width, height });
@@ -384,7 +414,7 @@ describe('in the browser', { skip }, () => {
       await touch('touchStart', point);
       await touch('touchEnd');
     };
-    await click('#btn-play');
+    await click('#house-list button');
     // The first touch shows the controls.
     await tap({ x: 420, y: 200, id: 9 });
     await game.waitFor(`!document.getElementById('touch-controls').hidden`);
@@ -620,7 +650,7 @@ describe('in the browser', { skip }, () => {
     await press(LEFT);
     assert.equal(await getFocus(), 'btn-play');
     await press(A);
-    await game.waitFor(isInYard);
+    await game.waitFor(isOnStreet);
     assert.equal(await isHidden('touch-controls'), true);
     await press(START);
     assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), true);

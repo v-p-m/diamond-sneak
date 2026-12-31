@@ -40,7 +40,7 @@ Progress is kept between tries, so a caught player does not read the same hints 
 
 # On the street
 
-`src/street-game.js` shows `hint-car`, `hint-drive` and `hint-visit` until the player has driven, got out and gone to a house once. Like the tutorial, they start over when the page reloads.
+`src/street-game.js` shows `hint-car`, `hint-drive` and `hint-visit` until the player has driven, got out and gone to a house once. In front of the next house to finish, `hint-visit` comes before `hint-car`, so a new player walks straight in. `hint-next` shows while a gate opens, and after that to a player who already knows the car. Like the tutorial, they start over when the page reloads.
 
 # Help with the last diamonds
 

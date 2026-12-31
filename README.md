@@ -10,7 +10,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it
-- A street with all the houses, and a car to drive from one to the next
+- One journey along a street: finish a house, see the gate of the next one open, and
+  drive there by car
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
@@ -88,11 +89,15 @@ twists are:
 - **No hiding:** the wardrobes, beds and sofas are closed.
 - **No messes:** the juice and the books stay where they are.
 
-**Drive a car** in the menu opens the street, in front of the newest open house. Walk to
-the car and get in, push in the direction where you want to go, and stop in front of a
-house. Then get out, walk to the gate and go in. Houses with a grey number are still
-locked. The car bounces softly off the edges of the road, and nothing can break. When
-you leave a house that you drove to, you are back on the street.
+**Play** starts on the street, in front of the newest open house. Walk in through its
+open gate, or press E there. When you finish a house, **Next House** takes you back to the
+street, where the gate of the next house swings open. Walk to the car and get in, push in
+the direction where you want to go, and follow the arrow. Stop in front of the house, get
+out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
+locked. The car bounces softly off the edges of the road, and nothing can break. When you
+leave a house that you came to from the street, you are back on the street.
+
+The house list in the menu goes straight into any open house, to play it again.
 
 **Build your own house** in the menu opens a floor plan. There is room for three
 houses, and each one starts as a small example. Choose a tool, and tap or drag on
@@ -176,7 +181,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
 - **Front door:** it leads into every house and out again, nobody sees a player who has
   just walked in, and the fence keeps the player in the yard.
 - **Street and car:** the car stays on the road and never gets stuck, and the player can
-  drive from the first house to the last one and go in.
+  drive from the first house to the last one and go in. Shut gates stop the player, and
+  the arrows lead to the gate that has just opened.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.

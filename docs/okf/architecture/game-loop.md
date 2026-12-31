@@ -56,9 +56,13 @@ The renderer, lighting, noise, player, input, camera and tutorial live as long a
 
 `startStreet()` unloads the house, so that a phone never holds more than one, and creates `src/street-game.js` the first time. While `onStreet`, `frame()` only runs `frameOnStreet()`: the street has its own scene, car, rules and status, and shares the renderer, the input, the camera rig and the player. `player.object` moves between the two scenes, in `start()` and in `street.start()`.
 
-- `street.update()` returns the number of a house when the player goes in at its gate. `onVisit` then starts that house in the same frame, so nothing may follow it there.
+- `street.update()` returns the number of a house when the player goes in at its gate, with E or by walking through it. `onVisit` then starts that house in the same frame, so nothing may follow it there.
 - `lastStatus` is cleared on the way between the street and a house. Otherwise an unchanged status would leave the prompt of the other place on the screen.
 - `state.viaStreet` in `src/main.js` makes leaving a house lead back to the street, in front of that house. `state.onStreet` hides what belongs to houses in the HUD and the pause dialog.
+- `state.openedHouse` in `src/main.js` is the house that the last try opened. The next `openStreet()` clears it, puts the player at the house before it, and passes `celebrate`. It is not saved, so after a reload the gate is simply open.
+- During the celebration (`PARTY` in `src/street-game.js`) the player stands still, and the camera follows `focus` instead of the player. Moving after the gate has opened ends it sooner.
+- `goal` is the newest open house while it is not finished, from `progress.getNextGoal()`. The arrows lead there. It is null after the last house.
+- The fence has a gap at every gate, filled by `gateSolid` while the house is locked. `start()` collects those into `walkSolids`.
 - The fronts are made from `difficulty`, `wallColor`, `homeowner.hat`, `night` and `upstairs` of `LEVELS`, so a new house gets one automatically.
 - The shadows follow the player in steps of 8 metres, because one shadow map for the whole street would be blurry.
 

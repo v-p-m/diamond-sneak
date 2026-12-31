@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { addBlock, mergeBlocks } from './blocks.js';
 import { CAR_SIZE } from './car.js';
+import { createStreetGate, GATE_WIDTH } from './street-gate.js';
 import { createStreetHouse, FRONT_SIZE } from './street-house.js';
 import { createBush, createLawn, createObstacle, createRandom, createTree, FENCE } from './yard.js';
 
@@ -17,7 +18,6 @@ const WALK_DEPTH = 14;
 // Beyond the first and the last house.
 const END_MARGIN = 9;
 const HOUSE_DISTANCE = 5;
-const GATE_WIDTH = 1.9;
 const MEADOW = { margin: 130, depth: 300 };
 
 const GRASS = 0x6fd35a;
@@ -48,16 +48,22 @@ function createNumberTexture(number) {
   return map;
 }
 
-/** The fence, the shut gate, the path and the plants between the house and the street. */
+/** The fence with a gap for the gate, the path and the plants between the house and the street. */
 function createGarden(random) {
   const garden = new THREE.Group();
   const half = PLOT_WIDTH / 2;
   const count = Math.round(PLOT_WIDTH / FENCE.spacing);
   for (let index = 0; index < count; index += 1) {
     const x = -half + ((index + 0.5) / count) * PLOT_WIDTH;
+    if (Math.abs(x) < GATE_WIDTH / 2) continue;
     addBlock(garden, FENCE.color, [FENCE.width, FENCE.height, 0.06], [x, FENCE.height / 2, 0]);
   }
-  for (const y of [0.22, 0.48]) addBlock(garden, FENCE.railColor, [PLOT_WIDTH, 0.08, 0.12], [0, y, 0]);
+  const railLength = half - GATE_WIDTH / 2;
+  for (const y of [0.22, 0.48]) {
+    for (const side of [-1, 1]) {
+      addBlock(garden, FENCE.railColor, [railLength, 0.08, 0.12], [side * (half - railLength / 2), y, 0]);
+    }
+  }
   for (const x of [-half, -GATE_WIDTH / 2, GATE_WIDTH / 2]) {
     addBlock(garden, FENCE.railColor, [0.2, 0.9, 0.2], [x, 0.45, 0]);
     addBlock(garden, 0xffffff, [0.26, 0.1, 0.26], [x, 0.95, 0]);
@@ -93,8 +99,9 @@ function getMaterials(object) {
 
 /**
  * `levels` are the houses of src/levels.js. Returns the `group` to draw, `plots` with
- * the `gate` and the parking place `bay` of every house, `driveArea` for the car,
- * `solids` that stop the player on foot, and `fadeable` for the camera.
+ * the `gate`, its `gateSolid` while it is shut and the parking place `bay` of every
+ * house, `driveArea` for the car, `solids` that stop the player on foot, and `fadeable`
+ * for the camera. The fence in `solids` has a gap at every gate.
  */
 export function buildStreet(levels) {
   const random = createRandom(777);
@@ -121,11 +128,16 @@ export function buildStreet(levels) {
   addStrip(ASPHALT, ROAD.near, ROAD.far, 0);
 
   const solids = [
-    createObstacle(area.minX - 1, area.maxX + 1, -0.1, 0.1),
     createObstacle(area.minX - 1, area.maxX + 1, WALK_DEPTH, WALK_DEPTH + 0.5),
     createObstacle(area.minX - 0.5, area.minX, 0, WALK_DEPTH),
     createObstacle(area.maxX, area.maxX + 0.5, 0, WALK_DEPTH),
   ];
+  const fenceEnds = levels.flatMap((_, index) => [-1, 1].map((side) => index * PLOT_WIDTH + (side * GATE_WIDTH) / 2));
+  fenceEnds.unshift(area.minX - 1);
+  fenceEnds.push(area.maxX + 1);
+  for (let index = 0; index < fenceEnds.length; index += 2) {
+    solids.push(createObstacle(fenceEnds[index], fenceEnds[index + 1], -0.1, 0.1));
+  }
   const fadeable = [];
 
   const bayZ = ROAD.near + CAR_SIZE.width / 2 + 0.35;
@@ -172,6 +184,9 @@ export function buildStreet(levels) {
     plate.position.set(x + GATE_WIDTH / 2 + 0.75, 1.75, 0.1);
     plate.castShadow = true;
     group.add(plate);
+    const gate = createStreetGate();
+    gate.object.position.x = x;
+    group.add(gate.object);
 
     const lamp = createLampPost(x + PLOT_WIDTH / 2);
     group.add(lamp.object);
@@ -193,7 +208,12 @@ export function buildStreet(levels) {
     group.add(mergeBlocks(grove));
 
     return {
-      plate,
+      /** From 0, locked with a grey number, to 1, open. */
+      setOpen(share) {
+        gate.setOpen(share);
+        plate.material.color.set(share > 0 ? PLATE.open : PLATE.locked);
+      },
+      gateSolid: createObstacle(x - GATE_WIDTH / 2, x + GATE_WIDTH / 2, -0.1, 0.1),
       gate: new THREE.Box3(
         new THREE.Vector3(x - GATE_WIDTH / 2, 0, -0.1),
         new THREE.Vector3(x + GATE_WIDTH / 2, 1, 0.1),
@@ -221,11 +241,9 @@ export function buildStreet(levels) {
     plots,
     solids,
     fadeable,
-    /** The numbers of the houses that are still locked are grey. */
+    /** Open the gates of the first houses, and shut the others. */
     setUnlocked(unlockedLevel) {
-      plots.forEach(({ plate }, index) => {
-        plate.material.color.set(index < unlockedLevel ? PLATE.open : PLATE.locked);
-      });
+      plots.forEach(({ setOpen }, index) => setOpen(index < unlockedLevel ? 1 : 0));
     },
   };
 }

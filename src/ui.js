@@ -100,7 +100,6 @@ export function bindActions(actions) {
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
 
   onClick('btn-play', actions.play);
-  onClick('btn-street', actions.openStreet);
   onClick('btn-challenge', actions.playChallenge);
   onClick('btn-menu', actions.leaveHouse);
   // Works while another finger is on the joystick.
@@ -245,11 +244,8 @@ export function render(state) {
   let house = [t('house', { number: state.level })];
   if (isMyHouse) house = [{ icon: 'hammer' }, ` ${t('myHouse', { number: state.myHouse + 1 })}`];
   if (onStreet) house = [{ icon: 'car' }, ` ${t('street')}`];
-  // From a house of their own, players go back to building it.
-  let leaveText = isMyHouse ? 'keepBuilding' : 'menu';
-  if (state.viaStreet && !onStreet) leaveText = 'toStreet';
   for (const button of [elements.menuButton, ...elements.leaveButtons]) {
-    button.textContent = t(leaveText);
+    button.textContent = t(LEAVE_TEXTS[state.wayOut]);
   }
   setContent(elements.hudHouse, ...(twist ? [{ icon: 'medal' }, ' '] : []), ...house);
   setContent(
@@ -314,6 +310,9 @@ export function render(state) {
   elements.updateNotice.hidden = state.newVersion === null;
   elements.updateButton.disabled = state.updating;
 }
+
+// From a house of their own, players go back to building it.
+const LEAVE_TEXTS = { builder: 'keepBuilding', street: 'toStreet', menu: 'menu' };
 
 const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home' };
 

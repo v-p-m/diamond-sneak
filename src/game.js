@@ -380,14 +380,14 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       reportStatus();
       run();
     },
-    /** Go to the street, in front of the house `level`. */
-    startStreet({ level, unlockedLevel, look }) {
+    /** Go to the street. `place` is for start() in src/street-game.js. */
+    startStreet({ look, ...place }) {
       street ??= createStreetGame({ player, rig, levels: LEVELS });
       unloadLevel();
       onStreet = true;
       lastStatus = '';
       player.setLook(look);
-      street.start({ level, unlockedLevel });
+      street.start(place);
       setMusicTension(0);
       report(street.getStatus());
       run();

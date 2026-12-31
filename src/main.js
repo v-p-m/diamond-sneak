@@ -53,6 +53,8 @@ const state = {
   // On the street now, and whether leaving a house leads back there.
   onStreet: false,
   viaStreet: false,
+  // The house that the last try opened, until its gate opens on the street, or null.
+  openedHouse: null,
   // In the car.
   driving: false,
   // Chosen by the player.
@@ -100,6 +102,17 @@ let menuScene = null;
 // Created when the outfits are opened. Stays null without WebGL.
 let wardrobeScene = null;
 
+/** Whether the results have a button to the next house. */
+const hasNextLevel = () => !state.challenge && state.myHouse === null && progress.hasNextLevel(state.level);
+
+/** Where the player goes from here: 'builder', 'street' or 'menu'. */
+function getWayOut() {
+  if (state.myHouse !== null) return 'builder';
+  if (!state.viaStreet || state.onStreet) return 'menu';
+  // The button to the next house leads to the street already.
+  return state.levelComplete && hasNextLevel() ? 'menu' : 'street';
+}
+
 function render() {
   ui.render({
     ...state,
@@ -115,7 +128,8 @@ function render() {
       canUndo: myHouses.canUndo(state.builder.index),
     },
     canSave: storage.hasConsent(),
-    hasNextLevel: !state.challenge && state.myHouse === null && progress.hasNextLevel(state.level),
+    hasNextLevel: hasNextLevel(),
+    wayOut: getWayOut(),
     badges: challenge.getBadges(),
     todayDone: challenge.hasBadge(state.today),
     bestStars: progress.getBestStars(),
@@ -267,7 +281,10 @@ function enterHouse() {
   startGame();
 }
 
-/** Go to the street, and stand in front of a house. */
+/**
+ * Go to the street, and stand in front of a house. If a new house has opened, stand at the
+ * one before it instead, and see the gate open.
+ */
 function openStreet(level) {
   menuScene?.stop();
   Object.assign(state, {
@@ -281,7 +298,15 @@ function openStreet(level) {
   startMusic();
   render();
   if (!prepareGame()) return;
-  game.startStreet({ level, unlockedLevel: progress.getUnlockedLevel(), look: wardrobe.getLook() });
+  const { openedHouse } = state;
+  state.openedHouse = null;
+  game.startStreet({
+    level: openedHouse === null ? level : openedHouse - 1,
+    unlockedLevel: progress.getUnlockedLevel(),
+    goal: progress.getNextGoal(),
+    celebrate: openedHouse !== null,
+    look: wardrobe.getLook(),
+  });
 }
 
 /** Open the page for building, with the house that was there last by default. */
@@ -300,8 +325,9 @@ function openBuilder(index = state.builder.index) {
 
 /** Back to where the house was chosen. */
 function leaveHouse() {
-  if (state.myHouse !== null) openBuilder();
-  else if (state.viaStreet && !state.onStreet) openStreet(state.level);
+  const wayOut = getWayOut();
+  if (wayOut === 'builder') openBuilder();
+  else if (wayOut === 'street') openStreet(state.level);
   else openMenu();
 }
 
@@ -367,7 +393,9 @@ function completeLevel(result) {
     state.newBadge = challenge.completeChallenge(state.challenge);
   } else {
     const starsBefore = progress.getTotalStars();
+    const unlockedBefore = progress.getUnlockedLevel();
     progress.completeLevel(state.level, result);
+    if (progress.getUnlockedLevel() > unlockedBefore) state.openedHouse = progress.getUnlockedLevel();
     state.newItems = wardrobe.getNewItems(starsBefore, progress.getTotalStars());
   }
   state.levelComplete = true;
@@ -472,12 +500,11 @@ ui.bindActions({
   resume,
   debugComplete: () => completeLevel({ seconds: 0, noticed: false }),
   interact: () => game?.interact(),
-  play: () => startLevel(progress.getUnlockedLevel()),
   // To the newest house first.
-  openStreet: () => openStreet(progress.getUnlockedLevel()),
+  play: () => openStreet(progress.getUnlockedLevel()),
   playChallenge: () => startChallenge(state.today),
   tryAgain: () => enterHouse(),
-  nextLevel: () => startLevel(state.level + 1),
+  nextLevel: () => openStreet(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
   changeMode: () => {
     state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];

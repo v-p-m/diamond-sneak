@@ -152,6 +152,11 @@ const SOUNDS = {
     noise({ filter: 'lowpass', from: 900, to: 200, duration: 0.09, volume: 0.6 * volume });
     tone({ from: 190, to: 80, at: 0.03, duration: 0.14, volume: 0.5 * volume });
   },
+  // The gate of the next house swings open, with a little fanfare.
+  gateOpen: ({ volume }) => {
+    tone({ wave: 'triangle', from: 300, to: 520, duration: 0.4, volume: 0.25 * volume });
+    melody([659, 784, 1047, 1319], { delay: 0.3, gap: 0.12, duration: 0.3, wave: 'triangle', volume: 0.35 * volume });
+  },
   // The car bounces off the edge of the road, like off a cushion.
   bump: ({ volume }) => tone({ wave: 'triangle', from: 150, to: 290, duration: 0.18, volume: 0.45 * volume }),
 

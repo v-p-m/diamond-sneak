@@ -49,7 +49,8 @@ describe('the street', () => {
     press({ interact: true });
     assert.equal(street.getStatus().driving, false);
     // Walk to the fence, and along it to the gate.
-    for (let count = 0; count < 60; count += 1) press({ forward: 1 });
+    // An open gate would let the player in, so stop before it.
+    hold({ forward: 1 }, () => player.position.z < 0.7);
     const side = Math.sign(bay.x - player.position.x);
     hold({ right: side }, () => (bay.x - player.position.x) * side < 0.2);
   }
@@ -105,6 +106,52 @@ describe('the street', () => {
         assert.ok(y < 1.5);
       }
     }
+  });
+
+  const getPart = (name) => street.scene.getObjectByName(name);
+
+  test('an open gate lets the player in without E, and a shut one does not', () => {
+    const walkToGate = (level) => {
+      start(level, 1);
+      const { bay } = buildStreet(LEVELS).plots[level - 1];
+      hold({ right: 1 }, () => player.position.x > bay.x - 0.1);
+      for (let count = 0; count < 60; count += 1) {
+        const visited = press({ forward: 1 });
+        if (visited !== null) return visited;
+      }
+      return null;
+    };
+    assert.equal(walkToGate(1), 1);
+    assert.equal(walkToGate(2), null);
+    assert.ok(player.position.z > 0);
+  });
+
+  test('the gate of the next house opens first, and arrows lead to it', () => {
+    street.start({ level: 1, unlockedLevel: 2, goal: 2, celebrate: true });
+    const { x } = player.position;
+    assert.equal(street.getStatus().hint, 'hint-next');
+    // The player waits, and cannot do anything yet.
+    for (let time = 0; time < 1; time += STEP) press({ right: 1, interact: true });
+    assert.equal(player.position.x, x);
+    assert.equal(getPrompt(), null);
+    hold({}, () => street.getStatus().hint !== 'hint-next', 5);
+    assert.equal(street.getStatus().hint, 'hint-car');
+    assert.equal(getPart('guide').visible, false);
+    getIn();
+    press({});
+    assert.equal(getPart('guide').visible, true);
+    driveTo(2);
+    assert.equal(getPart('guide').visible, false);
+    assert.equal(getPart('arrow').visible, true);
+    assert.ok(Math.abs(getPart('arrow').position.x - buildStreet(LEVELS).plots[1].bay.x) < 0.01);
+    assert.equal(press({ interact: true }), 2);
+  });
+
+  test('a new player is sent to the open gate, not to the car', () => {
+    street.start({ level: 1, unlockedLevel: 1, goal: 1 });
+    press({});
+    assert.equal(street.getStatus().hint, 'hint-visit');
+    assert.equal(getPart('arrow').position.x, 0);
   });
 
   test('nobody can get out of a car that goes fast', () => {

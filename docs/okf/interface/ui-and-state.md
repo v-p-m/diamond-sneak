@@ -38,7 +38,7 @@ Texts name keys in brackets, such as `[Shift] Sneak`. `splitKeys()` in `src/icon
 
 # Behaviour that is easy to break
 
-- **Dialogs** are native `<dialog>` elements opened with `showModal()`. Escape would close them without a state change, so `complete` treats it as leaving the house (to the menu, to the street, or to the builder from the player's own house), and closing `pause` resumes the game.
+- **Dialogs** are native `<dialog>` elements opened with `showModal()`. Escape would close them without a state change, so `complete` treats it as leaving the house (`getWayOut()` in `src/main.js`: to the menu, to the street, or to the builder from the player's own house), and closing `pause` resumes the game.
 - **P and Escape** open the pause dialog only when no dialog is open. `preventDefault()` keeps the same key press from closing it again.
 - **`onPress()`** from `src/touch.js` is used instead of `click` for the prompt, the touch action button, the pause button and the speaker button of the HUD, because browsers send no click while another finger is on the joystick.
 - **Screen readers** announce the prompt and the hint whenever their text is written, so `render()` writes them only when they change.

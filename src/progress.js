@@ -24,6 +24,11 @@ export function hasNextLevel(level) {
   return level < LEVEL_COUNT;
 }
 
+/** The newest open house while it is not finished yet, or null after the last one. */
+export function getNextGoal() {
+  return bestStars[unlockedLevel - 1] === 0 ? unlockedLevel : null;
+}
+
 /**
  * The three stars of a level, and whether a try earns them. `seconds` and
  * `noticed` describe the try. The first star is for escaping.

@@ -26,7 +26,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 | 3D game | `game.js` | Owns the renderer, the scene and the frame loop. Reports to `main.js` through callbacks only. |
 | Level data | `levels.js` | Plain data, no three.js import. |
 | House building | `house.js`, `walls.js`, `front-door.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
-| Street | `street-game.js`, `street.js`, `street-house.js`, `car.js` | A scene of its own, drawn by `game.js` in place of a house. See the [game loop](game-loop.md). |
+| Street | `street-game.js`, `street.js`, `street-house.js`, `street-gate.js`, `car.js`, `confetti.js` | A scene of its own, drawn by `game.js` in place of a house. See the [game loop](game-loop.md). |
 | Actors | `player.js`, `kick-out.js`, `ai.js`, `meetings.js`, `stairs-turns.js`, `chat.js`, `robots.js`, with `character.js`, `faces.js`, `outfits.js` | Move and animate. |
 | Senses and space | `vision.js`, `noise.js`, `floorplan.js`, `routes.js`, `storeys.js`, `physics.js` | Sight, hearing, path finding, storeys, collision. |
 | Things to use | `interactions.js`, `highlight.js`, `diamonds.js`, `hiding.js`, `outline.js`, `peek.js`, `messes.js`, `locks.js`, `lights.js`, `squeaks.js`, `stairs.js` | See [interactive objects](../gameplay/interactive-objects.md) and [house mechanics](../gameplay/house-mechanics.md). |
@@ -38,7 +38,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 
 1. `main.js` calls `createGame()` lazily, when the first level starts, so the menu works without WebGL. If creation throws, `state.webglFailed` is set and the player gets a message and a menu button.
 2. `game.start(layout, { mode, look, twist })` starts a try. `layout` is an entry of `LEVELS`, or comes from the house builder. `twist` is only set in the daily challenge. `game.setMode()` changes the mode in the middle of a try.
-3. `game.startStreet({ level, unlockedLevel, look })` goes to the street instead.
+3. `game.startStreet({ level, unlockedLevel, goal, celebrate, look })` goes to the street instead.
 4. The game reports back with `onStatus(status)`, `onEscape({ seconds, noticed })` and `onVisit(level)`. A caught player starts again [without `main.js`](game-loop.md).
 5. `main.js` merges the result into `state` and calls `ui.render()`.
 6. UI events go the other way, through the object passed to `ui.bindActions()`.

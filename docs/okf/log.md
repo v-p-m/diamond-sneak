@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 26: Play starts on the [street](architecture/game-loop.md), and the gate of the next house opens there, `src/street-gate.js` and `src/confetti.js`. The Drive a car button is gone.
 * **Update**: Phase 25: a [street with a car](architecture/game-loop.md), `src/street-game.js`, `src/street.js`, `src/street-house.js` and `src/car.js`. `onVisit` tells `src/main.js` which house the player goes to.
 * **Update**: The results dialog [fits on a phone](interface/ui-and-state.md) without scrolling.
 * **Update**: The game picture [fills the whole screen](interface/ui-and-state.md) of a phone with a notch, and only the buttons keep clear of it.
