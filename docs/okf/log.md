@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phases 23 to 27 are planned in `docs/roadmap.md`: a front door to walk through, getting kicked out, and a car between the houses.
 * **Update**: Phase 22: [house 15](levels/houses.md), two people on two storeys, who [take turns on the stairs](gameplay/homeowner-ai.md), `src/stairs-turns.js`.
 * **Update**: Phase 21: [house 14](levels/houses.md), two people in a night house.
 * **Update**: Phase 20: [houses 12 and 13](levels/houses.md), the neighbours and follow the leader.

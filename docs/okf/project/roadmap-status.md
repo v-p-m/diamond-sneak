@@ -14,7 +14,7 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 22.
+The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 22. Phases 23 to 27 are planned there, and not built yet.
 
 # Done: phases 1 to 22
 

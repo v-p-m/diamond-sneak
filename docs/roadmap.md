@@ -16,10 +16,23 @@ phase is finished, move it to **Done**.
 | 20 | Two people, new layouts | Done |
 | 21 | Two people in a night house | Done |
 | 22 | Two people on two floors | Done |
+| 23 | Walk in through the front door | Planned |
+| 24 | Kicked out | Planned |
+| 25 | Street and car | Planned |
+| 26 | One connected journey | Planned |
+| 27 | Car extras (optional) | Planned |
 
 ## Planned
 
-No phases are planned. New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
+Phases 23 to 27 come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
+
+- **Phase 23, walk in through the front door:** The player starts in the yard, opens the door and walks in. The door shuts behind them, and opens again when all the diamonds are found. Walking out completes the house. The clock and the homeowner start when the player steps inside, so the stars stay fair. The yard needs collisions, and the camera has to work through the doorway.
+- **Phase 24, kicked out:** A caught player lands on the lawn with a funny animation, never a scary one, instead of seeing the "Caught!" dialog. The diamonds go back to their places, and the player can walk straight in again. In easy mode the player could keep the diamonds found so far.
+- **Phase 25, street and car:** A street with simple fronts of all the houses, and a car to get into, drive and park. The real house is loaded on arrival, one at a time, which keeps phones fast. The car goes where the player pushes, with keyboard, touch and game controller. No traffic and no damage, only a soft bounce at the edges. Split the street and the car into two phases if this grows too large.
+- **Phase 26, one connected journey:** "Play" starts on the street. Finishing a house opens the gate of the next one, with a small celebration and an arrow to it. Locked houses have a closed gate and a friendly sign. Saved progress carries over, and the house list stays in the menu for replays.
+- **Phase 27, car extras (optional):** A horn, car colours unlocked with stars, a flag at the house of the daily challenge, and a side street for the player's own houses. Saving the car colour has to be added to the storage rule in `CLAUDE.md` first.
+
+New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
 Ideas for later:
 
