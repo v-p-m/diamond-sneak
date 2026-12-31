@@ -1,8 +1,10 @@
-// Third-person camera: drag to look around, scroll or pinch to zoom.
+// Third-person camera: drag to look around, scroll or pinch to zoom. A game
+// controller turns it through steer().
 // Anything that blocks the view of the player turns see-through.
 
 import * as THREE from 'three';
 import { createFader } from './fading.js';
+import { getCameraSpeed } from './settings.js';
 import { onRelease } from './touch.js';
 
 const FIELD_OF_VIEW = 55;
@@ -11,6 +13,12 @@ const PITCH_RANGE = [0.15, 1.35];
 const DISTANCE_RANGE = [3.5, 12];
 const DRAG_SPEED = 0.006;
 const ZOOM_SPEED = 0.0012;
+// For a stick that is pushed all the way, per second.
+const STICK_YAW_SPEED = 2.6;
+const STICK_PITCH_SPEED = 1.5;
+const BUTTON_ZOOM_SPEED = 1.2;
+// A finger that only taps the picture also moves this many pixels.
+const TAP_WOBBLE = 8;
 const TARGET_HEIGHT = 1.2;
 
 export function createCameraRig(canvas) {
@@ -21,8 +29,17 @@ export function createCameraRig(canvas) {
   let { yaw, pitch, distance } = START;
   // The last place of the mouse or of each finger on the canvas, by pointer id.
   const pointers = new Map();
+  // How far the picture has been dragged, in pixels, and whether the player has
+  // found out how to move the camera.
+  let dragged = 0;
+  let used = false;
 
+  const turn = (right, down) => {
+    yaw -= right;
+    pitch = THREE.MathUtils.clamp(pitch + down, ...PITCH_RANGE);
+  };
   const zoom = (factor) => {
+    used = true;
     distance = THREE.MathUtils.clamp(distance * factor, ...DISTANCE_RANGE);
   };
   const fingerGap = () => {
@@ -47,8 +64,11 @@ export function createCameraRig(canvas) {
       return;
     }
     pointers.set(event.pointerId, next);
-    yaw -= (next.x - last.x) * DRAG_SPEED;
-    pitch = THREE.MathUtils.clamp(pitch + (next.y - last.y) * DRAG_SPEED, ...PITCH_RANGE);
+    const [x, y] = [next.x - last.x, next.y - last.y];
+    dragged += Math.hypot(x, y);
+    if (dragged > TAP_WOBBLE) used = true;
+    const speed = DRAG_SPEED * getCameraSpeed();
+    turn(x * speed, y * speed);
   });
   onRelease(canvas, (pointerId) => {
     if (pointerId === null) pointers.clear();
@@ -71,6 +91,20 @@ export function createCameraRig(canvas) {
     camera,
     get yaw() {
       return yaw;
+    },
+    /** Whether the player has ever turned the camera or zoomed. */
+    get used() {
+      return used;
+    },
+
+    /** Turn and zoom with a game controller for one frame. */
+    steer(delta, { lookRight, lookDown, zoomIn }) {
+      if (lookRight !== 0 || lookDown !== 0) {
+        used = true;
+        const speed = getCameraSpeed() * delta;
+        turn(lookRight * STICK_YAW_SPEED * speed, lookDown * STICK_PITCH_SPEED * speed);
+      }
+      if (zoomIn !== 0) zoom(Math.exp(-zoomIn * BUTTON_ZOOM_SPEED * delta));
     },
 
     reset() {

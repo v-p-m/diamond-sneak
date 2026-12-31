@@ -5,21 +5,23 @@
 const DEAD_ZONE = 0.2;
 
 /**
- * Tell `onChange` whether the player uses touch or a keyboard. Laptops with a
- * touch screen can switch between the two at any time.
+ * Tell `onChange` what the player uses: 'keyboard' (with a mouse), 'touch' or
+ * 'gamepad'. Laptops with a touch screen can switch between them at any time.
  */
-export function watchTouchMode(onChange) {
-  let touch = window.matchMedia('(pointer: coarse)').matches;
+export function watchControls(gamepad, onChange) {
+  let controls = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard';
   const set = (next) => {
-    if (next === touch) return;
-    touch = next;
-    onChange(touch);
+    if (next === controls) return;
+    controls = next;
+    onChange(controls);
   };
   window.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'touch') set(true);
+    if (event.pointerType === 'touch') set('touch');
+    else if (controls === 'gamepad') set('keyboard');
   });
-  window.addEventListener('keydown', () => set(false));
-  onChange(touch);
+  window.addEventListener('keydown', () => set('keyboard'));
+  gamepad.onUse(() => set('gamepad'));
+  onChange(controls);
 }
 
 /**

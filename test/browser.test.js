@@ -103,6 +103,135 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  const getBox = (selector) =>
+    game.evaluate(`(() => {
+      const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+      return { x, y, width, height, right: innerWidth - x - width, bottom: innerHeight - y - height };
+    })()`);
+  const getMiddle = async (selector) => {
+    const { x, y, width, height } = await getBox(selector);
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const isHidden = (id) => game.evaluate(`document.getElementById('${id}').hidden`);
+
+  test('all fingers work at the same time on a phone', async () => {
+    await game.resize({ width: 844, height: 390 });
+    await game.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const touch = (type, ...touchPoints) => game.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const tap = async (point) => {
+      await touch('touchStart', point);
+      await touch('touchEnd');
+    };
+    await click('#btn-play');
+    // The first touch shows the controls.
+    await tap({ x: 420, y: 200, id: 9 });
+    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    assert.equal(await isHidden('touch-controls'), false);
+    assert.equal(await isHidden('consent-banner'), true);
+
+    const [stick, jump, sneak] = await Promise.all(['.stick', '.touch-jump', '.touch-sneak'].map(getBox));
+    assert.equal(stick.x, jump.right);
+    assert.equal(stick.bottom, jump.bottom);
+    assert.ok(Math.abs(jump.width / sneak.width - 1.25) < 0.01);
+
+    const getKnob = () => game.evaluate(`document.querySelector('.stick-knob').style.transform`);
+    const isFaded = `document.getElementById('controls-hint').classList.contains('faded')`;
+    const walking = { x: stick.x + stick.width / 2, y: stick.y + 10, id: 1 };
+    // Beside the buttons at the top, which must not be in the way.
+    const looking = { x: 600, y: 30, id: 2 };
+    await touch('touchStart', walking);
+    const knob = await getKnob();
+    assert.notEqual(knob, 'translate(0%, 0%)');
+    await touch('touchStart', walking, looking);
+    for (const x of [620, 640, 660]) await touch('touchMove', walking, { ...looking, x });
+    await game.waitFor(isFaded);
+    const lookingNow = { ...looking, x: 660 };
+    for (const selector of ['.touch-sneak', '.touch-jump', '.hud .btn-round']) {
+      const tapping = { ...(await getMiddle(selector)), id: 3 };
+      await touch('touchStart', walking, lookingNow, tapping);
+      // This lists the fingers that are lifted.
+      await touch('touchEnd', tapping);
+    }
+    assert.equal(await game.evaluate(`document.querySelector('.touch-sneak').getAttribute('aria-pressed')`), 'true');
+    assert.equal(await game.evaluate(`document.querySelector('.hud .btn-round').textContent`), '🔇');
+    assert.equal(await getKnob(), knob);
+    await touch('touchEnd', lookingNow);
+    assert.equal(await getKnob(), knob);
+    await touch('touchEnd', walking);
+    assert.equal(await getKnob(), 'translate(0%, 0%)');
+    await click('.hud .btn-round');
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('language and settings are in the pause dialog', async () => {
+    assert.equal(await game.evaluate(`document.querySelector('.hud [data-action="toggle-language"]')`), null);
+    await click('#btn-pause');
+    const before = await getText('pause-title');
+    await click('#btn-pause-settings');
+    for (const language of [1, 2]) {
+      assert.ok(await getText('settings-title'), `language ${language}`);
+      await click('#dialog-pause [data-action="toggle-language"]');
+    }
+    assert.equal(await getText('pause-title'), before);
+    await game.evaluate(`(() => {
+      const slider = document.getElementById('setting-music');
+      slider.value = 4;
+      slider.dispatchEvent(new Event('input'));
+    })()`);
+    await click('#btn-settings-done');
+    assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), true);
+    assert.equal(await countSaves(), 0);
+    await click('#btn-pause-menu');
+    await game.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await game.resize();
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('a game controller works in the menu, the settings and a house', async () => {
+    await game.evaluate(`(() => {
+      window.pad = { id: 'Xbox', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: [] };
+      window.hold = (...indexes) => {
+        pad.buttons = Array.from({ length: 17 }, (_, index) => ({ pressed: indexes.includes(index) }));
+      };
+      hold();
+      navigator.getGamepads = () => [pad];
+      dispatchEvent(new Event('gamepadconnected'));
+    })()`);
+    const waitFrames = () =>
+      game.send('Runtime.evaluate', {
+        expression: 'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))',
+        awaitPromise: true,
+      });
+    const press = async (index) => {
+      for (const buttons of [index, '']) {
+        await game.evaluate(`hold(${buttons})`);
+        await waitFrames();
+      }
+    };
+    const [A, B, START, LEFT] = [0, 1, 9, 14];
+    const getFocus = () => game.evaluate('document.activeElement.id');
+
+    await game.evaluate('document.activeElement.blur()');
+    await press(LEFT);
+    assert.equal(await getFocus(), 'btn-play');
+    await press(A);
+    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    assert.equal(await isHidden('touch-controls'), true);
+    await press(START);
+    assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), true);
+    await click('#btn-pause-settings');
+    assert.equal(await getFocus(), 'setting-music');
+    await press(LEFT);
+    assert.equal(await game.evaluate(`document.getElementById('setting-music').value`), '3');
+    await press(B);
+    assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), true);
+    await press(START);
+    assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), false);
+    await press(START);
+    await click('#btn-pause-menu');
+    assert.deepEqual(game.errors, []);
+  });
+
   test('progress is saved only after the player agrees', async () => {
     assert.equal(await countSaves(), 0);
     await click('#btn-consent-accept');
@@ -110,6 +239,7 @@ describe('in the browser', { skip }, () => {
     await game.load();
     assert.equal(await countOpenHouses(), LEVELS.length);
     assert.equal(await getText('challenge-badges'), '🏅 1');
+    assert.equal(await game.evaluate(`document.getElementById('setting-music').value`), '3');
     // The house that the player built.
     await click('#btn-builder');
     assert.equal(await countDiamonds(), 1);

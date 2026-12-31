@@ -32,4 +32,8 @@ Progress is kept between tries, so a caught player does not read the same hints 
 
 1. Add an entry to `STEPS`. For something new to measure, add a counter to `done` and update it in `measure()`.
 2. Pass any new facts to `tutorial.update()` in `src/game.js`.
-3. Add `hint-<key>` in both languages, plus `hint-<key>-touch` if the controls differ. See [i18n](i18n.md).
+3. Add `hint-<key>` in both languages, plus `hint-<key>-touch` and `hint-<key>-gamepad` if the controls differ. See [i18n](i18n.md).
+
+# The reminder about the camera
+
+On touch screens, the pill "Look: drag the picture" fades away after `CAMERA_HINT_SECONDS` (4) of a try, or for good when the player first drags, pinches or turns the camera. `cameraHint` in the status of `src/game.js` decides this. The longer reminder for the keyboard or a controller stays.

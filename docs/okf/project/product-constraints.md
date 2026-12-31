@@ -27,7 +27,7 @@ From `CLAUDE.md`, which is the authority for requirements.
 # Language
 
 - Code, comments, commit messages and documentation are in English.
-- The game's UI is in English and Finnish, switched instantly in the menu and the HUD.
+- The game's UI is in English and Finnish, switched instantly in the menu and the pause dialog. The HUD has no language button.
 
 Required wording:
 
@@ -48,7 +48,7 @@ Required wording:
 
 # Privacy
 
-- Save only unlocked houses, best stars, badges, the player's own houses, look, language and mode, and only after consent. See [storage](../progression/storage-and-consent.md).
+- Save only unlocked houses, best stars, badges, the player's own houses, look, language, mode and settings (volumes and camera speed), and only after consent. See [storage](../progression/storage-and-consent.md).
 - Updating keeps saved data.
 
 Saving anything else changes this requirement, so ask the project owner first.

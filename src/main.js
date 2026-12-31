@@ -5,14 +5,17 @@ import { createLayout, findMissing } from './blueprint.js';
 import * as challenge from './challenge.js';
 import { createGame } from './game.js';
 import { checkHouse } from './house-check.js';
+import { createGamepad } from './gamepad.js';
+import { bindGamepadMenu } from './gamepad-menu.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import { createMenuScene } from './menu-scene.js';
 import { startMusic, stopMusic } from './music.js';
 import * as myHouses from './my-houses.js';
 import * as progress from './progress.js';
+import * as settings from './settings.js';
 import * as storage from './storage.js';
-import { watchTouchMode } from './touch.js';
+import { watchControls } from './touch.js';
 import * as ui from './ui.js';
 import { CURRENT_VERSION, isUpdateAvailable, reloadToUpdate } from './updater.js';
 import * as wardrobe from './wardrobe.js';
@@ -56,13 +59,16 @@ const state = {
   hasKey: null,
   prompt: null,
   hint: null,
+  cameraHint: true,
   seconds: 0,
   noticed: false,
   webglFailed: false,
-  touch: false,
+  // What the player uses: 'keyboard', 'touch' or 'gamepad'.
+  controls: 'keyboard',
   // Open the game with ?debug in the address to get the debug button.
   debug: new URLSearchParams(window.location.search).has('debug'),
   outfitsOpen: false,
+  settingsOpen: false,
   // The hats and clothes that the last try opened.
   newItems: [],
   consentOpen: false,
@@ -70,6 +76,7 @@ const state = {
   updating: false,
 };
 
+const gamepad = createGamepad();
 // The house being played, as in src/levels.js.
 let layout = null;
 // Created when the first level starts, so the menu also works without WebGL.
@@ -84,6 +91,8 @@ function render() {
     ...state,
     version: CURRENT_VERSION,
     muted: audio.isMuted(),
+    settings: settings.getSettings(),
+    padLabels: gamepad.labels,
     levelCount: progress.LEVEL_COUNT,
     unlockedLevel: progress.getUnlockedLevel(),
     builder: {
@@ -110,6 +119,7 @@ function save() {
     stars: progress.getBestStars(),
     look: wardrobe.getLook(),
     mode: state.mode,
+    settings: settings.getSettings(),
     challenge: challenge.getChallengeSave(),
     myHouses: myHouses.getMyHousesSave(),
   });
@@ -135,7 +145,7 @@ function refreshMenu() {
 
 function startGame() {
   try {
-    game ??= createGame(ui.gameContainer, {
+    game ??= createGame(ui.gameContainer, gamepad, {
       onStatus: (status) => {
         Object.assign(state, status);
         render();
@@ -343,6 +353,25 @@ function wear(kind, id) {
   render();
 }
 
+function openSettings() {
+  state.settingsOpen = true;
+  // The pause is silent, but the volume needs something to listen to.
+  startMusic();
+  render();
+}
+
+function closeSettings() {
+  // Closing the dialog calls this again.
+  if (!state.settingsOpen) return;
+  state.settingsOpen = false;
+  if (state.paused) stopMusic();
+  render();
+}
+
+function applyVolumes() {
+  for (const name of ['music', 'effects']) audio.setVolume(name, settings.getVolume(name));
+}
+
 function setConsentOpen(open) {
   state.consentOpen = open;
   render();
@@ -352,6 +381,14 @@ ui.bindActions({
   openOutfits,
   closeOutfits,
   wear,
+  openSettings,
+  closeSettings,
+  changeSetting: (name, value) => {
+    settings.setSetting(name, value);
+    applyVolumes();
+    save();
+    render();
+  },
   openMenu,
   leaveHouse,
   openBuilder,
@@ -423,6 +460,13 @@ for (const type of ['pointerup', 'keydown']) {
   window.addEventListener(type, () => audio.unlockAudio());
 }
 
+gamepad.onPress(() => audio.unlockAudio());
+bindGamepadMenu(gamepad, {
+  isPlaying: () =>
+    state.screen === 'game' && !state.paused && !state.levelComplete && !state.caught && !state.webglFailed,
+  pause,
+});
+
 // Tablets keep the page alive in the background for days, and bring it back
 // without loading it again.
 document.addEventListener('visibilitychange', refreshMenu);
@@ -437,6 +481,8 @@ progress.restoreBestStars(saved?.stars);
 challenge.restoreChallenge(saved?.challenge);
 myHouses.restoreMyHouses(saved?.myHouses);
 wardrobe.restoreLook(saved?.look, progress.getTotalStars());
+settings.restoreSettings(saved?.settings);
+applyVolumes();
 if (MODES.includes(saved?.mode)) state.mode = saved.mode;
 // Saves from before hard mode only knew easy mode.
 else if (saved?.easyMode === true) state.mode = 'easy';
@@ -446,8 +492,8 @@ i18n.onLanguageChange(() => {
   render();
 });
 state.consentOpen = !storage.hasConsent();
-watchTouchMode((touch) => {
-  state.touch = touch;
+watchControls(gamepad, (controls) => {
+  state.controls = controls;
   render();
 });
 openMenu();

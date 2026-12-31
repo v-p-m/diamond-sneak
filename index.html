@@ -17,6 +17,7 @@
       <div class="menu-settings">
         <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
         <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+        <button type="button" id="btn-settings" class="btn btn-small">⚙️</button>
       </div>
 
       <div class="menu-card">
@@ -96,10 +97,7 @@
         <span id="hud-diamonds" class="hud-pill"></span>
         <span id="hud-key" class="hud-pill" role="img" hidden>🔑</span>
         <span id="hud-time" class="hud-pill hud-time"></span>
-        <div class="hud-settings">
-          <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
-          <button type="button" class="btn btn-small" data-action="toggle-language"></button>
-        </div>
+        <button type="button" class="btn btn-round" data-action="toggle-sound"></button>
       </header>
 
       <!-- src/game.js adds the Three.js canvas here. -->
@@ -110,8 +108,22 @@
           <div class="stick" data-touch="stick" aria-hidden="true">
             <div class="stick-knob" data-touch="knob"></div>
           </div>
-          <button type="button" class="btn touch-button" data-touch="sneak" data-i18n="sneak"></button>
-          <button type="button" class="btn btn-green touch-button" data-touch="jump" data-i18n="jump"></button>
+          <button type="button" class="btn touch-button touch-sneak" data-touch="sneak">
+            <!-- Somebody crouching. -->
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="16" cy="5.2" r="3" fill="currentColor" />
+              <path d="M11.5 9 6.5 15.2l8.2-.7-1.2 6.7h3.6M6.5 15.2l3 5.8H4M11.5 9l3.4 2.7 4.6-.4"
+                fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="sneak"></span>
+          </button>
+          <button type="button" class="btn touch-button touch-jump" data-touch="jump">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 21V4M4.5 11.5 12 4l7.5 7.5"
+                fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-i18n="jump"></span>
+          </button>
         </div>
         <div class="game-messages">
           <div class="game-controls" aria-live="polite">
@@ -141,8 +153,12 @@
       <h2 id="pause-title" data-i18n="paused"></h2>
       <p id="pause-message"></p>
       <ul id="pause-goals" class="goals"></ul>
+      <div class="dialog-options">
+        <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+        <button type="button" id="btn-pause-settings" class="btn btn-small">⚙️ <span data-i18n="settings"></span></button>
+      </div>
       <div class="dialog-actions">
-        <button type="button" id="btn-resume" class="btn btn-green" data-i18n="resume"></button>
+        <button type="button" id="btn-resume" class="btn btn-green" autofocus data-i18n="resume"></button>
         <button type="button" id="btn-start-over" class="btn btn-yellow" data-i18n="startOver"></button>
         <button type="button" id="btn-pause-menu" class="btn"></button>
       </div>
@@ -176,6 +192,26 @@
       <p id="outfits-hint" class="outfits-hint"></p>
       <div class="dialog-actions">
         <button type="button" id="btn-outfits-done" class="btn btn-green" data-i18n="done"></button>
+      </div>
+    </dialog>
+
+    <!-- After the pause dialog, because it can open on top of it. -->
+    <dialog id="dialog-settings" class="dialog" aria-labelledby="settings-title">
+      <h2 id="settings-title" data-i18n="settings"></h2>
+      <div class="settings">
+        <label for="setting-music">🎵 <span data-i18n="setting-music"></span></label>
+        <output for="setting-music"></output>
+        <input type="range" id="setting-music" />
+        <label for="setting-effects">🔔 <span data-i18n="setting-effects"></span></label>
+        <output for="setting-effects"></output>
+        <input type="range" id="setting-effects" />
+        <label for="setting-camera">🎥 <span data-i18n="setting-camera"></span></label>
+        <output for="setting-camera"></output>
+        <input type="range" id="setting-camera" />
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn" data-action="toggle-sound"></button>
+        <button type="button" id="btn-settings-done" class="btn btn-green" data-i18n="done"></button>
       </div>
     </dialog>
 

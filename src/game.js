@@ -24,16 +24,29 @@ const MAX_FRAME_SECONDS = 0.05;
 const CAUGHT_SECONDS = 1.3;
 // How long the hint about the new idea of a house is shown.
 const INTRO_SECONDS = 9;
-const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
+// How long the touch controls of the camera are explained.
+const CAMERA_HINT_SECONDS = 4;
+const NO_CONTROLS = {
+  right: 0,
+  forward: 0,
+  sneak: false,
+  jump: false,
+  interact: false,
+  lookRight: 0,
+  lookDown: 0,
+  zoomIn: 0,
+};
 
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
- * `onStatus` gets { diamondsFound, diamondsTotal, hasKey, prompt, hint, seconds,
- * noticed } when any of them changes. `hint` is a text key or null. `hasKey` is null in a house without a key. `onEscape` gets { seconds, noticed } when the player
- * leaves with all the diamonds, and `onCaught` is called when a homeowner has
- * caught the player.
+ * `gamepad` comes from src/gamepad.js. `onStatus` gets { diamondsFound,
+ * diamondsTotal, hasKey, prompt, hint, cameraHint, seconds, noticed } when any of
+ * them changes. `hint` is a text key or null. `hasKey` is null in a house without
+ * a key. `cameraHint` is false once the camera needs no explaining. `onEscape`
+ * gets { seconds, noticed } when the player leaves with all the diamonds, and
+ * `onCaught` is called when a homeowner has caught the player.
  */
-export function createGame(container, { onStatus, onEscape, onCaught }) {
+export function createGame(container, gamepad, { onStatus, onEscape, onCaught }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.shadowMap.enabled = true;
   // Soft edges. This is the former PCFSoftShadowMap, which three.js has removed.
@@ -58,7 +71,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let robots = null;
   let interactions = null;
 
-  const input = createInput(createTouchControls(container.querySelector('.touch-controls')));
+  const input = createInput(createTouchControls(container.querySelector('.touch-controls')), gamepad);
   const rig = createCameraRig(canvas);
   const tutorial = createTutorial();
   let lastTime = null;
@@ -132,6 +145,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       hasKey: house.lock?.hasKey ?? null,
       prompt: action && { key: action.key, enabled: action.run !== null },
       hint: currentHint(),
+      cameraHint: !rig.used && elapsed < CAMERA_HINT_SECONDS,
       ...runResult(),
     };
     const serialized = JSON.stringify(status);
@@ -145,6 +159,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     lastTime = time;
     const wasCaught = caughtTime !== null;
     const controls = wasCaught ? NO_CONTROLS : readControls();
+    rig.steer(delta, controls);
     if (controls.interact) interactions.current()?.run?.();
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, house.solids);

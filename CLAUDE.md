@@ -9,13 +9,13 @@
 
 ## Game Specifications
 - **Target Audience:** 7+ years old. Bright, colorful, cartoonish Roblox-inspired low-poly 3D aesthetic. No scary elements or violence.
-- **Bilingual In-Game UI (EN / FI):** Instant toggle in Main Menu and HUD:
+- **Bilingual In-Game UI (EN / FI):** Instant toggle in Main Menu and the Pause dialog (not in the HUD, which stays clear for touch controls):
   - Title: "Diamond Sneak" / "Timanttihiippari"
   - Start: "Play" / "Pelaa"
   - HUD: "Diamonds: X/Y" / "Timantit: X/Y"
   - Actions: "[E] Hide" / "[E] Piiloudu", "[E] Leave Hiding" / "[E] Poistu piilosta", "[E] Mess up" / "[E] Sotke", "[E] Escape!" / "[E] Pakene!"
   - States: "Caught!" / "Jäit kiinni!", "Level Complete!" / "Taso läpäisty!", "Try Again" / "Yritä uudelleen", "Next House" / "Seuraava talo"
-- **Storage & Consent:** Save unlocked level progression, best stars, daily challenge badges, the player's own houses, chosen hat and outfit, language and game mode (easy / normal / hard) in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
+- **Storage & Consent:** Save unlocked level progression, best stars, daily challenge badges, the player's own houses, chosen hat and outfit, language, game mode (easy / normal / hard) and settings (music and effects volume, camera speed) in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
 - **Update Checker:** Main menu fetches `./version.json?t=<timestamp>`, compares against `CURRENT_VERSION`, and shows a bilingual `[Update Now]` / `[Päivitä nyt]` button that performs a cache-busted reload while keeping `localStorage`.
 
 ## Modular Roadmap

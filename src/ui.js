@@ -3,6 +3,7 @@
 import { bindBuilder, renderBuilder } from './builder-ui.js';
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
 import { LEVELS } from './levels.js';
+import { SETTINGS } from './settings.js';
 import { onPress } from './touch.js';
 import { WARDROBE } from './wardrobe.js';
 
@@ -40,6 +41,8 @@ const elements = {
   challengeBadges: byId('challenge-badges'),
   outfits: byId('dialog-outfits'),
   outfitsHint: byId('outfits-hint'),
+  settings: byId('dialog-settings'),
+  settingsButton: byId('btn-settings'),
   caught: byId('dialog-caught'),
   caughtMessage: byId('caught-message'),
   pause: byId('dialog-pause'),
@@ -74,6 +77,13 @@ const itemButtons = Object.entries(WARDROBE).flatMap(([kind, items]) => {
   });
 });
 
+/** The sliders of the settings dialog, by the name of the setting. */
+const settingRows = Object.entries(SETTINGS).map(([name, { min, max }]) => {
+  const input = byId(`setting-${name}`);
+  Object.assign(input, { min, max, step: 1 });
+  return { name, input, output: document.querySelector(`output[for="setting-${name}"]`) };
+});
+
 export function bindActions(actions) {
   bindBuilder(actions);
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
@@ -100,6 +110,15 @@ export function bindActions(actions) {
   });
   // Escape closes the dialog without a click on the button.
   elements.outfits.addEventListener('close', () => actions.closeOutfits());
+  onClick('btn-settings', actions.openSettings);
+  onClick('btn-pause-settings', actions.openSettings);
+  onClick('btn-settings-done', actions.closeSettings);
+  elements.settings.addEventListener('close', () => actions.closeSettings());
+  settingRows.forEach(({ name, input }) => {
+    input.addEventListener('input', () => actions.changeSetting(name, Number(input.value)));
+    // Lets the player hear the new volume.
+    if (name === 'effects') input.addEventListener('change', () => actions.clickSound());
+  });
   onClick('btn-update', actions.update);
   onClick('btn-storage', actions.openConsent);
   onClick('btn-consent-accept', actions.acceptStorage);
@@ -109,7 +128,9 @@ export function bindActions(actions) {
     button.addEventListener('click', () => actions.toggleLanguage());
   });
   document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {
-    button.addEventListener('click', () => actions.toggleSound());
+    // In a house it also works while another finger is on the joystick.
+    if (button.closest('.hud')) onPress(button, () => actions.toggleSound());
+    else button.addEventListener('click', () => actions.toggleSound());
   });
   document.querySelectorAll('[data-action="change-mode"]').forEach((button) => {
     button.addEventListener('click', () => actions.changeMode());
@@ -137,7 +158,7 @@ export function bindActions(actions) {
   });
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === 'KeyP' && elements.pause.open) {
+    if (event.code === 'KeyP' && elements.pause.open && !elements.settings.open) {
       actions.resume();
     } else if ((event.code === 'KeyP' || event.code === 'Escape') && !document.querySelector('dialog[open]')) {
       // Otherwise the same key press would close the new dialog again.
@@ -176,6 +197,8 @@ function setDialogOpen(dialog, open) {
 /** Redraw all text and state-dependent parts from the given state. */
 export function render(state) {
   applyTranslations();
+  const touch = state.controls === 'touch';
+  document.documentElement.dataset.controls = state.controls;
 
   document.querySelectorAll('[data-action="toggle-language"]').forEach((button) => {
     // The button names the language it switches to, in that language.
@@ -200,6 +223,7 @@ export function render(state) {
   renderHouses(state);
   renderChallenge(state);
   renderOutfits(state);
+  renderSettings(state);
   renderBuilder(state);
 
   const twist = state.challenge && getTwistText(state.challenge);
@@ -229,17 +253,18 @@ export function render(state) {
   // One thing to read at a time: the tutorial explains the controls too.
   elements.controlsHint.hidden = state.webglFailed || state.hint !== null;
   renderTutorialHint(state);
-  elements.controlsHint.textContent = t(state.touch ? 'controlsTouch' : 'controls');
-  elements.touchControls.hidden = !state.touch || state.webglFailed;
+  elements.controlsHint.textContent = t(CONTROLS_HINTS[state.controls], state.padLabels);
+  // Fades away to leave the middle of a small screen free.
+  elements.controlsHint.classList.toggle('faded', touch && !state.cameraHint);
+  elements.touchControls.hidden = !touch || state.webglFailed;
   // Without running, the player always sneaks.
   elements.sneakButton.hidden = state.challenge?.twist === 'running';
-  elements.gameView.classList.toggle('touch', state.touch);
+  elements.gameView.classList.toggle('touch', touch);
   elements.debugComplete.hidden = !state.debug;
   elements.prompt.hidden = !state.prompt;
   if (state.prompt) {
     const text = t(state.prompt.key);
-    // There is no E key on a phone.
-    const label = state.touch ? text.replace('[E] ', '') : text;
+    const label = text.replace('[E] ', getActionKey(state));
     // Screen readers repeat the prompt whenever it is written.
     if (elements.prompt.textContent !== label) elements.prompt.textContent = label;
     // Without an action the prompt is only a message.
@@ -264,9 +289,27 @@ export function render(state) {
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
   setDialogOpen(elements.pause, state.paused);
 
-  elements.consent.hidden = !state.consentOpen;
+  // Not in a house, where it would cover the touch controls.
+  elements.consent.hidden = !state.consentOpen || state.screen === 'game';
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
+}
+
+const CONTROLS_HINTS = { keyboard: 'controls', touch: 'controlsTouch', gamepad: 'controlsGamepad' };
+
+/** What to press for the action in a prompt. There is no E key on a phone. */
+function getActionKey({ controls, padLabels }) {
+  if (controls === 'touch') return '';
+  return controls === 'gamepad' ? `[${padLabels.action}] ` : '[E] ';
+}
+
+function renderSettings({ settings, settingsOpen }) {
+  elements.settingsButton.setAttribute('aria-label', t('settings'));
+  settingRows.forEach(({ name, input, output }) => {
+    input.value = settings[name];
+    output.textContent = settings[name];
+  });
+  setDialogOpen(elements.settings, settingsOpen);
 }
 
 const TWIST_ICONS = { running: '🐾', lights: '🌙', hiding: '🚪', messes: '🧃' };
@@ -306,12 +349,13 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
   setDialogOpen(elements.outfits, outfitsOpen);
 }
 
-function renderTutorialHint({ hint, touch, webglFailed }) {
+function renderTutorialHint({ hint, controls, padLabels, webglFailed }) {
   const shown = hint !== null && !webglFailed;
   elements.tutorialHint.hidden = !shown;
   if (!shown) return;
-  const touchKey = `${hint}-touch`;
-  const text = `💡 ${t(touch && hasText(touchKey) ? touchKey : hint)}`;
+  // Such as hint-move-touch. The plain text is for the keyboard.
+  const ownKey = `${hint}-${controls}`;
+  const text = `💡 ${t(hasText(ownKey) ? ownKey : hint, padLabels)}`;
   // Screen readers repeat the hint whenever it is written.
   if (elements.tutorialHint.textContent !== text) elements.tutorialHint.textContent = text;
 }

@@ -12,8 +12,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
-- English and Finnish, switched at any time with one button
-- Keyboard and mouse, or touch controls on phones and tablets
+- English and Finnish, switched at any time in the menu or the pause dialog
+- Keyboard and mouse, a game controller, or touch controls on phones and tablets
+- Separate volumes for music and sound effects, and a camera speed
 - Runs in the browser as a static site, with no external services
 
 ## How to play
@@ -92,19 +93,29 @@ three modes. They all earn the same stars.
   up quicker. A homeowner who catches a glimpse of you also comes to look, so get
   away and hide.
 
-| Action | Keyboard and mouse | Touch |
-| --- | --- | --- |
-| Move | WASD or arrow keys | Joystick |
-| Sneak | Hold Shift | Tap **Sneak** to switch on or off |
-| Jump | Space | **Jump** button |
-| Hide, mess up, unlock, switch off a light, escape | E, or click the yellow button | Tap the yellow button |
-| Look around | Drag | Drag the picture |
-| Zoom | Scroll | Pinch |
-| Pause | P or Escape, or the pause button | Pause button |
+| Action | Keyboard and mouse | Touch | Game controller (Xbox / PlayStation) |
+| --- | --- | --- | --- |
+| Move | WASD or arrow keys | Joystick | Left stick or the cross |
+| Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
+| Jump | Space | **Jump** button | A / ✕ |
+| Hide, mess up, unlock, switch off a light, escape | E, or click the yellow button | Tap the yellow button | X or Y / □ or △ |
+| Look around | Drag | Drag the picture | Right stick |
+| Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
+| Pause | P or Escape, or the pause button | Pause button | Menu / Options |
 
-The touch controls appear on touch devices, and disappear when a key is
-pressed. The speaker button turns the sound and the
-music off and on.
+The touch controls appear on touch devices, and disappear when a key or a button
+of a controller is pressed. The reminder about looking around fades away after
+four seconds, or as soon as the camera is moved. The speaker button turns the
+sound and the music off and on.
+
+**Settings** (⚙️ in the main menu, and in the pause dialog) has the volumes of the
+music and the sound effects, and the speed of the camera.
+
+A controller also works in the menus: move with the left stick or the cross,
+choose with A / ✕ and go back with B / ○. Left and right move a slider. On the
+floor plan of the house builder, A / ✕ builds and B / ○ goes to the tools. The
+browser finds a controller when one of its buttons is pressed. If the browser does
+not know its layout, only the left stick and the four round buttons are used.
 
 ## Development
 
@@ -138,10 +149,11 @@ into the build. Nothing is loaded from a CDN.
 - **Daily challenge:** the same date gives the same challenge, every house gets
   every fair twist, and there is one badge a day.
 - **House builder:** the rules for building, the checks before playing, and saving.
-- **Logic:** collision, sight, noise, two homeowners, touch controls, texts, and saving only
+- **Logic:** collision, sight, noise, two homeowners, touch controls, game controllers, the camera, settings, texts, and saving only
   after the player agrees.
 - **Browser:** the built game is opened in headless Chromium, every house is
-  started, and a new house is built with the mouse. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
+  started, a new house is built with the mouse, and a house is played with many fingers and a
+  game controller. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
   use another one. Port 4173 must be free, so stop `npm run preview` first.
 
 To test only the houses, run `node --test test/houses.test.js`.
@@ -165,11 +177,11 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the houses the player has built, the stars, the challenge badges, the hat and outfit, the language and the game mode are kept in
+houses, the houses the player has built, the stars, the challenge badges, the hat and outfit, the language, the game mode and the settings are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
-changed under **Storage settings** in the main menu. The sound setting is never
-saved. Nothing is sent to a server.
+changed under **Storage settings** in the main menu. The speaker button is never
+saved, but the volumes are. Nothing is sent to a server.
 
 ## Project structure
 
@@ -193,7 +205,9 @@ saved. Nothing is sent to a server.
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
 | `src/camera.js`, `src/fading.js` | Third-person camera, and fading of things that block the view |
 | `src/menu-scene.js` | The living 3D picture behind the main menu |
-| `src/input.js`, `src/touch.js` | Keyboard and touch controls |
+| `src/settings.js` | Volumes and camera speed |
+| `src/input.js`, `src/touch.js`, `src/gamepad.js` | Keyboard, touch controls and game controllers |
+| `src/gamepad-menu.js` | Using the menus with a game controller |
 | `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
 | `src/squeaks.js` | Floor tiles that squeak |

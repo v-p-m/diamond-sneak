@@ -1,7 +1,7 @@
 ---
 type: Application System
-title: "Keyboard and touch input"
-description: "How keys, joystick and buttons become one set of controls per frame, and why touch release handling is redundant."
+title: "Keyboard, touch and game controller input"
+description: "How keys, joysticks and buttons become one set of controls per frame, and why touch release handling is redundant."
 tags: [input, touch]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
@@ -12,7 +12,7 @@ sources:
   - { resource: "git commit d72dee5" }
 ---
 
-`createInput().read()` returns `{ right, forward, sneak, jump, interact }` once per frame, combining the keyboard and touch. [Player movement](../gameplay/player-movement.md) sees no difference between them.
+`createInput().read()` returns `{ right, forward, sneak, jump, interact, lookRight, lookDown, zoomIn }` once per frame, combining the keyboard, touch and game controllers. The last three only come from controllers and go to `rig.steer()` in `src/camera.js`. [Player movement](../gameplay/player-movement.md) sees no difference between them.
 
 # Keyboard
 
@@ -22,7 +22,19 @@ sources:
 
 `createTouchControls()` in `src/touch.js` runs the joystick, a sneak **switch** (holding it would take a third finger) and jump. Camera drag and pinch are in `src/camera.js`.
 
-`watchTouchMode()` follows the last thing used: a touch shows the controls, a key press hides them. A pressed game key also resets the touch controls, so nothing hidden stays switched on.
+`watchControls()` follows the last thing used, as `state.controls`: a touch shows the controls, a key press or a controller hides them. A pressed game key also resets the touch controls, so nothing hidden stays switched on.
+
+Each finger belongs to the element it started on: the stick, a button or the canvas. The HUD lies on top of the canvas and lets drags through (`pointer-events: none`), except on its buttons. Buttons that are used while playing need `onPress()`, since browsers send no click while another finger is down.
+
+The sizes and places are variables of `.touch-controls` in `src/style.css`. Both sides have the same margin, and the jump button is 25% larger than the sneak button.
+
+# Game controllers
+
+`createGamepad()` in `src/gamepad.js` looks at the controllers on every frame, only while one is connected. It gives the state of the sticks, and calls `onPress()` handlers with names such as `south` (A or ✕).
+
+- `release()` makes held buttons do nothing until they are let go. Without it, the press on "Play" would also be a jump.
+- With a layout that the browser does not know, only the left stick and four buttons are used. A trigger at rest could otherwise spin the camera.
+- `src/gamepad-menu.js` moves the keyboard focus in the menus, the dialogs and the house builder. A new button or slider works without changes there.
 
 # Do not simplify the release handling
 

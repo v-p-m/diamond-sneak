@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records what the code contains after phase 16.
+The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records what the code contains after phase 17.
 
-# Done: phases 1 to 16
+# Done: phases 1 to 17
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ The roadmap, with the planned phases, is in `docs/roadmap.md`. This page records
 | 14 | Houses 8 to 10, two homeowners | [Houses](../levels/houses.md), [AI](../gameplay/homeowner-ai.md) |
 | 15 | Daily challenge | [Progression](../progression/progression-and-modes.md) |
 | 16 | House builder | [House builder](../levels/house-builder.md) |
+| 17 | Settings, game controllers, touch layout | [Input](../interface/input.md), [audio](../interface/audio.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
 

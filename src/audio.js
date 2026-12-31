@@ -11,8 +11,13 @@ const ATTACK_SECONDS = 0.008;
 
 let context = null;
 let output = null;
+let effectsOutput = null;
 let musicOutput = null;
+// Fades the music, on top of the volume that the player has chosen.
+let musicFade = null;
 let musicVolume = 1;
+// Chosen by the player, from 0 to 1.
+const volumes = { effects: 1, music: 1 };
 let noiseBuffer = null;
 let muted = false;
 
@@ -23,10 +28,15 @@ function createContext() {
   output = context.createGain();
   output.gain.value = muted ? 0 : MASTER_VOLUME;
   output.connect(compressor).connect(context.destination);
-  // The music has a volume of its own, so that it can fade.
+  effectsOutput = context.createGain();
+  effectsOutput.gain.value = volumes.effects;
+  effectsOutput.connect(output);
   musicOutput = context.createGain();
-  musicOutput.gain.value = musicVolume;
+  musicOutput.gain.value = volumes.music;
   musicOutput.connect(output);
+  musicFade = context.createGain();
+  musicFade.gain.value = musicVolume;
+  musicFade.connect(musicOutput);
 
   noiseBuffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
   const samples = noiseBuffer.getChannelData(0);
@@ -34,7 +44,7 @@ function createContext() {
 }
 
 /** Start `source`, fade it out over `duration`, and send it to the speakers. */
-function playSource(source, lastNode, { at = 0, duration, volume, destination = output }) {
+function playSource(source, lastNode, { at = 0, duration, volume, destination = effectsOutput }) {
   const start = context.currentTime + at;
   const envelope = context.createGain();
   envelope.gain.setValueAtTime(SILENCE, start);
@@ -206,7 +216,7 @@ export function getAudioTime() {
 const toMusicOptions = ({ time, ...options }) => ({
   ...options,
   at: Math.max(time - context.currentTime, 0),
-  destination: musicOutput,
+  destination: musicFade,
 });
 
 export function playMusicNote(options) {
@@ -218,11 +228,18 @@ export function playMusicTick(options) {
   if (!muted) noise(toMusicOptions({ from: 5200, to: 4200, q: 1.5, duration: 0.05, ...options }));
 }
 
-/** Change the volume of the music, from 0 to 1. */
+/** Fade the music in or out. `volume` runs from 0 to 1. */
 export function fadeMusic(volume, seconds) {
   musicVolume = volume;
   // The time constant: after three of them the change is almost complete.
-  if (context) musicOutput.gain.setTargetAtTime(volume, context.currentTime, seconds / 3);
+  if (context) musicFade.gain.setTargetAtTime(volume, context.currentTime, seconds / 3);
+}
+
+/** Set how loud the player wants the 'music' or the 'effects', from 0 to 1. */
+export function setVolume(name, volume) {
+  volumes[name] = volume;
+  const node = name === 'music' ? musicOutput : effectsOutput;
+  node?.gain.setTargetAtTime(volume, context.currentTime, 0.01);
 }
 
 export function isMuted() {

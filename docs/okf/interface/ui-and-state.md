@@ -26,14 +26,16 @@ Buttons that exist in several places (language, sound, mode) use `data-action` a
 
 - **Dialogs** are native `<dialog>` elements opened with `showModal()`. Escape would close them without a state change, so `complete` and `caught` treat it as leaving the house (to the menu, or to the builder from the player's own house), and closing `pause` resumes the game.
 - **P and Escape** open the pause dialog only when no dialog is open. `preventDefault()` keeps the same key press from closing it again.
-- **`onPress()`** from `src/touch.js` is used instead of `click` for the prompt and pause buttons, because browsers send no click while another finger is on the joystick.
+- **`onPress()`** from `src/touch.js` is used instead of `click` for the prompt, the pause button and the speaker button of the HUD, because browsers send no click while another finger is on the joystick.
 - **Screen readers** announce the prompt and the hint whenever their text is written, so `render()` writes them only when they change.
+- **The settings dialog can open on top of the pause dialog.** It must come after it in `index.html`, because `src/gamepad-menu.js` takes the last open dialog as the top one.
+- The question about saving is not shown in a house, where it would cover the touch controls. It waits in the menu.
 - Buttons outside `.game-controls` get a click sound automatically.
 - The house list is rebuilt on every render. Do not keep references to its buttons.
 
 # Text shown by situation
 
-The touch layout removes `[E] ` from prompts, since a phone has no E key. The controls hint gives way to a [tutorial hint](tutorial-and-hints.md), so there is one thing to read at a time.
+The touch layout removes `[E] ` from prompts, since a phone has no E key. With a game controller it becomes the name of the button, such as `[X] `. The controls hint gives way to a [tutorial hint](tutorial-and-hints.md), so there is one thing to read at a time.
 
 # Debug button
 

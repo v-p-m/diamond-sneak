@@ -10,18 +10,11 @@ phase is finished, move it to **Done**.
 | 14 | More houses | Done |
 | 15 | Daily challenge | Done |
 | 16 | House builder | Done |
-| 17 | Settings and accessibility | Next |
+| 17 | Settings and accessibility | Done |
 
 ## Planned
 
-### Phase 17: Settings and accessibility
-
-- Separate volumes for music and sound effects.
-- Camera sensitivity.
-- Gamepad support.
-
-**Done when:** all settings work in both languages, and are saved only after
-storage consent.
+Nothing at the moment.
 
 ## Done
 
@@ -41,3 +34,4 @@ storage consent.
 14. **Phase 14:** Three houses that combine earlier ideas: a night house with squeaky floors, a locked room with a robot vacuum around the key, and a house with two homeowners (`src/homeowners.js`). New tests sneak through every house in easy, normal and hard mode without being seen.
 15. **Phase 15:** Daily challenge (`src/challenge.js`): the date picks a house and a twist (no running, lights out, no hiding or no messes), with one badge a day. It does not change stars or unlocked houses. New tests sneak through the houses without hiding.
 16. **Phase 16:** House builder (`src/blueprint.js`, `src/my-houses.js`, `src/builder-ui.js`): three houses of the player's own on a grid of 12 x 10 cells, with walls, furniture, hiding spots, messes, diamonds and the footsteps of the homeowner. The house checks moved to `src/house-check.js`, and tell in friendly words what to repair before the house can be played. Own houses give no stars. Locks, robots, light switches, squeaky tiles and a second homeowner cannot be built.
+17. **Phase 17:** Settings (`src/settings.js`): separate volumes for music and sound effects, and the camera speed, in a dialog in the main menu and the pause dialog, saved only after consent. Game controllers (`src/gamepad.js`) work in the houses, and in all menus and the house builder (`src/gamepad-menu.js`). The touch controls and the HUD were rearranged for thumbs, and the language button moved from the HUD to the pause dialog.

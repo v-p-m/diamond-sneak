@@ -23,7 +23,8 @@ Every sound is generated in `src/audio.js`. There are no sound files. To add one
 
 - Browsers allow sound only after a user action. `main.js` calls `unlockAudio()` on every `pointerup` and `keydown`, which also wakes sound that a phone has paused.
 - Before that, `playSound()` does nothing. **A misspelt name throws only once sound is running and not muted**, so test with sound on.
-- Mute is not saved, by design: the README says the sound setting is never saved.
+- Mute is not saved, by design. The volumes of the music and the effects are, see `src/settings.js`. `setVolume()` sets them, each on a gain node of its own.
+- The music fades on a separate node, so `fadeMusic()` never changes the volume that the player chose.
 - Sounds stay friendly. The code calls the `caught` sound "a silly trombone, not a scary alarm".
 
 # Music
@@ -33,6 +34,6 @@ Every sound is generated in `src/audio.js`. There are no sound files. To add one
 There are two tunes of eight bars: a calm music box and a tiptoeing one. The tension, from 0 to 1, blends between them and raises the tempo. It rises quickly and falls slowly.
 
 - `getTension()` in `src/ai.js` decides the tension: how close the homeowner is, whether they are looking for the player, and how much they have seen. It is 0 while they are busy with a mess. `src/game.js` passes it on every frame.
-- `main.js` starts the music in the menu and in a house, and stops it for the pause and level complete dialogs. `src/game.js` stops it at the moment of a catch, so that the trombone is heard.
+- `main.js` starts the music in the menu and in a house, and stops it for the pause and level complete dialogs. It plays while the settings are open on top of the pause dialog, so that the volume can be heard. `src/game.js` stops it at the moment of a catch, so that the trombone is heard.
 - No notes are made in a hidden tab or while muted.
 - Keep it quieter than the effects, and never scary: no low drones and no harsh chords.
