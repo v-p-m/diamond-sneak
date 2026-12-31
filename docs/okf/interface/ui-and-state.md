@@ -44,6 +44,7 @@ Texts name keys in brackets, such as `[Shift] Sneak`. `splitKeys()` in `src/icon
 - **Screen readers** announce the prompt and the hint whenever their text is written, so `render()` writes them only when they change.
 - **The settings dialog can open on top of the pause dialog.** It must come after it in `index.html`, because `src/gamepad-menu.js` takes the last open dialog as the top one.
 - The question about saving is not shown in a house, where it would cover the touch controls. It waits in the menu.
+- **The game picture fills the whole screen of a phone.** `.game` has no padding for the notch and the home bar. Everything on top of the picture adds `--safe-top`, `--safe-right`, `--safe-bottom` or `--safe-left` to its own distance from the edge, and so must anything new there. `test/browser.test.js` checks this with the insets of an iPhone.
 - **The menu does not scroll on a phone on its side.** The card becomes a grid with the houses on the right, down to 568 x 320. The houses are in five columns, and there is height for three rows, so a 16th house needs another layout. Something new in the card needs a place in that grid in `src/style.css`; `test/browser.test.js` checks that everything fits in both languages. The question about saving still adds its own height until it is answered.
 - Buttons outside `.game-controls` get a click sound automatically.
 - The house list is rebuilt on every render. Do not keep references to its buttons.

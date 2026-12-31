@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: The game picture [fills the whole screen](interface/ui-and-state.md) of a phone with a notch, and only the buttons keep clear of it.
 * **Update**: Phase 24: a caught player is [thrown out into the yard](architecture/game-loop.md), `src/kick-out.js`, instead of seeing a dialog. The mode button is in the pause dialog, and `setMode()` works in the middle of a try.
 * **Update**: Phase 23: the player starts in the yard and walks in and out through the [front door](gameplay/interactive-objects.md), `src/front-door.js`. `openDoor` replaces `escape`.
 * **Update**: Phases 23 to 27 are planned in `docs/roadmap.md`: a front door to walk through, getting kicked out, and a car between the houses.

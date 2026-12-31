@@ -403,6 +403,32 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the picture fills a phone with a notch, and the buttons keep clear of it', async () => {
+    const setSafeArea = (insets) => game.send('Emulation.setSafeAreaInsetsOverride', { insets });
+    // An iPhone 13 mini on its side and upright.
+    for (const [width, height, insets] of [
+      [812, 375, { top: 0, left: 50, right: 50, bottom: 21 }],
+      [375, 812, { top: 50, left: 0, right: 0, bottom: 34 }],
+    ]) {
+      const size = `${width} x ${height}`;
+      await game.resize({ width, height });
+      await setSafeArea(insets);
+      // The canvas follows on the next frame.
+      await game.waitFor(`(() => {
+        const { x, y, width, height } = document.querySelector('.game-view canvas').getBoundingClientRect();
+        return x === 0 && y === 0 && width === ${width} && height === ${height};
+      })()`);
+      for (const selector of ['#btn-pause', '.hud .btn-round', '.stick', '.touch-sneak', '.touch-jump', '.game-messages', '#btn-debug-complete']) {
+        const box = await getBox(selector);
+        assert.ok(box.x >= insets.left && box.right >= insets.right, `${size}: ${selector} is at the side`);
+        assert.ok(box.y >= insets.top && box.bottom >= insets.bottom, `${size}: ${selector} is at the edge`);
+      }
+    }
+    await setSafeArea({});
+    await game.resize({ width: 844, height: 390 });
+    assert.deepEqual(game.errors, []);
+  });
+
   test('language and settings are in the pause dialog', async () => {
     assert.equal(await game.evaluate(`document.querySelector('.hud [data-action="toggle-language"]')`), null);
     await click('#btn-pause');

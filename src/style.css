@@ -1216,7 +1216,7 @@ h3 {
 .hud {
   /* On top of the picture, so that drags beside the buttons turn the camera. */
   position: absolute;
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+  inset: var(--safe-top) var(--safe-right) auto var(--safe-left);
   z-index: 1;
   pointer-events: none;
   padding: 12px 72px 12px 12px;
@@ -1312,11 +1312,14 @@ kbd {
 .game {
   /* The height of the buttons at the top. */
   --hud: 72px;
+  /* The picture fills the whole screen. Only what is on top of it keeps clear of
+     the notch and the home bar of a phone. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   position: relative;
   height: 100dvh;
-  /* Keep clear of the notch and the home bar of a phone. */
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
   /* Taps, drags and long presses are for playing, not for zooming, scrolling or
      selecting. */
   touch-action: none;
@@ -1380,13 +1383,14 @@ kbd {
 
 .game-view .btn-debug {
   position: absolute;
-  top: var(--hud);
-  right: 12px;
+  top: calc(var(--safe-top) + var(--hud));
+  right: calc(var(--safe-right) + 12px);
 }
 
 .game-messages {
   position: absolute;
-  inset: auto 12px 12px;
+  inset: auto calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px)
+    calc(var(--safe-left) + 12px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1434,7 +1438,8 @@ kbd {
   --arc-y: 84px;
   --arc-action: 104px;
   position: absolute;
-  inset: auto var(--margin) var(--margin);
+  inset: auto calc(var(--safe-right) + var(--margin)) calc(var(--safe-bottom) + var(--margin))
+    calc(var(--safe-left) + var(--margin));
   height: var(--stick);
   /* Drags between the controls still turn the camera. */
   pointer-events: none;
@@ -1610,8 +1615,8 @@ kbd {
 
 /* On touch screens the messages move out of the way of the controls. */
 .touch .game-messages {
-  top: var(--hud);
-  bottom: 220px;
+  top: calc(var(--safe-top) + var(--hud));
+  bottom: calc(var(--safe-bottom) + 220px);
   /* On a very low screen, grow downwards instead of up under the HUD. */
   min-height: fit-content;
   flex-direction: column-reverse;
@@ -1621,7 +1626,8 @@ kbd {
 /* On a phone on its side there is room between the controls instead. */
 @media (min-width: 640px) {
   .touch .game-messages {
-    inset: var(--hud) 204px 16px;
+    inset: calc(var(--safe-top) + var(--hud)) calc(var(--safe-right) + 204px)
+      calc(var(--safe-bottom) + 16px) calc(var(--safe-left) + 204px);
   }
 }
 
@@ -1745,7 +1751,7 @@ kbd {
   }
 
   .game-messages {
-    bottom: 20px;
+    bottom: calc(var(--safe-bottom) + 20px);
   }
 }
 
