@@ -209,6 +209,8 @@ export function render(state) {
     const isEnglish = getLanguage() === 'en';
     button.textContent = isEnglish ? 'Suomeksi' : 'In English';
     button.lang = isEnglish ? 'fi' : 'en';
+    // Shown by src/style.css in the menu when the card is narrow.
+    button.dataset.short = isEnglish ? 'FI' : 'EN';
   });
 
   document.querySelectorAll('[data-action="toggle-sound"]').forEach((button) => {

@@ -19,14 +19,15 @@
       <!-- src/menu-scene.js adds the Three.js canvas here, but not on phones. -->
       <div id="menu-scene" class="menu-scene" aria-hidden="true"></div>
 
-      <div class="menu-settings">
-        <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
-        <button type="button" class="btn btn-small" data-action="toggle-language"></button>
-        <button type="button" id="btn-settings" class="btn btn-small"><span data-icon="gear"></span></button>
-      </div>
-
       <div class="menu-card">
-        <div class="logo"><span data-icon="diamond"></span></div>
+        <div class="menu-top">
+          <div class="menu-top-left">
+            <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
+            <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+          </div>
+          <div class="logo"><span data-icon="diamond"></span></div>
+          <button type="button" id="btn-settings" class="btn btn-small"><span data-icon="gear"></span></button>
+        </div>
         <h1 class="game-title" data-i18n="title"></h1>
         <p class="tagline" data-i18n="tagline"></p>
 

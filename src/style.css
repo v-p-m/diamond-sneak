@@ -272,11 +272,6 @@ h3 {
   }
 }
 
-.menu-settings {
-  align-self: flex-end;
-}
-
-.menu-settings,
 .hud-settings {
   display: flex;
   gap: 12px;
@@ -305,6 +300,59 @@ h3 {
   text-align: center;
   /* The outline of the focused button. */
   --focus: #5ff2ff;
+}
+
+/* The sides are equally wide, which keeps the diamond in the middle. */
+.menu-top {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+}
+
+.menu-top-left {
+  display: flex;
+  gap: 8px;
+}
+
+.menu-top .btn {
+  --face: rgb(15 23 42 / 65%);
+  --lip: rgb(15 23 42 / 90%);
+  --gloss: rgb(255 255 255 / 12%);
+  --depth: 3px;
+  padding: 8px 14px;
+  border: 1.5px solid rgb(129 140 248 / 40%);
+  border-radius: 999px;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.menu-top #btn-settings {
+  justify-self: end;
+}
+
+/* White icons, because their dark outline does not show on these buttons. */
+.menu-top .btn .icon > :not([fill='none']) {
+  fill: #fff;
+}
+
+.menu-top .btn .icon > [fill='none'] {
+  stroke: #fff;
+}
+
+.menu-top .btn .icon > circle {
+  fill: #1e1b4b;
+}
+
+/* The cross of the muted speaker. */
+.menu-top .btn [data-icon='soundOff'] > [fill='none'] {
+  stroke: #ff8a8a;
+}
+
+@media (hover: hover) {
+  .menu-top .btn:hover {
+    border-color: #ffd43b;
+  }
 }
 
 .game-title {
@@ -588,8 +636,26 @@ h3 {
   filter: drop-shadow(0 0 1px #dbe3ff) drop-shadow(0 0 1px #dbe3ff);
 }
 
-/* A narrow card has two houses side by side. */
+/* A narrow card has two houses side by side, and FI or EN beside the diamond. */
 @container (max-width: 400px) {
+  .menu-top .btn {
+    min-width: 44px;
+    padding: 8px;
+  }
+
+  .menu-top-left {
+    gap: 6px;
+  }
+
+  .menu-top [data-action='toggle-language'] {
+    font-size: 0;
+  }
+
+  .menu-top [data-action='toggle-language']::before {
+    content: attr(data-short);
+    font-size: 1rem;
+  }
+
   .house-list {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -651,15 +717,6 @@ h3 {
   --focus: #5ff2ff;
 }
 
-/* With room beside the card, the buttons do not push it down. */
-@media (min-width: 900px) {
-  .menu-settings {
-    position: absolute;
-    top: max(12px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
-  }
-}
-
 /* Phones. src/viewport.js has the same query, and keeps the 3D picture off. */
 @media (max-width: 767.98px), (max-height: 599.98px) {
   .menu-scene {
@@ -673,8 +730,8 @@ h3 {
 
 /*
  * A phone on its side: everything fits on the screen without scrolling. The
- * card has the buttons on the left and the houses on the right. The settings and
- * the footer lie on the card, above and below the houses.
+ * card has the buttons on the left and the houses on the right. The settings are
+ * above the houses, and the footer lies on the card below them.
  */
 @media (orientation: landscape) and (max-height: 599.98px) and (min-width: 560px) {
   .menu {
@@ -691,23 +748,9 @@ h3 {
       max(var(--edge-gap), env(safe-area-inset-bottom)) max(var(--edge-gap), env(safe-area-inset-left));
   }
 
-  .menu-settings,
   .menu-card,
   .menu-footer {
     grid-area: 1 / 1;
-  }
-
-  .menu-settings {
-    position: static;
-    z-index: 1;
-    place-self: start end;
-    margin: 10px 13px;
-    gap: 8px;
-  }
-
-  .menu-settings .btn {
-    padding: 6px 12px;
-    font-size: 0.85rem;
   }
 
   .menu-card {
@@ -824,9 +867,24 @@ h3 {
     line-height: 1.1;
   }
 
+  .menu-card > .menu-top,
   .menu-card > .house-heading,
   .menu-card > .house-list {
     grid-column: 2;
+  }
+
+  .menu-top {
+    grid-row: 1;
+    z-index: 1;
+    width: auto;
+    justify-self: end;
+    display: flex;
+    gap: 8px;
+  }
+
+  .menu-top .btn {
+    padding: 6px 12px;
+    font-size: 0.85rem;
   }
 
   .house-heading {
