@@ -1,12 +1,15 @@
 // Application entry point: owns the state and connects the modules.
 
 import * as audio from './audio.js';
+import { createLayout, findMissing } from './blueprint.js';
 import * as challenge from './challenge.js';
 import { createGame } from './game.js';
+import { checkHouse } from './house-check.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import { createMenuScene } from './menu-scene.js';
 import { startMusic, stopMusic } from './music.js';
+import * as myHouses from './my-houses.js';
 import * as progress from './progress.js';
 import * as storage from './storage.js';
 import { watchTouchMode } from './touch.js';
@@ -27,6 +30,18 @@ const state = {
   // The daily challenge on the menu, and the one being played, if any.
   today: challenge.getChallenge(new Date()),
   challenge: null,
+  // The number of the player's own house being played, from 0, or null.
+  myHouse: null,
+  // The page for building houses, see src/builder-ui.js.
+  builder: {
+    index: 0,
+    tool: 'wall',
+    // Why the last tap built nothing, or null.
+    problem: null,
+    // What the house checks found.
+    problems: [],
+    checking: false,
+  },
   // Whether the last try gave a new badge.
   newBadge: false,
   levelComplete: false,
@@ -55,6 +70,8 @@ const state = {
   updating: false,
 };
 
+// The house being played, as in src/levels.js.
+let layout = null;
 // Created when the first level starts, so the menu also works without WebGL.
 let game = null;
 // Created after the menu has been drawn. Stays null without WebGL.
@@ -69,7 +86,13 @@ function render() {
     muted: audio.isMuted(),
     levelCount: progress.LEVEL_COUNT,
     unlockedLevel: progress.getUnlockedLevel(),
-    hasNextLevel: !state.challenge && progress.hasNextLevel(state.level),
+    builder: {
+      ...state.builder,
+      blueprint: myHouses.getBlueprint(state.builder.index),
+      canUndo: myHouses.canUndo(state.builder.index),
+    },
+    canSave: storage.hasConsent(),
+    hasNextLevel: !state.challenge && state.myHouse === null && progress.hasNextLevel(state.level),
     badges: challenge.getBadges(),
     todayDone: challenge.hasBadge(state.today),
     bestStars: progress.getBestStars(),
@@ -88,6 +111,7 @@ function save() {
     look: wardrobe.getLook(),
     mode: state.mode,
     challenge: challenge.getChallengeSave(),
+    myHouses: myHouses.getMyHousesSave(),
   });
 }
 
@@ -125,7 +149,7 @@ function startGame() {
     render();
     return;
   }
-  game.start(LEVELS[state.level - 1], {
+  game.start(layout, {
     mode: state.mode,
     look: wardrobe.getLook(),
     twist: state.challenge?.twist,
@@ -149,6 +173,7 @@ function openMenu() {
   game?.stop();
   state.screen = 'menu';
   state.challenge = null;
+  state.myHouse = null;
   state.today = challenge.getChallenge(new Date());
   state.levelComplete = false;
   state.caught = false;
@@ -170,10 +195,17 @@ function startChallenge(today) {
 }
 
 function openHouse(level, dailyChallenge) {
-  menuScene?.stop();
-  state.screen = 'game';
   state.level = level;
   state.challenge = dailyChallenge;
+  state.myHouse = null;
+  layout = LEVELS[level - 1];
+  enterHouse();
+}
+
+/** Start the current layout from the beginning. */
+function enterHouse() {
+  menuScene?.stop();
+  state.screen = 'game';
   state.levelComplete = false;
   state.caught = false;
   state.paused = false;
@@ -181,6 +213,60 @@ function openHouse(level, dailyChallenge) {
   startMusic();
   render();
   startGame();
+}
+
+/** Open the page for building, with the house that was there last by default. */
+function openBuilder(index = state.builder.index) {
+  game?.stop();
+  menuScene?.stop();
+  state.screen = 'builder';
+  state.challenge = null;
+  state.myHouse = null;
+  state.levelComplete = false;
+  state.caught = false;
+  state.paused = false;
+  Object.assign(state.builder, { index, problem: null, problems: [], checking: false });
+  startMusic();
+  render();
+}
+
+/** Back to where the house was chosen. */
+function leaveHouse() {
+  if (state.myHouse === null) openMenu();
+  else openBuilder();
+}
+
+/** Save and show the house on the plan. `problem` is why nothing was built, or null. */
+function showMyHouse(problem = null) {
+  Object.assign(state.builder, { problem, problems: [], checking: false });
+  save();
+  render();
+}
+
+/** Check the house that is being built, and play it if it can be finished. */
+function playMyHouse() {
+  const { builder } = state;
+  if (builder.checking) return;
+  const blueprint = myHouses.getBlueprint(builder.index);
+  Object.assign(builder, { problem: null, problems: findMissing(blueprint) });
+  builder.checking = builder.problems.length === 0;
+  render();
+  if (!builder.checking) return;
+  // The check takes a moment, so let the message about it appear first.
+  requestAnimationFrame(() => setTimeout(() => {
+    // The player may have left the page or opened another house.
+    if (state.screen !== 'builder' || !builder.checking) return;
+    const checked = createLayout(blueprint, builder.index);
+    builder.problems = checkHouse(checked, state.mode);
+    builder.checking = false;
+    if (builder.problems.length > 0) {
+      render();
+      return;
+    }
+    state.myHouse = builder.index;
+    layout = checked;
+    enterHouse();
+  }));
 }
 
 function pause() {
@@ -205,7 +291,10 @@ function completeLevel(result) {
   game?.stop();
   stopMusic();
   Object.assign(state, result);
-  if (state.challenge) {
+  // A house of the player gives nothing: it could be a very easy one.
+  if (state.myHouse !== null) {
+    state.newItems = [];
+  } else if (state.challenge) {
     state.newBadge = challenge.completeChallenge(state.challenge);
   } else {
     const starsBefore = progress.getTotalStars();
@@ -264,6 +353,28 @@ ui.bindActions({
   closeOutfits,
   wear,
   openMenu,
+  leaveHouse,
+  openBuilder,
+  playMyHouse,
+  chooseTool: (tool) => {
+    Object.assign(state.builder, { tool, problem: null, problems: [] });
+    render();
+  },
+  startBuilding: (cell) => {
+    showMyHouse(myHouses.startBuilding(state.builder.index, state.builder.tool, cell));
+  },
+  continueBuilding: (cell) => {
+    if (myHouses.continueBuilding(state.builder.index, cell)) showMyHouse();
+  },
+  undoBuilding: () => {
+    myHouses.undo(state.builder.index);
+    showMyHouse();
+  },
+  clearBuilding: () => {
+    myHouses.clear(state.builder.index);
+    showMyHouse();
+  },
+  redraw: render,
   startLevel,
   pause,
   resume,
@@ -271,11 +382,13 @@ ui.bindActions({
   interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
   playChallenge: () => startChallenge(state.today),
-  tryAgain: () => (state.challenge ? startChallenge(state.challenge) : startLevel(state.level)),
+  tryAgain: () => enterHouse(),
   nextLevel: () => startLevel(state.level + 1),
   toggleLanguage: i18n.toggleLanguage,
   changeMode: () => {
     state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
+    // What the checks found may be fine in another mode.
+    state.builder.problems = [];
     save();
     render();
   },
@@ -322,6 +435,7 @@ const saved = storage.loadSave();
 progress.restoreUnlockedLevel(saved?.unlockedLevel);
 progress.restoreBestStars(saved?.stars);
 challenge.restoreChallenge(saved?.challenge);
+myHouses.restoreMyHouses(saved?.myHouses);
 wardrobe.restoreLook(saved?.look, progress.getTotalStars());
 if (MODES.includes(saved?.mode)) state.mode = saved.mode;
 // Saves from before hard mode only knew easy mode.

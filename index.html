@@ -47,6 +47,7 @@
           </span>
           <span id="challenge-badges" class="challenge-badges" role="img"></span>
         </button>
+        <button type="button" id="btn-builder" class="btn btn-builder">🔨 <span data-i18n="buildHouse"></span></button>
         <div class="house-heading">
           <h2 data-i18n="chooseHouse"></h2>
           <span class="star-total" role="img"></span>
@@ -60,10 +61,37 @@
       </footer>
     </main>
 
+    <!-- src/builder-ui.js fills in the tabs, the plan and the tools. -->
+    <main id="screen-builder" class="screen builder" hidden>
+      <header class="builder-bar">
+        <button type="button" id="btn-builder-menu" class="btn btn-small" data-i18n="menu"></button>
+        <div id="builder-tabs" class="builder-tabs"></div>
+        <div class="hud-settings">
+          <button type="button" class="btn btn-small" data-action="toggle-sound"></button>
+          <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+        </div>
+      </header>
+      <div class="builder-body">
+        <svg id="builder-plan" class="builder-plan" tabindex="0" role="application"></svg>
+        <div class="builder-side">
+          <div id="builder-message" class="builder-message" aria-live="polite"></div>
+          <div id="builder-tools" class="builder-tools"></div>
+          <div class="builder-actions">
+            <button type="button" id="btn-builder-undo" class="btn btn-small">↩️ <span data-i18n="undo"></span></button>
+            <button type="button" id="btn-builder-clear" class="btn btn-small">🗑️ <span data-i18n="clearHouse"></span></button>
+            <button type="button" class="btn btn-small" data-action="change-mode"></button>
+          </div>
+          <button type="button" id="btn-builder-play" class="btn btn-green btn-builder-play">▶ <span data-i18n="playMyHouse"></span></button>
+          <p id="builder-saved" class="builder-saved">💾 <span data-i18n="myHouseSaved"></span></p>
+          <button type="button" id="btn-builder-save" class="link-button" data-i18n="myHouseNotSaved"></button>
+        </div>
+      </div>
+    </main>
+
     <main id="screen-game" class="screen game" hidden>
       <header class="hud">
         <button type="button" id="btn-pause" class="btn btn-small">⏸️</button>
-        <button type="button" id="btn-menu" class="btn btn-small" data-i18n="menu" hidden></button>
+        <button type="button" id="btn-menu" class="btn btn-small" hidden></button>
         <span id="hud-house" class="hud-pill"></span>
         <span id="hud-diamonds" class="hud-pill"></span>
         <span id="hud-key" class="hud-pill" role="img" hidden>🔑</span>
@@ -105,7 +133,7 @@
       <div class="dialog-actions">
         <button type="button" id="btn-next" class="btn btn-green" data-i18n="nextHouse"></button>
         <button type="button" id="btn-play-again" class="btn btn-yellow" data-i18n="playAgain"></button>
-        <button type="button" id="btn-complete-menu" class="btn" data-i18n="menu"></button>
+        <button type="button" id="btn-complete-menu" class="btn"></button>
       </div>
     </dialog>
 
@@ -116,7 +144,7 @@
       <div class="dialog-actions">
         <button type="button" id="btn-resume" class="btn btn-green" data-i18n="resume"></button>
         <button type="button" id="btn-start-over" class="btn btn-yellow" data-i18n="startOver"></button>
-        <button type="button" id="btn-pause-menu" class="btn" data-i18n="menu"></button>
+        <button type="button" id="btn-pause-menu" class="btn"></button>
       </div>
     </dialog>
 
@@ -126,7 +154,7 @@
       <button type="button" class="btn btn-small dialog-option" data-action="change-mode"></button>
       <div class="dialog-actions">
         <button type="button" id="btn-try-again" class="btn btn-green" autofocus data-i18n="tryAgain"></button>
-        <button type="button" id="btn-caught-menu" class="btn" data-i18n="menu"></button>
+        <button type="button" id="btn-caught-menu" class="btn"></button>
       </div>
     </dialog>
 

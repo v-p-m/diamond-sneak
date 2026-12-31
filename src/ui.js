@@ -1,5 +1,6 @@
 // DOM rendering for the menu, HUD, dialogs and banners. Holds no game rules.
 
+import { bindBuilder, renderBuilder } from './builder-ui.js';
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
 import { LEVELS } from './levels.js';
 import { onPress } from './touch.js';
@@ -16,6 +17,7 @@ const elements = {
   hudKey: byId('hud-key'),
   hudTime: byId('hud-time'),
   menuButton: byId('btn-menu'),
+  leaveButtons: ['btn-pause-menu', 'btn-complete-menu', 'btn-caught-menu'].map(byId),
   pauseButton: byId('btn-pause'),
   updateNotice: byId('update-notice'),
   updateButton: byId('btn-update'),
@@ -73,20 +75,21 @@ const itemButtons = Object.entries(WARDROBE).flatMap(([kind, items]) => {
 });
 
 export function bindActions(actions) {
+  bindBuilder(actions);
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
 
   onClick('btn-play', actions.play);
   onClick('btn-challenge', actions.playChallenge);
-  onClick('btn-menu', actions.openMenu);
+  onClick('btn-menu', actions.leaveHouse);
   // Works while another finger is on the joystick.
   onPress(elements.pauseButton, () => actions.pause());
   onClick('btn-resume', actions.resume);
   onClick('btn-start-over', actions.tryAgain);
-  onClick('btn-pause-menu', actions.openMenu);
+  onClick('btn-pause-menu', actions.leaveHouse);
   onClick('btn-play-again', actions.tryAgain);
-  onClick('btn-complete-menu', actions.openMenu);
+  onClick('btn-complete-menu', actions.leaveHouse);
   onClick('btn-try-again', actions.tryAgain);
-  onClick('btn-caught-menu', actions.openMenu);
+  onClick('btn-caught-menu', actions.leaveHouse);
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
@@ -121,11 +124,11 @@ export function bindActions(actions) {
     if (button) actions.startLevel(Number(button.dataset.level));
   });
   // Escape closes a dialog by default, which would leave the player in a
-  // finished level. Treat it as going back to the menu.
+  // finished level. Treat it as leaving the house.
   for (const dialog of [elements.complete, elements.caught]) {
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault();
-      actions.openMenu();
+      actions.leaveHouse();
     });
   }
   // Escape closes the pause dialog, and then the game goes on.
@@ -197,9 +200,17 @@ export function render(state) {
   renderHouses(state);
   renderChallenge(state);
   renderOutfits(state);
+  renderBuilder(state);
 
   const twist = state.challenge && getTwistText(state.challenge);
-  const house = t('house', { number: state.level });
+  const isMyHouse = state.myHouse !== null;
+  const house = isMyHouse
+    ? `🔨 ${t('myHouse', { number: state.myHouse + 1 })}`
+    : t('house', { number: state.level });
+  // From a house of their own, players go back to building it.
+  for (const button of [elements.menuButton, ...elements.leaveButtons]) {
+    button.textContent = t(isMyHouse ? 'keepBuilding' : 'menu');
+  }
   elements.hudHouse.textContent = twist ? `🏅 ${house}` : house;
   elements.hudDiamonds.textContent = t('diamonds', {
     found: state.diamondsFound,
@@ -243,10 +254,11 @@ export function render(state) {
   })}`;
   setDialogOpen(elements.complete, state.levelComplete);
   setDialogOpen(elements.caught, state.caught);
-  // A challenge gives a badge instead of stars.
-  elements.completeGoals.hidden = twist !== null;
-  elements.pauseGoals.hidden = twist !== null;
-  elements.pauseMessage.textContent = twist ?? t('starsLeft');
+  // A challenge gives a badge instead of stars, and the player's own house nothing.
+  const hasStars = twist === null && !isMyHouse;
+  elements.completeGoals.hidden = !hasStars;
+  elements.pauseGoals.hidden = !hasStars;
+  elements.pauseMessage.textContent = twist ?? (isMyHouse ? house : t('starsLeft'));
   elements.caughtMessage.textContent = twist ?? t('caughtMessage');
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
@@ -269,7 +281,8 @@ function renderChallenge({ today, todayDone, badges }) {
   elements.challengeBadges.setAttribute('aria-label', t('badges', { count: badges }));
 }
 
-function getCompleteMessage({ challenge, newBadge, badges, hasNextLevel, level }) {
+function getCompleteMessage({ myHouse, challenge, newBadge, badges, hasNextLevel, level }) {
+  if (myHouse !== null) return `🔨 ${t('myHouseDone')}`;
   if (challenge) return `🏅 ${t(newBadge ? 'badgeWon' : 'badgeAgain', { count: badges })}`;
   return hasNextLevel ? t('houseUnlocked', { number: level + 1 }) : t('allComplete');
 }

@@ -7,12 +7,12 @@ import * as THREE from 'three';
 import { MODES } from '../../src/ai.js';
 import { createDiamonds } from '../../src/diamonds.js';
 import { createHomeowners } from '../../src/homeowners.js';
+import { DIRECTIONS, jump, JUMP_LENGTHS, SAME_PLACE, STEP, walk } from '../../src/house-check.js';
 import { buildHouse } from '../../src/house.js';
 import { createInteractions } from '../../src/interactions.js';
 import { GRAVITY, JUMP_SPEED, SNEAK_SPEED } from '../../src/player.js';
 import { createRobots } from '../../src/robots.js';
 import { createVision } from '../../src/vision.js';
-import { DIRECTIONS, jump, JUMP_LENGTHS, SAME_PLACE, STEP, walk } from './check-house.js';
 
 // The time to sneak one step. Everything here is counted in these.
 const TICK = STEP / SNEAK_SPEED;

@@ -8,6 +8,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
   new ideas, and the last three mix them
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
+- A house builder: draw a house of your own, and then sneak through it
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
@@ -66,6 +67,21 @@ twists are:
 - **No hiding:** the wardrobes, beds and sofas are closed.
 - **No messes:** the juice and the books stay where they are.
 
+**Build your own house** in the menu opens a floor plan. There is room for three
+houses, and each one starts as a small example. Choose a tool, and tap or drag on
+the plan:
+
+- **Walls** are drawn by dragging. Drag along a wall again to take it away.
+- **Furniture** turns when it is tapped again with the same tool, or with **Turn**.
+  A diamond can also go on top of a box.
+- **Footsteps** are the places that the homeowner walks to, in order and round
+  again.
+
+**Play this house** first checks that the house can be finished in the chosen mode.
+If not, it says what to repair and circles the place on the plan. Your own houses
+give no stars. With a keyboard, move on the plan with the arrow keys and build with
+Enter.
+
 The mode button in the main menu, also shown after being caught, switches between
 three modes. They all earn the same stars.
 
@@ -121,10 +137,11 @@ into the build. Nothing is loaded from a CDN.
   the same without hiding, for the daily challenge.
 - **Daily challenge:** the same date gives the same challenge, every house gets
   every fair twist, and there is one badge a day.
+- **House builder:** the rules for building, the checks before playing, and saving.
 - **Logic:** collision, sight, noise, two homeowners, touch controls, texts, and saving only
   after the player agrees.
-- **Browser:** the built game is opened in headless Chromium, and every house is
-  started. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
+- **Browser:** the built game is opened in headless Chromium, every house is
+  started, and a new house is built with the mouse. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
   use another one. Port 4173 must be free, so stop `npm run preview` first.
 
 To test only the houses, run `node --test test/houses.test.js`.
@@ -148,7 +165,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the stars, the challenge badges, the hat and outfit, the language and the game mode are kept in
+houses, the houses the player has built, the stars, the challenge badges, the hat and outfit, the language and the game mode are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The sound setting is never
@@ -163,6 +180,9 @@ saved. Nothing is sent to a server.
 | `src/i18n.js` | All text in English and Finnish |
 | `src/storage.js`, `src/progress.js` | Consent, saving, unlocked houses and stars |
 | `src/challenge.js` | The daily challenge: house and twist of a date, and badges |
+| `src/blueprint.js`, `src/my-houses.js` | The player's own houses: rules for building, and the three houses with undo |
+| `src/builder-ui.js` | The page for building: floor plan, tools and messages |
+| `src/house-check.js` | Finds out if a house can be finished, for the house builder and the tests |
 | `src/wardrobe.js`, `src/wardrobe-scene.js` | Hats and outfits: how many stars open them, what is worn, and the picture in the dialog |
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |

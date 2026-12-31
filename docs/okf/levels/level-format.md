@@ -28,7 +28,7 @@ Required fields. The arrays may be empty unless noted, but must exist.
 | `ground`, `wallColor` | colour | The wall colour also colours the menu icon. |
 | `homeowner` | `{ patrolSpeed, clothes, hat }` | Speed in m/s before the mode multiplier. `hat` is also the roof colour in the menu icon. |
 | `spawn` | `{ x, z }` | In front of the front door. |
-| `floors` | `{ x, z, w, d, colors: [a, b], lightSwitch? }` | The menu shows the number of entries as "rooms", hallways included. |
+| `floors` | `{ x, z, w, d, colors: [a, b], lightSwitch?, tileSize? }` | The menu shows the number of entries as "rooms", hallways included. |
 | `rugs` | `{ x, z, w, d, color }` | Decoration only. |
 | `walls` | `{ x, z, w, d }` | At least the outer walls: they define the house area, the yard and the path grid. Doorways are gaps. |
 | `blocks` | `{ x, z, w, h, d, color }` | Solid boxes: steps, counters, fridges. |
@@ -54,7 +54,7 @@ Optional fields, explained in [house mechanics](../gameplay/house-mechanics.md) 
 
 # Rules for a fair house
 
-From the comment in `src/levels.js`. `npm test` checks the first three, and that everything can be reached (`test/helpers/check-house.js`). It also sneaks through the house in every mode (`test/helpers/sneak-through.js`). Judge the target time by playing:
+From the comment in `src/levels.js`. `npm test` checks the first three, and that everything can be reached (`src/house-check.js`). It also sneaks through the house in every mode (`test/helpers/sneak-through.js`). Judge the target time by playing:
 
 - The patrol never looks at the spawn point, also in hard mode, where the light reaches 5.8 m.
 - The front door is in the +z wall with the spawn in front of it.

@@ -54,14 +54,65 @@ describe('in the browser', { skip }, () => {
     });
   });
 
-  test('progress is saved only after the player agrees', async () => {
+  /** Use a tool on the floor plan, through all the [col, row] cells in one drag. */
+  async function build(tool, ...cells) {
+    await click(`[data-tool="${tool}"]`);
+    await game.evaluate(`document.getElementById('builder-plan').scrollIntoView({ block: 'center' })`);
+    // The first drawing on the plan is the whole floor of 12 x 10 cells.
+    const floor = await game.evaluate(`(() => {
+      const { x, y, width, height } = document.querySelector('#builder-plan rect').getBoundingClientRect();
+      return { x, y, width, height };
+    })()`);
+    await game.drag(cells.map(([col, row]) => [
+      floor.x + ((col + 0.5) / 12) * floor.width,
+      floor.y + ((row + 0.5) / 10) * floor.height,
+    ]));
+  }
+  const countDiamonds = async () =>
+    (await game.evaluate(`document.getElementById('builder-plan').textContent`)).split('💎').length - 1;
+
+  test('a house that cannot be finished does not start, and a repaired one does', async () => {
     await click('#btn-complete-menu');
+    // The question about saving covers the floor plan on a very small screen.
+    await game.resize({ width: 800, height: 900 });
+    await click('#btn-builder');
+    await click('#btn-builder-clear');
+    await click('#btn-builder-play');
+    assert.equal(await game.evaluate(`document.querySelectorAll('#builder-message p').length`), 2);
+
+    await build('wall', [0, 5], [11, 5]);
+    await build('route', [9, 1]);
+    await build('route', [9, 3]);
+    await build('diamond', [5, 2]);
+    await click('#btn-builder-play');
+    await game.waitFor(`document.querySelectorAll('.plan-problem').length === 1`);
+    // A doorway in the wall.
+    await build('wall', [6, 5]);
+    await game.resize();
+    await click('#btn-builder-play');
+    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    assert.match(await getText('hud-house'), /^🔨.* 1$/u);
+
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    assert.equal(await game.evaluate(`document.getElementById('btn-next').hidden`), true);
+    await click('#btn-complete-menu');
+    assert.equal(await countDiamonds(), 1);
+    assert.equal(await countSaves(), 0);
+    await click('#btn-builder-menu');
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('progress is saved only after the player agrees', async () => {
     assert.equal(await countSaves(), 0);
     await click('#btn-consent-accept');
     assert.equal(await countSaves(), 1);
     await game.load();
     assert.equal(await countOpenHouses(), LEVELS.length);
     assert.equal(await getText('challenge-badges'), '🏅 1');
+    // The house that the player built.
+    await click('#btn-builder');
+    assert.equal(await countDiamonds(), 1);
     assert.deepEqual(game.errors, []);
   });
 });

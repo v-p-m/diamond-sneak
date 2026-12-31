@@ -124,7 +124,10 @@ export async function openGame(search = '') {
     await send('Runtime.enable');
     await send('Log.enable');
     await send('Page.enable');
-    await send('Emulation.setDeviceMetricsOverride', PICTURE);
+    /** Change the size of the page, or go back to the small one. */
+    const resize = (size = {}) =>
+      send('Emulation.setDeviceMetricsOverride', { ...PICTURE, ...size });
+    await resize();
 
     /** Run code in the page and return its value. */
     async function evaluate(expression) {
@@ -154,8 +157,17 @@ export async function openGame(search = '') {
       await waitFor(`!!document.querySelector('#house-list button')`);
     }
 
+    /** Press the mouse at the first [x, y], move through the others and let go. */
+    async function drag(points) {
+      const mouse = (type, [x, y], buttons) =>
+        send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 });
+      await mouse('mousePressed', points[0], 1);
+      for (const point of points.slice(1)) await mouse('mouseMoved', point, 1);
+      await mouse('mouseReleased', points.at(-1), 0);
+    }
+
     await load();
-    return { errors, evaluate, waitFor, load, close };
+    return { errors, evaluate, waitFor, drag, resize, load, send, close };
   } catch (error) {
     await close();
     throw error;

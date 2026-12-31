@@ -107,7 +107,7 @@ export function buildHouse(layout) {
 
   // The small height steps keep the flat layers from flickering.
   const floors = layout.floors.map((floor) =>
-    createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d) }),
+    createFlat(floor, 0, { map: createTileTexture(floor.colors, floor.w, floor.d, floor.tileSize) }),
   );
   const rugs = layout.rugs.map((rug) => createFlat(rug, 0.015, { color: rug.color }));
   group.add(...floors, ...rugs);

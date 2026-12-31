@@ -509,6 +509,169 @@ p {
   cursor: pointer;
 }
 
+/* Building a house */
+.btn-builder {
+  width: 100%;
+  border: 3px solid #63d2c6;
+  border-radius: 18px;
+  background: #e9fffb;
+}
+
+.builder {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.builder-bar {
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.builder-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.builder-tabs .btn[aria-pressed='true'],
+.tool[aria-pressed='true'] {
+  background: #ffd43b;
+}
+
+.builder-body {
+  flex: 1;
+  padding: 0 12px 16px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 12px;
+}
+
+.builder-plan {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 10px;
+  background: #5b4257;
+  cursor: pointer;
+  /* Fingers draw here instead of scrolling the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* The drawing never catches a finger, only the plan does. */
+.builder-plan * {
+  pointer-events: none;
+}
+
+.plan-problem {
+  fill: rgb(255 60 60 / 25%);
+  stroke: #e02020;
+  stroke-width: 0.14;
+}
+
+.plan-cursor {
+  visibility: hidden;
+  stroke: #7a3cff;
+  stroke-width: 0.14;
+}
+
+.builder-plan:focus-visible .plan-cursor {
+  visibility: visible;
+}
+
+.builder-side {
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.builder-message {
+  min-height: 66px;
+  padding: 10px 14px;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  border: 3px solid #ffd43b;
+  border-radius: 16px;
+  background: #fffbea;
+  font-weight: 700;
+}
+
+.builder-problem {
+  border-color: #ff7a59;
+}
+
+.builder-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 10px 8px;
+}
+
+.tool {
+  min-width: 0;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+}
+
+.tool-icon {
+  height: 32px;
+  font-size: 1.5rem;
+  line-height: 32px;
+}
+
+.tool-icon svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.builder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+}
+
+.builder-actions .btn {
+  flex: 1 1 auto;
+}
+
+.btn-builder-play {
+  min-height: 60px;
+  font-size: 1.3rem;
+}
+
+.builder-saved {
+  text-align: center;
+}
+
+/* The tools go beside the plan, also on a phone on its side. */
+@media (min-width: 640px) {
+  .builder-body {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    justify-content: center;
+    align-items: start;
+  }
+
+  .builder-plan {
+    position: sticky;
+    top: 8px;
+    justify-self: end;
+    /* As wide as the height of the screen allows. The plan is 15.8 x 13.3 metres. */
+    width: min(100%, calc((100dvh - 92px) * 15.8 / 13.3));
+    max-width: none;
+  }
+}
+
 /* Game screen */
 .hud {
   padding: 12px;

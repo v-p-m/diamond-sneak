@@ -9,22 +9,10 @@ phase is finished, move it to **Done**.
 | 13 | Automated tests and house checks | Done |
 | 14 | More houses | Done |
 | 15 | Daily challenge | Done |
-| 16 | House builder | Next |
-| 17 | Settings and accessibility | Planned |
+| 16 | House builder | Done |
+| 17 | Settings and accessibility | Next |
 
 ## Planned
-
-### Phase 16: House builder
-
-Players place walls, furniture and diamonds, and then play their own house. This
-is the largest planned phase and may need to be split.
-
-- Simple building on a grid, with mouse and touch.
-- The phase 13 house checks tell the player, in friendly words, if the house
-  cannot be finished.
-- Houses are saved on the device only, and only after storage consent.
-
-**Done when:** a player can build, save, reopen and finish a house without help.
 
 ### Phase 17: Settings and accessibility
 
@@ -52,3 +40,4 @@ storage consent.
 13. **Phase 13:** Automated tests (`npm test`): checks that every house can be finished and is fair, logic tests for collision, vision, noise, touch controls and saving only after consent, and a browser test that starts each house in headless Chromium.
 14. **Phase 14:** Three houses that combine earlier ideas: a night house with squeaky floors, a locked room with a robot vacuum around the key, and a house with two homeowners (`src/homeowners.js`). New tests sneak through every house in easy, normal and hard mode without being seen.
 15. **Phase 15:** Daily challenge (`src/challenge.js`): the date picks a house and a twist (no running, lights out, no hiding or no messes), with one badge a day. It does not change stars or unlocked houses. New tests sneak through the houses without hiding.
+16. **Phase 16:** House builder (`src/blueprint.js`, `src/my-houses.js`, `src/builder-ui.js`): three houses of the player's own on a grid of 12 x 10 cells, with walls, furniture, hiding spots, messes, diamonds and the footsteps of the homeowner. The house checks moved to `src/house-check.js`, and tell in friendly words what to repair before the house can be played. Own houses give no stars. Locks, robots, light switches, squeaky tiles and a second homeowner cannot be built.
