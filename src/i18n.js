@@ -1,6 +1,6 @@
 // Bilingual text (English / Finnish) and the active language.
 
-const STRINGS = {
+export const STRINGS = {
   en: {
     title: 'Diamond Sneak',
     tagline: 'Sneak in, grab the diamonds, get away!',

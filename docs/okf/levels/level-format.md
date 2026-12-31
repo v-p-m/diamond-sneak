@@ -52,7 +52,7 @@ Optional fields, explained in [house mechanics](../gameplay/house-mechanics.md) 
 
 # Rules for a fair house
 
-From the comment in `src/levels.js`. **No code checks them**, so test by playing:
+From the comment in `src/levels.js`. `npm test` checks the first three, and that everything can be reached (`test/helpers/check-house.js`). Judge the target time by playing:
 
 - The patrol never looks at the spawn point, also in hard mode, where the light reaches 5.8 m.
 - The front door is in the +z wall with the spawn in front of it.

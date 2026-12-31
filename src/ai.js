@@ -12,7 +12,7 @@ import { createVision } from './vision.js';
 
 const HURRY_SPEED = 2.4;
 const TURN_SPEED = 3.5;
-const BODY_RADIUS = 0.4;
+export const BODY_RADIUS = 0.4;
 // A little bigger than the player.
 const SIZE = 1.08;
 const SIGN_HEIGHT = 2.65;
@@ -27,7 +27,7 @@ const SEARCH_SECONDS = 2.5;
 // Follow the noise only when it has moved this far.
 const NOISE_MOVED_DISTANCE = 0.7;
 // Stand next to the mess, not in it.
-const CLEAN_DISTANCE = 0.9;
+export const CLEAN_DISTANCE = 0.9;
 const SCRUB_SPEED = 9;
 // Steps and scrubbing get louder as the homeowner comes closer.
 const HEARING_DISTANCE = 11;

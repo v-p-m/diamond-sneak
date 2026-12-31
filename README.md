@@ -85,6 +85,7 @@ npm install
 npm run dev      # development server at http://localhost:5173
 npm run build    # production build in dist/
 npm run preview  # serve dist/ at http://localhost:4173
+npm test         # all tests, in about a minute
 ```
 
 Add `?debug` to the address, for example `http://localhost:5173/?debug`, to show
@@ -92,6 +93,22 @@ a button that completes the current house at once. It works in every build.
 
 The only runtime dependency is [three](https://threejs.org/), which is bundled
 into the build. Nothing is loaded from a CDN.
+
+### Tests
+
+`npm test` uses the test runner of Node.js, and needs no extra packages:
+
+- **Houses:** every house in `src/levels.js` is built and explored with the real
+  collision code. The test fails if a diamond, key, door, hiding spot, mess or
+  light switch is out of reach, if a route goes through furniture, or if the
+  homeowner sees the starting point.
+- **Logic:** collision, sight, noise, touch controls, texts, and saving only
+  after the player agrees.
+- **Browser:** the built game is opened in headless Chromium, and every house is
+  started. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
+  use another one. Port 4173 must be free, so stop `npm run preview` first.
+
+To test only the houses, run `node --test test/houses.test.js`.
 
 ## Deployment
 
@@ -154,7 +171,8 @@ explains the units and the rules for a fair house, including the target time and
 the difficulty shown in the menu. It also lists the optional extras: squeaky
 tiles, a locked room, robot vacuums and night-time. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
-placed around whatever the house contains.
+placed around whatever the house contains. Run `npm test` to check that the house
+can be finished.
 
 ### Adding a sound
 

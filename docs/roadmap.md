@@ -6,27 +6,13 @@ phase is finished, move it to **Done**.
 | Phase | Content | Status |
 | --- | --- | --- |
 | 1-12 | The game as it is in version 0.10.1 | Done |
-| 13 | Automated tests and house checks | Next |
-| 14 | More houses | Planned |
+| 13 | Automated tests and house checks | Done |
+| 14 | More houses | Next |
 | 15 | Daily challenge | Planned |
 | 16 | House builder | Planned |
 | 17 | Settings and accessibility | Planned |
 
 ## Planned
-
-### Phase 13: Automated tests and house checks
-
-Catch broken houses and old bugs before players do. The project has no tests yet.
-
-- An `npm test` command.
-- House checks for every entry in `LEVELS`: all diamonds, keys and doors can be
-  reached, patrol routes do not pass through walls or furniture, and all texts
-  exist in English and Finnish.
-- Logic tests for collision, vision, noise, and saving only after consent.
-- A quick browser test that starts each house and fails on errors.
-
-**Done when:** `npm test` passes for all existing houses, and fails if a diamond
-is moved to a place that cannot be reached.
 
 ### Phase 14: More houses
 
@@ -86,3 +72,4 @@ storage consent.
 10. **Phase 10:** Help for young players: short bilingual tutorial hints in the first house, and an easy mode with a slower homeowner and more time before being caught.
 11. **Phase 11:** More houses, each with one new idea: key and locked room, sleepy dog or robot vacuum, night house with light switches that shrink the homeowner's vision.
 12. **Phase 12:** Extras: hats and outfits unlocked with stars, and quiet procedural background music that gets tenser when the player is nearly spotted (never scary).
+13. **Phase 13:** Automated tests (`npm test`): checks that every house can be finished and is fair, logic tests for collision, vision, noise, touch controls and saving only after consent, and a browser test that starts each house in headless Chromium.

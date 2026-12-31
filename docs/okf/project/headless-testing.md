@@ -12,7 +12,7 @@ sources:
   - { resource: "scratch-copy test run on 2026-12-30" }
 ---
 
-The project has no automated tests. Changes are checked by playing and with headless Chromium, which the dev container includes. It has no GPU, so WebGL runs in software.
+`npm test` starts every house in headless Chromium, see `test/browser.test.js`. Its helper `test/helpers/browser.js` controls the page through the DevTools protocol and can be reused for new browser tests. This page is for looking at changes by hand. The dev container includes Chromium but has no GPU, so WebGL runs in software.
 
 # Command
 

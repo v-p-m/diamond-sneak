@@ -27,6 +27,7 @@ The menu, unlocking, windows, paintings and yard need no changes. Players who fi
 
 # Test
 
+- Run `node --test test/houses.test.js`. It finds things out of reach, blocked routes, a homeowner who sees the spawn point, and missing texts. It cannot tell if the house is fun, so also play it:
 - Open the game with `?debug`. The debug button completes each house and unlocks the next, until you reach yours. Accept storage to keep the unlocks.
 - Watch a full patrol. A homeowner who stops early or skips a point has an unreachable waypoint.
 - Make every mess and check that the homeowner reaches it.

@@ -21,8 +21,9 @@ sources:
 | `npm run dev` | Development server, `http://localhost:5173` |
 | `npm run build` | Static site in `dist/`, which git ignores |
 | `npm run preview` | Serves `dist/` at `http://localhost:4173` |
+| `npm test` | House checks, logic tests and a browser test, in `test/`. Builds to a temporary folder, not to `dist/`. |
 
-There are no test, lint or type-check scripts. See [headless testing](headless-testing.md).
+There are no lint or type-check scripts. See [headless testing](headless-testing.md).
 
 `base: './'` in `vite.config.js` makes all addresses relative, so `dist/` works in any subfolder. It must be served over HTTP. Files in `public/` are copied unchanged. The chunk size limit is raised because three.js alone is larger than the default.
 
