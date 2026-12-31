@@ -4,6 +4,7 @@
 - **Bundler:** Vite (vanilla JavaScript, zero external CDNs).
 - **3D Engine:** Local `three` installed via npm (`npm install three`).
 - **Deployment Target:** Static `dist/` folder built via `npm run build` (`vite.config.js` must set `base: './'` so `dist/` works in any subfolder on a web server).
+- **Build With Every Commit:** When committing, also run `npm run build`, after any version bump, so that `dist/` always matches the latest commit. `dist/` itself is not committed.
 - **Static Public Assets:** Place `version.json` inside `public/version.json` so Vite copies it directly to `dist/version.json` untouched.
 - **Language Standards:** All code, comments, commit notes, and `README.md` documentation MUST be written in English.
 
