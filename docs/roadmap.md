@@ -12,10 +12,32 @@ phase is finished, move it to **Done**.
 | 16 | House builder | Done |
 | 17 | Settings and accessibility | Done |
 | 18 | A house with two floors | Done |
+| 19 | Two people meet and chat | Planned |
+| 20 | Two people, new layouts | Planned |
+| 21 | Two people in a night house | Planned |
+| 22 | Two people on two floors | Planned |
 
 ## Planned
 
-Nothing at the moment. An idea for later: stairs and a second floor in the house builder.
+New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
+
+- **Phase 19: Two people meet and chat.** Changes how two homeowners behave, first seen in house 10.
+  - They never walk through each other, also in doorways and when one hurries to a mess: one waits or steps aside until the other has passed. They must not get stuck.
+  - When they meet on their rounds, they sometimes stop, turn to each other and chat for a few seconds, then walk on. A pause before the next chat keeps them moving.
+  - The speech is cheerful gibberish made with the Web Audio API, with a different voice for each person. It gets louder nearby and follows the effects volume. Speech bubbles with small pictures show the chat without sound, and need no translation.
+  - A chat is a chance to sneak past, but they still see what is in their light. A mess, a noise or seeing the player ends the chat.
+  - Tests: they keep their distance on every route, get through a narrow doorway from both sides, and end a chat for a mess or a noise. Check that house 10 is still fair.
+- **Phase 20: Two people, new layouts.**
+  - House 12, neighbours: two halves joined by two doorways, with one person in each. Easier than house 10. The rounds meet at a doorway, where the two chat.
+  - House 13, follow the leader: both walk the same big ring on opposite sides, and the player moves in the gap between them.
+- **Phase 21: Two people in a night house.** House 14 has a light switch in every room. Darken a room to slip past both of them.
+- **Phase 22: Two people on two floors.** House 15 has one person mostly on each floor, and sometimes one takes the stairs. Needs new tests for passing at the stairs, and for the footprints and the HUD when two people move between the floors.
+
+Ideas for later:
+
+- Stairs and a second floor in the house builder.
+- A second homeowner in the house builder.
+- More hats and outfits for the stars of the new houses.
 
 ## Done
 
