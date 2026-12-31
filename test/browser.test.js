@@ -390,17 +390,19 @@ describe('in the browser', { skip }, () => {
       navigator.getGamepads = () => [pad];
       dispatchEvent(new Event('gamepadconnected'));
     })()`);
-    const waitFrames = () =>
+    // Down for one frame only, however slow the frames are. A direction that is
+    // held for longer repeats.
+    const press = (index) =>
       game.send('Runtime.evaluate', {
-        expression: 'new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))',
+        expression: `new Promise((done) => {
+          hold(${index});
+          requestAnimationFrame(() => {
+            hold();
+            requestAnimationFrame(done);
+          });
+        })`,
         awaitPromise: true,
       });
-    const press = async (index) => {
-      for (const buttons of [index, '']) {
-        await game.evaluate(`hold(${buttons})`);
-        await waitFrames();
-      }
-    };
     const [A, B, START, LEFT] = [0, 1, 9, 14];
     const getFocus = () => game.evaluate('document.activeElement.id');
 
