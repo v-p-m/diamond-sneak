@@ -2,7 +2,7 @@
 
 import { bindBuilder, renderBuilder } from './builder-ui.js';
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
-import { createIcon, fillIcons, setContent } from './icons.js';
+import { createIcon, fillIcons, setContent, splitKeys } from './icons.js';
 import { LEVELS } from './levels.js';
 import { SETTINGS } from './settings.js';
 import { onPress } from './touch.js';
@@ -261,7 +261,7 @@ export function render(state) {
   // One thing to read at a time: the tutorial explains the controls too.
   elements.controlsHint.hidden = state.webglFailed || state.hint !== null;
   renderTutorialHint(state);
-  elements.controlsHint.textContent = t(CONTROLS_HINTS[state.controls], state.padLabels);
+  renderControlsHint(state);
   // Fades away to leave the middle of a small screen free.
   elements.controlsHint.classList.toggle('faded', touch && !state.cameraHint);
   elements.touchControls.hidden = !touch || state.webglFailed;
@@ -272,9 +272,7 @@ export function render(state) {
   elements.prompt.hidden = !state.prompt;
   if (state.prompt) {
     const text = t(state.prompt.key);
-    const label = text.replace('[E] ', getActionKey(state));
-    // Screen readers repeat the prompt whenever it is written.
-    if (elements.prompt.textContent !== label) elements.prompt.textContent = label;
+    setContent(elements.prompt, ...splitKeys(text.replace('[E] ', getActionKey(state))));
     // Without an action the prompt is only a message.
     elements.prompt.disabled = !state.prompt.enabled;
   }
@@ -302,6 +300,14 @@ export function render(state) {
 }
 
 const CONTROLS_HINTS = { keyboard: 'controls', touch: 'controlsTouch', gamepad: 'controlsGamepad' };
+
+/** The keys and what they do, each pair in an element that stays on one line. */
+function renderControlsHint({ controls, padLabels }) {
+  const pairs = t(CONTROLS_HINTS[controls], padLabels).split(' · ');
+  while (elements.controlsHint.children.length > pairs.length) elements.controlsHint.lastChild.remove();
+  while (elements.controlsHint.children.length < pairs.length) elements.controlsHint.append(createSpan('control'));
+  pairs.forEach((pair, index) => setContent(elements.controlsHint.children[index], ...splitKeys(pair)));
+}
 
 /** What to press for the action in a prompt. There is no E key on a phone. */
 function getActionKey({ controls, padLabels }) {

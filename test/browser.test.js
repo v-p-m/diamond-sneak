@@ -109,6 +109,8 @@ describe('in the browser', { skip }, () => {
     await click('#btn-challenge');
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
     assert.equal(await getIcon('#hud-house'), 'medal');
+    assert.equal(await game.evaluate(`document.querySelectorAll('#controls-hint kbd').length`), 5);
+    assert.doesNotMatch(await getText('controls-hint'), /[[\]]/);
     await click('#btn-debug-complete');
     await game.waitFor(`document.getElementById('dialog-complete').open`);
     assert.equal(await game.evaluate(`document.getElementById('btn-next').hidden`), true);

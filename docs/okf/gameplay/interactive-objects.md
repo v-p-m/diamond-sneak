@@ -35,6 +35,11 @@ Picked up by touching, without E. A diamond floats 0.6 m above its `y`, and must
 
 Any furniture type can be a hiding spot, and wardrobes, beds and sofas are used. While hidden, the player cannot be seen or touched, and the clock keeps running. There is no limit on time spent inside.
 
+While the player is inside, `src/hiding.js` shows three things: the bouncing arrow, a golden outline (`src/outline.js`) and the blinking eyes of the player (`src/peek.js`). The outline and the eyes show through walls.
+
+- The outline is made of bigger copies of the boxes, and the stencil buffer cuts out the furniture itself. It only works for models from `mergeBlocks()` that contain nothing but boxes, and in a renderer with `stencil: true`.
+- New furniture that can be a hiding spot needs `peek`, the place of the eyes, in its `userData` in `src/furniture.js`.
+
 # Messes
 
 `KINDS` in `src/messes.js` has `juice` and `books`. Each works once per try:

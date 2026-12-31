@@ -49,7 +49,11 @@ const NO_CONTROLS = {
  * `onCaught` is called when a homeowner has caught the player.
  */
 export function createGame(container, gamepad, { onStatus, onEscape, onCaught }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    // For src/outline.js.
+    stencil: true,
+  });
   renderer.shadowMap.enabled = true;
   // Soft edges. This is the former PCFSoftShadowMap, which three.js has removed.
   renderer.shadowMap.type = THREE.PCFShadowMap;

@@ -332,25 +332,25 @@ h3 {
 }
 
 /* White icons, because their dark outline does not show on these buttons. */
-.menu-top .btn .icon > :not([fill='none']) {
+:is(.menu-top, .hud) .btn .icon > :not([fill='none']) {
   fill: #fff;
 }
 
-.menu-top .btn .icon > [fill='none'] {
+:is(.menu-top, .hud) .btn .icon > [fill='none'] {
   stroke: #fff;
 }
 
-.menu-top .btn .icon > circle {
+:is(.menu-top, .hud) .btn .icon > circle {
   fill: #1e1b4b;
 }
 
 /* The cross of the muted speaker. */
-.menu-top .btn [data-icon='soundOff'] > [fill='none'] {
+:is(.menu-top, .hud) .btn [data-icon='soundOff'] > [fill='none'] {
   stroke: #ff8a8a;
 }
 
 @media (hover: hover) {
-  .menu-top .btn:hover {
+  :is(.menu-top, .hud) .btn:hover {
     border-color: #ffd43b;
   }
 }
@@ -1220,10 +1220,26 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  --focus: #5ff2ff;
+}
+
+/* Twilight and gold, like the card of the main menu. */
+.hud .btn,
+.hud-pill,
+.controls-hint,
+.prompt:disabled {
+  --face: rgb(24 24 66 / 85%);
+  --lip: rgb(15 23 42 / 90%);
+  --gloss: rgb(255 255 255 / 14%);
+  --depth: 4px;
+  border: 2px solid #f59e0b;
+  background: var(--face) border-box;
+  color: #fff;
 }
 
 .hud .btn {
   pointer-events: auto;
+  border-radius: 999px;
 }
 
 .hud-settings {
@@ -1247,26 +1263,41 @@ h3 {
 }
 
 .hud-pill {
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 999px;
-  background: var(--ink);
-  color: #fff;
-  font-weight: 700;
+  box-shadow: 0 var(--depth) 0 var(--lip);
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 /* A grey key until the player has found it. */
 .hud-key-missing {
-  background: #5d6880;
+  --face: #5d6880;
   filter: grayscale(1);
 }
 
 .hud-homeowner-coming {
-  background: #c92a2a;
+  --face: #c92a2a;
 }
 
 .hud-time {
   /* Keeps the pill the same width while the numbers change. */
   font-variant-numeric: tabular-nums;
+}
+
+/* A key of the keyboard, or a button of a game controller. */
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: 0.15em 0.45em;
+  border-radius: 0.4em;
+  background: #fff;
+  box-shadow: 0 0.16em 0 #a5b4fc;
+  color: #1e1b4b;
+  font: inherit;
+  font-weight: 900;
+  line-height: 1.3;
 }
 
 .game {
@@ -1322,13 +1353,24 @@ h3 {
 }
 
 .prompt {
-  font-size: 1.4rem;
+  --face: linear-gradient(#ffe45c, #fbb324);
+  --lip: #b45309;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  color: #3b1d00;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 900;
   pointer-events: auto;
 }
 
-/* Only a message, so keep it easy to read. */
+.prompt kbd {
+  box-shadow: 0 0.16em 0 #b45309;
+}
+
+/* Only a message, so it does not look like a button. */
 .prompt:disabled {
-  background: #fff;
   opacity: 1;
   cursor: default;
   pointer-events: none;
@@ -1450,11 +1492,6 @@ h3 {
   }
 }
 
-.touch .controls-hint {
-  padding: 6px 12px;
-  font-size: 0.8rem;
-}
-
 .touch .btn-debug {
   min-height: 36px;
   padding: 4px 12px;
@@ -1462,12 +1499,22 @@ h3 {
 }
 
 .controls-hint {
-  padding: 8px 16px;
-  border-radius: 12px;
-  background: rgb(35 50 77 / 80%);
-  color: #fff;
-  font-weight: 700;
-  text-align: center;
+  padding: 10px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  border-radius: 24px;
+  box-shadow: 0 var(--depth) 0 var(--lip);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
 }
 
 .controls-hint.faded {
@@ -1523,6 +1570,49 @@ h3 {
   .hud-pill {
     padding: 8px 12px;
     font-size: 0.9rem;
+  }
+}
+
+/* Computers and tablets, like the limit in src/viewport.js. */
+@media (min-width: 768px) and (min-height: 600px) {
+  .game {
+    --hud: 88px;
+  }
+
+  .hud {
+    padding: 16px 88px 16px 16px;
+  }
+
+  .hud .btn,
+  .hud-pill {
+    min-height: 52px;
+    padding: 0 20px;
+    font-size: 18px;
+  }
+
+  .hud-pill {
+    display: flex;
+    align-items: center;
+    /* Keeps the space between an icon and its text. */
+    white-space: pre;
+  }
+
+  .hud-pill .icon {
+    width: 1.5em;
+    height: 1.5em;
+  }
+
+  .hud .btn-round {
+    top: 16px;
+    right: 16px;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    font-size: 20px;
+  }
+
+  .game-messages {
+    bottom: 20px;
   }
 }
 

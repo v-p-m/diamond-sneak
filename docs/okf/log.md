@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: The HUD, the prompt and the controls hint look like the menu card, with [keys](interface/ui-and-state.md) as `<kbd>`. A [hiding spot](gameplay/interactive-objects.md) with the player inside has an outline, `src/outline.js`, and peeking eyes, `src/peek.js`.
 * **Update**: The sound, language and settings buttons of the menu are dark pills inside the card, `.menu-top`, on both sides of the diamond. A narrow card shows FI or EN from `data-short`.
 * **Update**: Inline SVG [icons](interface/ui-and-state.md) in `src/icons.js` instead of emojis.
 * **Update**: Built files keep [the same names](project/build-and-versioning.md), with a content hash in their addresses instead.

@@ -32,6 +32,10 @@ Do not use emojis: every device draws them differently, and `test/icons.test.js`
 
 An icon is 1.2em, so the font size of the text around it sets its size. The houses in the house list depend on `difficulty`, and get the colours of the level from the CSS variables `--wall` and `--roof`. `public/diamond.svg` is only the icon of the browser tab, and is the same drawing as `diamond`.
 
+# Keys
+
+Texts name keys in brackets, such as `[Shift] Sneak`. `splitKeys()` in `src/icons.js` makes parts for `setContent()` from them, and each key becomes a `<kbd>`. In the controls hint, ` · ` separates the pairs, and a pair never breaks over two lines.
+
 # Behaviour that is easy to break
 
 - **Dialogs** are native `<dialog>` elements opened with `showModal()`. Escape would close them without a state change, so `complete` and `caught` treat it as leaving the house (to the menu, or to the builder from the player's own house), and closing `pause` resumes the game.
@@ -46,7 +50,7 @@ An icon is 1.2em, so the font size of the text around it sets its size. The hous
 
 # Text shown by situation
 
-The touch layout removes `[E] ` from prompts, since a phone has no E key. With a game controller it becomes the name of the button, such as `[X] `. The controls hint gives way to a [tutorial hint](tutorial-and-hints.md), so there is one thing to read at a time.
+The touch layout removes `[E] ` from prompts, since a phone has no E key. With a game controller it becomes the name of the button, such as `[X] `. A prompt without an action is dark like the HUD, and the golden button always does something. The controls hint gives way to a [tutorial hint](tutorial-and-hints.md), so there is one thing to read at a time.
 
 # Debug button
 

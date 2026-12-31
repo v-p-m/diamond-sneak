@@ -216,7 +216,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/settings.js` | Volumes and camera speed |
 | `src/input.js`, `src/touch.js`, `src/gamepad.js` | Keyboard, touch controls and game controllers |
 | `src/gamepad-menu.js` | Using the menus with a game controller |
-| `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
+| `src/interactions.js`, `src/highlight.js`, `src/hiding.js`, `src/outline.js`, `src/peek.js`, `src/messes.js`, `src/diamonds.js` | Things to use and collect |
 | `src/noise.js` | How far the player is heard, and the ring that shows it |
 | `src/squeaks.js` | Floor tiles that squeak |
 | `src/locks.js` | The key and the locked door |

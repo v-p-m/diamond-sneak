@@ -294,10 +294,24 @@ export function fillIcons() {
   });
 }
 
+function createKey(label) {
+  const key = document.createElement('kbd');
+  key.textContent = label;
+  return key;
+}
+
+/** Parts for setContent(), with a key for everything in [brackets]. */
+export const splitKeys = (text) =>
+  text
+    .split(/\[([^\]]+)\]/)
+    .map((part, index) => (index % 2 === 1 ? { key: part } : part))
+    .filter((part) => part !== '');
+
 const written = new WeakMap();
 
 /**
- * Write text and icons into an element. Each part is a text or { icon: name }.
+ * Write text and icons into an element. Each part is a text, { icon: name }, or
+ * { key: label } for a key of the keyboard.
  * Does nothing when they are there already, because screen readers may repeat
  * what is written.
  */
@@ -306,6 +320,9 @@ export function setContent(element, ...parts) {
   if (written.get(element) === key) return;
   written.set(element, key);
   element.replaceChildren(
-    ...parts.map((part) => (typeof part === 'string' ? part : createIcon(part.icon))),
+    ...parts.map((part) => {
+      if (typeof part === 'string') return part;
+      return part.key ? createKey(part.key) : createIcon(part.icon);
+    }),
   );
 }

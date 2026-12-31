@@ -1,5 +1,6 @@
 // Block models for the furniture. Every model stands on y = 0, is centred on
-// x and z, and has its front towards +z.
+// x and z, and has its front towards +z. `peek` in the user data is where the eyes
+// of a hidden player show.
 
 import * as THREE from 'three';
 import { addBlock, mergeBlocks } from './blocks.js';
@@ -17,7 +18,8 @@ function createWardrobe() {
     addBlock(model, 0x63d2c6, [0.72, 1.8, 0.06], [side * 0.38, 1.08, 0.41]);
     addBlock(model, GOLD, [0.08, 0.2, 0.06], [side * 0.1, 1.08, 0.46]);
   }
-  return model;
+  // Between the doors, above the handles.
+  return Object.assign(model, { userData: { peek: [0, 1.6, 0.5] } });
 }
 
 function createBed() {
@@ -31,7 +33,7 @@ function createBed() {
   addBlock(model, 0x4dabf7, [1.78, 0.26, 1.6], [0, 0.52, 0.45]);
   addBlock(model, 0xffe066, [1.1, 0.16, 0.5], [0, 0.66, -0.8]);
   // Player stands on the mattress, not level with the headboard.
-  return Object.assign(model, { userData: { standHeight: 0.65 } });
+  return Object.assign(model, { userData: { standHeight: 0.65, peek: [0, 0.8, 0.3] } });
 }
 
 function createSofa() {
@@ -43,7 +45,7 @@ function createSofa() {
     addBlock(model, color, [0.25, 0.68, 1], [side * 1.08, 0.34, 0]);
     addBlock(model, 0xffa38a, [0.9, 0.16, 0.7], [side * 0.47, 0.47, 0.12]);
   }
-  return Object.assign(model, { userData: { standHeight: 0.55 } });
+  return Object.assign(model, { userData: { standHeight: 0.55, peek: [0, 0.75, 0.2] } });
 }
 
 function createTable() {
