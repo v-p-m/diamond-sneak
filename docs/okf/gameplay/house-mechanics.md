@@ -61,7 +61,7 @@ One more person like `homeowner`, with a `patrol` of their own. How they share t
 
 # Two storeys (`upstairs` and `stairs`)
 
-Everything stands at its real height: upstairs is `STOREY_HEIGHT` (3.2 m) up. `getStorey()` in `src/storeys.js` tells the storey of a place from its `y`, so nothing stores a storey of its own. A place without `y` is downstairs.
+Everything stands at its real height: upstairs is `STOREY_HEIGHT` (3.2 m) up. `getStorey()` in `src/storeys.js` tells the storey of a place from its `y`: only what is above `CEILING_HEIGHT` is upstairs, so a diamond floating over a tall box is still downstairs. Nothing stores a storey of its own. A place without `y` is downstairs.
 
 - **Ceiling:** a solid slab at 3.1 m stops jumps downstairs, also over the opening. It keeps the player from getting upstairs without the stairs, and from climbing a 1.5 m block downstairs.
 - **Solids:** `house.solids` has everything, for the player. `house.storeys[n].solids` has one storey without the slab, for sight and path finding. Those two are flat, so never give them the solids of both storeys.

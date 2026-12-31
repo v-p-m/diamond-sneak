@@ -2,7 +2,9 @@ import './helpers/canvas-stub.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDiamonds } from '../src/diamonds.js';
+import { buildHouse } from '../src/house.js';
 import { STRINGS } from '../src/i18n.js';
+import { LEVELS } from '../src/levels.js';
 import { createSearchHelp } from '../src/search-help.js';
 
 const DOWN = { x: 0, y: 0.6, z: 0 };
@@ -67,4 +69,18 @@ test('beams show only the missing diamonds of one storey', () => {
   assert.equal(countBeams(), 1);
   diamonds.showBeams(null);
   assert.equal(countBeams(), 0);
+});
+
+test('every diamond downstairs can be seen, also on top of a tall box', () => {
+  LEVELS.forEach((layout, index) => {
+    const diamonds = createDiamonds(buildHouse(layout).diamondSpots);
+    diamonds.showUpstairs(false);
+    diamonds.showBeams(0);
+    diamonds.animate(0.1);
+    const count = (test) => diamonds.group.children.filter((child) => child.visible && test(child)).length;
+    const beams = count(({ material }) => material?.depthTest === false);
+    const gems = count(({ isGroup, children }) => isGroup || children.length > 0);
+    assert.equal(beams, layout.diamonds.length, `beams in house ${index + 1}`);
+    assert.equal(gems, layout.diamonds.length, `gems in house ${index + 1}`);
+  });
 });
