@@ -62,4 +62,6 @@ Call `restoreUnlockedLevel()` before `restoreBestStars()`, as `main.js` does. Th
 | `MODE_ICONS` in `src/ui.js` | Icon |
 | `mode-<name>` in `src/i18n.js` | Label |
 
+The button is in the main menu, the house builder and the pause dialog, and a change works at once. In easy mode a caught player keeps the diamonds, but the clock goes on and `unseen` stays lost.
+
 The mode is a player setting, separate from a level's `difficulty`, which is only a label.

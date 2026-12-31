@@ -202,6 +202,18 @@ const SOUNDS = {
     );
     tone({ wave: 'triangle', from: 262, to: 196, at: 0.72, duration: 0.6, volume: 0.5 * volume });
   },
+  // A slide whistle: up, and down again.
+  kickOut: ({ volume }) => {
+    tone({ from: 480, to: 1250, duration: 0.42, volume: 0.35 * volume });
+    tone({ from: 1250, to: 420, at: 0.4, duration: 0.45, volume: 0.35 * volume });
+  },
+  // A landing like on a trampoline.
+  boing: ({ volume }) => {
+    tone({ from: 130, to: 65, duration: 0.14, volume: 0.6 * volume });
+    [200, 260, 220].forEach((from, index) =>
+      tone({ wave: 'triangle', from, to: from * 1.7, at: index * 0.13, duration: 0.15, volume: (0.45 - index * 0.12) * volume }),
+    );
+  },
   levelComplete: ({ volume }) => {
     melody([523, 659, 784, 1047], { gap: 0.12, duration: 0.28, wave: 'triangle', volume: 0.4 * volume });
     [523, 659, 784, 1047].forEach((from) =>

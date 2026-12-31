@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 24: a caught player is [thrown out into the yard](architecture/game-loop.md), `src/kick-out.js`, instead of seeing a dialog. The mode button is in the pause dialog, and `setMode()` works in the middle of a try.
 * **Update**: Phase 23: the player starts in the yard and walks in and out through the [front door](gameplay/interactive-objects.md), `src/front-door.js`. `openDoor` replaces `escape`.
 * **Update**: Phases 23 to 27 are planned in `docs/roadmap.md`: a front door to walk through, getting kicked out, and a car between the houses.
 * **Update**: Phase 22: [house 15](levels/houses.md), two people on two storeys, who [take turns on the stairs](gameplay/homeowner-ai.md), `src/stairs-turns.js`.

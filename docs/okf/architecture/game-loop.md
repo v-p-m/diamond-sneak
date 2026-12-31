@@ -26,11 +26,18 @@ The order matters: every noise source must call `noise.make()` before step 5 so 
 
 # In the yard
 
-`outdoors` is true from `start()` until the player has walked in through the [front door](../gameplay/interactive-objects.md). The player moves and makes a noise ring, but homeowners, robots, squeaky tiles, pickups, `elapsed` and the search help all wait. Collisions use `house.outdoorSolids`, which adds the fence, trees and bushes. `house.spawn` is the place inside that the house checks use, and `house.yardSpawn` is where the player starts.
+`outdoors` is true from `start()`, or from being thrown out, until the player has walked in through the [front door](../gameplay/interactive-objects.md). The player moves and makes a noise ring, but homeowners, robots, squeaky tiles, pickups, `elapsed` and the search help all wait. Collisions use `house.outdoorSolids`, which adds the fence, trees and bushes. `house.spawn` is the place inside that the house checks use, and `house.yardSpawn` is where the player starts.
 
 # Being caught
 
-`caughtTime` switches the loop into a short closing scene of `CAUGHT_SECONDS` (1.3): controls are replaced by `NO_CONTROLS`, robots and the clock stop, and the homeowner who caught the player points at them. A second homeowner walks on. Then `onCaught()` opens the dialog.
+There is no dialog, and `src/main.js` is not told. The game throws the player out and starts the next try by itself:
+
+1. `caughtTime` starts a short scene of `CAUGHT_SECONDS` (1.3): controls are replaced by `NO_CONTROLS`, robots and the clock stop, and the homeowner who caught the player points at them. A second homeowner walks on. `getLoot()` decides which diamonds are kept and which hint is shown until the player walks in again.
+2. In the last `CURTAIN_SECONDS` the status has `curtain: true`, and a round hole in `src/style.css` closes over the picture. It hides the jump from the house to the yard.
+3. `throwOut()` calls `prepareTry()`, which tidies up the house, and starts `src/kick-out.js`. While `kickOut.active`, it moves the player (`player.fall()`) and the homeowner in the doorway (`homeowners.showOut()`), and `play()` is skipped. The camera and the pause still work, and moving gets the player up sooner.
+4. The homeowner backs into the house and the door shuts. Behind it `homeowners.reset()` puts everybody back to the start of the round. Then the door opens again, and the player is in the yard as after `start()`.
+
+In easy mode the player keeps the diamonds found so far, but never all of them. Then `elapsed` goes on and `wasNoticed` keeps the "unseen" star lost, so that the stars stay fair.
 
 # Level lifecycle
 
@@ -41,7 +48,7 @@ The order matters: every noise source must call `noise.make()` before step 5 so 
 | `stop()` | Disables input and stops the loop. The last picture stays on screen. |
 | `resume()` | Continues exactly where the game was. Paused time is not counted. |
 
-**Retrying a house does not rebuild it.** The same objects are reused, so anything that changes during a try must restore itself in `reset()`. Forgetting this gives bugs that only show on the second try. House parts are reset by `house.reset()`; diamonds, homeowner, tiles, robots, player, noise and camera are reset in `start()`.
+**Retrying a house does not rebuild it.** The same objects are reused, so anything that changes during a try must restore itself in `reset()`. Forgetting this gives bugs that only show on the second try. House parts are reset by `house.reset()`; diamonds, tiles, robots, noise and camera are reset in `prepareTry()`, and the homeowners and the player in `start()` or at the end of the kick-out.
 
 The renderer, lighting, noise, player, input, camera and tutorial live as long as the page. The tutorial keeps its place between tries on purpose, see [hints](../interface/tutorial-and-hints.md).
 

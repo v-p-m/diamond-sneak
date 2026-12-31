@@ -22,7 +22,7 @@ const elements = {
   hudHomeowner: byId('hud-homeowner'),
   hudTime: byId('hud-time'),
   menuButton: byId('btn-menu'),
-  leaveButtons: ['btn-pause-menu', 'btn-complete-menu', 'btn-caught-menu'].map(byId),
+  leaveButtons: ['btn-pause-menu', 'btn-complete-menu'].map(byId),
   pauseButton: byId('btn-pause'),
   updateNotice: byId('update-notice'),
   updateButton: byId('btn-update'),
@@ -55,8 +55,6 @@ const elements = {
   checkUpdateButton: byId('btn-check-update'),
   updateStatus: byId('update-status'),
   settingsUpdateButton: byId('btn-settings-update'),
-  caught: byId('dialog-caught'),
-  caughtMessage: byId('caught-message'),
   pause: byId('dialog-pause'),
   pauseMessage: byId('pause-message'),
   pauseGoals: byId('pause-goals'),
@@ -110,8 +108,6 @@ export function bindActions(actions) {
   onClick('btn-pause-menu', actions.leaveHouse);
   onClick('btn-play-again', actions.tryAgain);
   onClick('btn-complete-menu', actions.leaveHouse);
-  onClick('btn-try-again', actions.tryAgain);
-  onClick('btn-caught-menu', actions.leaveHouse);
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
@@ -161,12 +157,10 @@ export function bindActions(actions) {
   });
   // Escape closes a dialog by default, which would leave the player in a
   // finished level. Treat it as leaving the house.
-  for (const dialog of [elements.complete, elements.caught]) {
-    dialog.addEventListener('cancel', (event) => {
-      event.preventDefault();
-      actions.leaveHouse();
-    });
-  }
+  elements.complete.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    actions.leaveHouse();
+  });
   // Escape closes the pause dialog, and then the game goes on.
   elements.pause.addEventListener('close', () => {
     if (!elements.pause.open) actions.resume();
@@ -280,6 +274,7 @@ export function render(state) {
   // Without running, the player always sneaks.
   elements.sneakButton.hidden = state.challenge?.twist === 'running';
   elements.gameView.classList.toggle('touch', touch);
+  elements.gameView.classList.toggle('curtain-closed', state.curtain);
   elements.debugComplete.hidden = !state.debug;
   renderTouchAction(state, touch);
   // On touch screens the round button does the actions, and only messages are left.
@@ -296,13 +291,11 @@ export function render(state) {
   elements.completeItems.hidden = state.newItems.length === 0;
   setContent(elements.completeItems, ...getNewItemsMessage(state.newItems));
   setDialogOpen(elements.complete, state.levelComplete);
-  setDialogOpen(elements.caught, state.caught);
   // A challenge gives a badge instead of stars, and the player's own house nothing.
   const hasStars = twist === null && !isMyHouse;
   elements.completeGoals.hidden = !hasStars;
   elements.pauseGoals.hidden = !hasStars;
   setContent(elements.pauseMessage, ...(twist ?? (isMyHouse ? house : [t('starsLeft')])));
-  setContent(elements.caughtMessage, ...(twist ?? [t('caughtMessage')]));
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
   setDialogOpen(elements.pause, state.paused);

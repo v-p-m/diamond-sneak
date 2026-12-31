@@ -111,6 +111,8 @@
       <!-- src/game.js adds the Three.js canvas here. -->
       <div id="game-view" class="game-view">
         <p id="no-webgl" class="no-webgl" data-i18n="noWebgl" hidden></p>
+        <!-- Closes like in an old cartoon when the player is thrown out. -->
+        <div class="curtain" aria-hidden="true"></div>
         <!-- Only shown to players who use touch. Works through src/touch.js. -->
         <div id="touch-controls" class="touch-controls game-controls" hidden>
           <div class="stick" data-touch="stick" aria-hidden="true">
@@ -170,22 +172,13 @@
       <ul id="pause-goals" class="goals"></ul>
       <div class="dialog-options">
         <button type="button" class="btn btn-small" data-action="toggle-language"></button>
+        <button type="button" class="btn btn-small" data-action="change-mode"></button>
         <button type="button" id="btn-pause-settings" class="btn btn-small"><span data-icon="gear"></span> <span data-i18n="settings"></span></button>
       </div>
       <div class="dialog-actions">
         <button type="button" id="btn-resume" class="btn btn-green" autofocus data-i18n="resume"></button>
         <button type="button" id="btn-start-over" class="btn btn-yellow" data-i18n="startOver"></button>
         <button type="button" id="btn-pause-menu" class="btn"></button>
-      </div>
-    </dialog>
-
-    <dialog id="dialog-caught" class="dialog" aria-labelledby="caught-title">
-      <h2 id="caught-title" data-i18n="caught"></h2>
-      <p id="caught-message"></p>
-      <button type="button" class="btn btn-small dialog-option" data-action="change-mode"></button>
-      <div class="dialog-actions">
-        <button type="button" id="btn-try-again" class="btn btn-green" autofocus data-i18n="tryAgain"></button>
-        <button type="button" id="btn-caught-menu" class="btn"></button>
       </div>
     </dialog>
 

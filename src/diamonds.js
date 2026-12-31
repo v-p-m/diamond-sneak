@@ -177,6 +177,8 @@ export function createDiamonds(spots) {
     group.add(gem, ring, beam);
     return { gem, core, ring, beam, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
   });
+  // The diamonds that have been found, in that order.
+  let collected = [];
   let time = 0;
   let upstairsVisible = true;
   // The storey where beams show the diamonds, or null.
@@ -204,11 +206,13 @@ export function createDiamonds(spots) {
       return diamonds.every((diamond) => diamond.found);
     },
 
-    reset() {
+    /** Put the diamonds back, except for the first `kept` that were found. */
+    reset(kept = 0) {
+      collected = collected.slice(0, kept);
       diamonds.forEach((diamond) => {
-        diamond.found = false;
-        diamond.pop = 0;
-        diamond.gem.visible = true;
+        diamond.found = collected.includes(diamond);
+        diamond.pop = Number(diamond.found);
+        diamond.gem.visible = !diamond.found;
         diamond.gem.scale.setScalar(1);
       });
     },
@@ -217,6 +221,7 @@ export function createDiamonds(spots) {
       diamonds.forEach((diamond) => {
         if (diamond.found || !isTouching(diamond, playerPosition)) return;
         diamond.found = true;
+        collected.push(diamond);
         playSound('diamond', { count: this.found });
         if (this.allFound) playSound('doorOpen', { delay: 0.4 });
       });

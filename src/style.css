@@ -1344,6 +1344,40 @@ kbd {
   cursor: grabbing;
 }
 
+/* A round hole that closes around the player, and opens again in the yard. */
+.curtain {
+  --hole: 150vmax;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.curtain::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--hole);
+  height: var(--hole);
+  border-radius: 50%;
+  box-shadow: 0 0 0 150vmax #1e1b4b;
+  translate: -50% -50%;
+  transition:
+    width 0.3s ease-in-out,
+    height 0.3s ease-in-out;
+}
+
+.curtain-closed .curtain {
+  --hole: 0px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curtain::before {
+    transition: none;
+  }
+}
+
 .game-view .btn-debug {
   position: absolute;
   top: var(--hud);
@@ -1715,7 +1749,7 @@ kbd {
   }
 }
 
-/* Level complete and caught */
+/* Dialogs */
 .dialog {
   width: min(calc(100% - 32px), 400px);
   padding: 28px;
@@ -1755,10 +1789,6 @@ kbd {
 
 .goals .star {
   font-size: 1.4rem;
-}
-
-.dialog-option {
-  margin-top: 16px;
 }
 
 .dialog-options {
@@ -2019,25 +2049,73 @@ kbd {
   flex: 1;
 }
 
-/* A phone on its side: wide and low, so that nothing needs scrolling. */
-@media (max-height: 480px) and (min-width: 560px) {
-  #dialog-pause {
-    width: min(calc(100% - 32px), 540px);
-    padding: 12px 20px 18px;
-  }
+/* Wide enough for three buttons in a row. */
+#dialog-pause {
+  width: min(calc(100% - 32px), 500px);
+}
 
-  #dialog-pause h2 {
-    margin: 0 0 4px;
-    font-size: 1.6rem;
+/* An upright phone. */
+@media (max-width: 480px) {
+  #dialog-pause {
+    width: calc(100% - 24px);
+    padding: 12px 12px 18px;
   }
 
   #dialog-pause .goals {
-    margin: 8px auto 12px;
-    gap: 2px;
+    margin: 10px auto;
+  }
+
+  #dialog-pause .dialog-options {
+    gap: 10px 8px;
+  }
+
+  #dialog-pause .dialog-options .btn {
+    padding-inline: 10px;
+    font-size: 0.85rem;
   }
 
   #dialog-pause .dialog-actions {
     margin-top: 16px;
+  }
+
+  #dialog-pause .dialog-actions .btn {
+    padding-inline: 16px;
+  }
+}
+
+/* A phone on its side: wide and low, so that nothing needs scrolling. */
+@media (max-height: 480px) and (min-width: 560px) {
+  #dialog-pause {
+    width: min(calc(100% - 32px), 540px);
+    max-height: calc(100% - 12px);
+    padding: 6px 16px 12px;
+  }
+
+  #dialog-pause h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  #dialog-pause p {
+    margin: 0;
+  }
+
+  #dialog-pause .goals {
+    margin: 4px auto 8px;
+    gap: 0;
+  }
+
+  #dialog-pause .dialog-options {
+    gap: 10px;
+  }
+
+  #dialog-pause .dialog-options .btn {
+    padding-inline: 12px;
+  }
+
+  #dialog-pause .dialog-actions {
+    margin-top: 14px;
   }
 
   /* The sliders on the left, and the rest on the right. */

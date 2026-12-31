@@ -38,6 +38,8 @@ export const CLEAN_DISTANCE = 0.9;
 const SCRUB_SPEED = 9;
 // How fast the hands move while talking.
 const TALK_SPEED = 7;
+// And while waving a caught player off.
+const SHOO_SPEED = 13;
 // Steps and scrubbing get louder as the homeowner comes closer.
 const HEARING_DISTANCE = 11;
 // The music gets tenser when the homeowner is this close, up to TENSE_NEAR.
@@ -566,6 +568,27 @@ export function createHomeowner({ storeys, stairs, isDarkAt }, person) {
       // A hiding spot is safe.
       if (player.hidden) return closeness * TENSE_NEAR * 0.5;
       return Math.max(closeness * TENSE_NEAR, isCurious() ? TENSE_SEARCHING : 0);
+    },
+
+    /** `mode` is a key of MODES. It can also change during a try. */
+    setMode(mode) {
+      rules = MODES[mode];
+    },
+
+    /** Stand at the front door, and wave off the player at `target`. */
+    showOut(delta, { x, z }, target) {
+      const speed = delta > 0 ? Math.hypot(x - position.x, z - position.z) / delta : 0;
+      position.set(x, 0, z);
+      rotation.y = headingTo(position, target);
+      group.visible = true;
+      stateTime += delta;
+      model.animate(delta, Math.min(speed, HURRY_SPEED));
+      model.arms.forEach((arm, index) => {
+        arm.rotation.x = -1.35 + Math.sin(stateTime * SHOO_SPEED + index * Math.PI) * 0.4;
+      });
+      visions.forEach(({ cone }) => {
+        cone.visible = false;
+      });
     },
 
     /** Go back to the start of the round. `mode` is a key of MODES. */

@@ -9,8 +9,9 @@ import { createHomeowners } from './homeowners.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
+import { createKickOut, getLoot } from './kick-out.js';
 import { createLighting } from './lighting.js';
-import { setMusicTension, stopMusic } from './music.js';
+import { setMusicTension, startMusic, stopMusic } from './music.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createRobots } from './robots.js';
@@ -22,8 +23,10 @@ import { createTutorial } from './tutorial.js';
 
 // After a pause, such as a hidden tab, continue with a normal-sized step.
 const MAX_FRAME_SECONDS = 0.05;
-// Time to see what happened before the "Caught!" dialog opens.
+// Time to see what happened before the player flies out of the door, and how much
+// of it the picture takes to close.
 const CAUGHT_SECONDS = 1.3;
+const CURTAIN_SECONDS = 0.35;
 // How long the hint about the new idea of a house is shown.
 const INTRO_SECONDS = 9;
 // How long the touch controls of the camera are explained.
@@ -43,13 +46,15 @@ const NO_CONTROLS = {
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `gamepad` comes from src/gamepad.js. `onStatus` gets { diamondsFound,
  * diamondsTotal, hasKey, homeowner, prompt, hint, outdoors, cameraHint, seconds,
- * noticed } when any of them changes. `outdoors` is true until the player walks in. `hint` is a text key or null. `hasKey` is null in a house without
- * a key. `homeowner` tells about the other storey, see getElsewhere() in
- * src/homeowners.js. `cameraHint` is false once the camera needs no explaining. `onEscape`
- * gets { seconds, noticed } when the player walks out with all the diamonds, and
- * `onCaught` is called when a homeowner has caught the player.
+ * noticed, curtain } when any of them changes. `outdoors` is true until the player
+ * walks in. `curtain` is true while the picture should be covered. `hint` is a text
+ * key or null. `hasKey` is null in a house without a key. `homeowner` tells about the
+ * other storey, see getElsewhere() in src/homeowners.js. `cameraHint` is false once
+ * the camera needs no explaining. `onEscape` gets { seconds, noticed } when the player
+ * walks out with all the diamonds. A caught player is thrown out into the yard, and
+ * the next try starts there by itself.
  */
-export function createGame(container, gamepad, { onStatus, onEscape, onCaught }) {
+export function createGame(container, gamepad, { onStatus, onEscape }) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     // For src/outline.js.
@@ -66,7 +71,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
 
   const noise = createNoise();
   const player = createPlayer(noise);
-  scene.add(player.object, noise.ring);
+  const kickOut = createKickOut(player);
+  scene.add(player.object, noise.ring, kickOut.object);
 
   // These belong to the current level. loadLevel() replaces them.
   let currentLayout = null;
@@ -85,15 +91,24 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
+  // What a caught player keeps, from getLoot(), until they walk in again.
+  let loot = null;
+  let mode = 'normal';
   // What the twist of a daily challenge takes away, or null.
   let without = null;
   // True until the player has walked in. Nothing happens in the house before that.
   let outdoors = true;
-  // Seconds in the house on this try, without pauses, and in the yard before it.
+  // Seconds in the house on this try, without pauses.
   let elapsed = 0;
-  let yardSeconds = 0;
+  // Seconds since the start of the house, in the yard too and over all the tries.
+  let playedSeconds = 0;
+  // Somebody saw the player before a catch that let them keep diamonds.
+  let wasNoticed = false;
 
-  const runResult = () => ({ seconds: Math.floor(elapsed), noticed: homeowners.hasNoticed });
+  const runResult = () => ({
+    seconds: Math.floor(elapsed),
+    noticed: wasNoticed || homeowners.hasNoticed,
+  });
 
   function loadLevel(layout) {
     if (levelGroup) {
@@ -135,7 +150,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
 
   /** The hint to show. It makes way for the last dash to the door. */
   function currentHint() {
-    if (caughtTime !== null || diamonds.allFound) return null;
+    if (loot) return loot.hint;
+    if (diamonds.allFound) return null;
     const searchHint = searchHelp.getHint(diamonds.missing, player.position);
     if (searchHint) return searchHint;
     if (isTutorial() && (!outdoors || tutorial.isOutdoors)) return tutorial.hint && `hint-${tutorial.hint}`;
@@ -170,10 +186,11 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
     const { exit } = house;
     if (outdoors && exit.isOpen && exit.isInside(player.position)) {
       outdoors = false;
+      loot = null;
       exit.close();
     }
     if (outdoors) {
-      exit.setArrow(exit.isOpen ? null : 'outside');
+      exit.setArrow(exit.isOpen || kickOut.active ? null : 'outside');
       return false;
     }
     if (diamonds.allFound && !exit.isOpen) exit.open();
@@ -181,8 +198,31 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
     return diamonds.allFound && exit.isOutside(player.position);
   }
 
+  /** Tidy up and wait in the yard. The clock goes on if the player keeps diamonds. */
+  function prepareTry(kept = 0) {
+    wasNoticed = kept > 0;
+    if (kept === 0) elapsed = 0;
+    house.reset({ power: without !== 'lights' });
+    diamonds.reset(kept);
+    interactions.reset(without);
+    squeakyTiles.reset();
+    robots.reset();
+    noise.reset();
+    rig.reset();
+    tutorial.restart();
+    searchHelp.reset();
+    caughtTime = null;
+    outdoors = true;
+  }
+
+  function throwOut() {
+    prepareTry(loot.kept);
+    homeowners.sendHome({ mode });
+    kickOut.start({ house, homeowners });
+  }
+
   function reportStatus() {
-    const action = caughtTime === null ? interactions.current({ outdoors }) : null;
+    const action = caughtTime === null && !kickOut.active ? interactions.current({ outdoors }) : null;
     house.highlight(action?.target ?? null);
     const status = {
       diamondsFound: diamonds.found,
@@ -192,7 +232,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       prompt: action && { key: action.key, enabled: action.run !== null },
       hint: currentHint(),
       outdoors,
-      cameraHint: !rig.used && yardSeconds + elapsed < CAMERA_HINT_SECONDS,
+      cameraHint: !rig.used && playedSeconds < CAMERA_HINT_SECONDS,
+      curtain: caughtTime !== null && caughtTime > CAUGHT_SECONDS - CURTAIN_SECONDS,
       ...runResult(),
     };
     const serialized = JSON.stringify(status);
@@ -207,6 +248,30 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
     const wasCaught = caughtTime !== null;
     const controls = wasCaught ? NO_CONTROLS : readControls();
     rig.steer(delta, controls);
+    if (kickOut.active) {
+      const isEager = controls.right !== 0 || controls.forward !== 0 || controls.jump || controls.interact;
+      if (kickOut.update(delta, isEager)) {
+        homeowners.reset({ mode });
+        startMusic();
+      }
+    } else {
+      play(delta, controls, wasCaught);
+    }
+    const isOut = useFrontDoor();
+    showStoreys();
+    house.animate(delta);
+    diamonds.animate(delta);
+    squeakyTiles.animate(delta);
+    robots.animate(delta);
+    rig.update(delta, player.position, house.fadeable);
+    renderer.render(scene, rig.camera);
+    reportStatus();
+    if (caughtTime >= CAUGHT_SECONDS) throwOut();
+    else if (isOut && caughtTime === null) onEscape(runResult());
+  }
+
+  /** Move the player and everybody else for one frame. */
+  function play(delta, controls, wasCaught) {
     if (controls.interact) interactions.current({ outdoors })?.run?.();
     if (!player.hidden) {
       player.update(delta, controls, rig.yaw, outdoors ? house.outdoorSolids : house.solids);
@@ -222,10 +287,10 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       caughtTime += delta;
       homeowners.pointAt(delta, player.position);
     } else {
-      if (outdoors) yardSeconds += delta;
-      else elapsed += delta;
+      playedSeconds += delta;
+      if (!outdoors) elapsed += delta;
       if (!outdoors) searchHelp.update(delta, { missing: diamonds.missing, hidden: player.hidden });
-      if (isTutorial() && (!outdoors || tutorial.isOutdoors)) {
+      if (isTutorial() && !loot && (!outdoors || tutorial.isOutdoors)) {
         tutorial.update(delta, {
           player,
           yaw: rig.yaw,
@@ -237,6 +302,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
         setMusicTension(0);
       } else if (homeowners.update(delta, player, noise)) {
         caughtTime = 0;
+        loot = getLoot(mode, diamonds.found, diamonds.total);
         // Makes room for the trombone.
         stopMusic();
         playSound('caught');
@@ -244,17 +310,6 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
         setMusicTension(homeowners.getTension(player));
       }
     }
-    const isOut = useFrontDoor();
-    showStoreys();
-    house.animate(delta);
-    diamonds.animate(delta);
-    squeakyTiles.animate(delta);
-    robots.animate(delta);
-    rig.update(delta, player.position, house.fadeable);
-    renderer.render(scene, rig.camera);
-    reportStatus();
-    if (caughtTime >= CAUGHT_SECONDS) onCaught();
-    else if (isOut && caughtTime === null) onEscape(runResult());
   }
 
   function run() {
@@ -269,29 +324,26 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
      * Start a house from src/levels.js from the beginning. `look` comes from
      * src/wardrobe.js, and `twist` from src/challenge.js, or null for a normal try.
      */
-    start(layout, { mode, look, twist = null }) {
+    start(layout, { mode: nextMode, look, twist = null }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
+      mode = nextMode;
       without = twist;
-      house.reset({ power: without !== 'lights' });
+      loot = null;
+      playedSeconds = 0;
+      kickOut.reset();
+      prepareTry();
       lighting.setNight(house.isNight);
-      diamonds.reset();
-      interactions.reset(without);
       homeowners.reset({ mode });
-      squeakyTiles.reset();
-      robots.reset();
-      caughtTime = null;
-      elapsed = 0;
-      yardSeconds = 0;
-      outdoors = true;
       player.setLook(look);
       player.spawn(house.yardSpawn);
-      noise.reset();
-      rig.reset();
-      tutorial.restart();
-      searchHelp.reset();
       reportStatus();
       run();
+    },
+    /** Change the mode, also in the middle of a try. */
+    setMode(nextMode) {
+      mode = nextMode;
+      homeowners?.setMode(mode);
     },
     /** Continue after stop(), exactly where the game was. */
     resume: run,

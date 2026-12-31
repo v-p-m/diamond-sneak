@@ -134,9 +134,9 @@ export function createFrontDoor(exit, { wallColor, ceiling }) {
       highlighted = false;
       highlight.reset();
     },
-    open() {
+    open({ silent = false } = {}) {
       setOpen(true);
-      playSound('unlock');
+      if (!silent) playSound('unlock');
     },
     close() {
       setOpen(false);

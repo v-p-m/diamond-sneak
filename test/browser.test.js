@@ -233,6 +233,59 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('a caught player is thrown out, and walks straight in again', async () => {
+    const isCaught = `(() => {
+      const { hidden, textContent } = document.getElementById('tutorial-hint');
+      return !hidden && /Caught!|Jäit kiinni!/.test(textContent);
+    })()`;
+    await click('#btn-builder');
+    // The homeowner now also comes to the front room, to the wall on the right, where
+    // the player ends up.
+    await game.resize({ width: 800, height: 900 });
+    await build('route', [11, 7]);
+    await game.resize();
+    await click('#btn-builder-play');
+    await walkIn();
+    await press('keydown', 'KeyW');
+    await game.waitFor(`document.getElementById('hud-diamonds').textContent.includes('1/1')`);
+    await press('keyup', 'KeyW');
+    await press('keydown', 'KeyD');
+    await game.waitFor(isCaught);
+    await press('keyup', 'KeyD');
+    await game.waitFor(isInYard);
+    assert.match(await getText('hud-diamonds'), /0\/1$/);
+    assert.equal(await game.evaluate(`document.querySelector('dialog[open]')`), null);
+    // No E this time: the door is open.
+    await press('keydown', 'KeyW');
+    await game.waitFor(`!${isInYard} && !${isCaught}`);
+    await press('keyup', 'KeyW');
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    await click('#btn-builder-menu');
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('the pause dialog needs no scrolling on phones', async () => {
+    await click('#btn-play');
+    await click('#btn-pause');
+    for (const [width, height] of [[568, 320], [667, 375], [844, 390], [320, 568], [390, 844]]) {
+      await game.resize({ width, height });
+      for (let step = 0; step < 6; step += 1) {
+        const extra = await game.evaluate(`(() => {
+          const dialog = document.getElementById('dialog-pause');
+          return [dialog.scrollHeight - dialog.clientHeight, dialog.scrollWidth - dialog.clientWidth];
+        })()`);
+        assert.deepEqual(extra, [0, 0], `${width} x ${height}, step ${step}`);
+        await click('#dialog-pause [data-action="change-mode"]');
+        if (step === 2) await click('#dialog-pause [data-action="toggle-language"]');
+      }
+      await click('#dialog-pause [data-action="toggle-language"]');
+    }
+    await game.resize();
+    await click('#btn-pause-menu');
+    assert.deepEqual(game.errors, []);
+  });
+
   const getBox = (selector) =>
     game.evaluate(`(() => {
       const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();

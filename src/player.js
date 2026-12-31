@@ -24,6 +24,11 @@ const LAND_NOISE_SECONDS = 0.3;
 // After the stairs, a moment to see who is there.
 const SAFE_SECONDS = 1;
 
+// For src/kick-out.js: somersaults turn around the middle of the body.
+const MIDDLE_HEIGHT = 0.9;
+// How far the body sinks to sit on the ground.
+const SIT_DEPTH = 0.45;
+
 const SKIN = 0xffd23f;
 
 /**
@@ -54,11 +59,37 @@ export function createPlayerModel(onStep) {
   }
   setLook(getLook());
 
+  let fallTime = 0;
+  /** Tumble through the air, or sit on the ground. `sit` runs from 0 to 1. */
+  function poseFall(delta, { pitch, sit }) {
+    fallTime += delta;
+    character.animate(delta, 0, { grounded: false });
+    const { root: body, legs, arms, head } = character;
+    body.rotation.x = pitch;
+    body.position.y = MIDDLE_HEIGHT * (1 - Math.cos(pitch)) - SIT_DEPTH * sit;
+    body.position.z = -MIDDLE_HEIGHT * Math.sin(pitch);
+    const lerp = THREE.MathUtils.lerp;
+    legs.forEach((leg, index) => {
+      const kick = Math.sin(fallTime * 18 + index * Math.PI) * 0.6;
+      leg.rotation.x = lerp(kick, -Math.PI / 2, sit);
+    });
+    arms.forEach((arm) => {
+      arm.rotation.x = lerp(arm.rotation.x, 0.45, sit);
+    });
+    // Dizzy.
+    head.rotation.z = Math.sin(fallTime * 7) * 0.2 * sit;
+  }
+
   return {
     root,
     setLook,
     animate: (...options) => character.animate(...options),
-    resetPose: () => character.resetPose(),
+    poseFall,
+    resetPose() {
+      character.root.position.set(0, 0, 0);
+      character.root.rotation.x = 0;
+      character.resetPose();
+    },
   };
 }
 
@@ -137,6 +168,15 @@ export function createPlayer(noise) {
       verticalSpeed = 0;
       grounded = true;
       sneaking = false;
+    },
+
+    /** Be thrown out. src/kick-out.js decides the place and the pose. */
+    fall(delta, { x, y, z }, pose) {
+      position.set(x, y, z);
+      model.root.rotation.y = pose.turn;
+      model.root.visible = true;
+      sneaking = false;
+      model.poseFall(delta, pose);
     },
 
     spawn({ x, z }) {

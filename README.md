@@ -54,6 +54,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
      of the screen for everybody who is on the other floor.
 7. When you have every diamond, the front door opens again. Walk out to finish the
    house.
+8. If you are caught, you tumble out onto the lawn. The diamonds go back to their
+   places and the clock starts again, but the door is open: walk straight in and
+   try again. Move to get up sooner.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
@@ -99,11 +102,13 @@ If not, it says what to repair and circles the place on the plan. Your own house
 give no stars. With a keyboard, move on the plan with the arrow keys and build with
 Enter.
 
-The mode button in the main menu, also shown after being caught, switches between
-three modes. They all earn the same stars.
+The mode button in the main menu and in the pause dialog switches between three
+modes, also in the middle of a house. They all earn the same stars.
 
 - **Easy:** the homeowner walks slower, and you have twice as long to get out of
-  the light before you are caught.
+  the light before you are caught. When you are caught, you keep the diamonds you
+  have found, but never all of them: the last one falls back into the house. The
+  clock goes on, and the star for not being seen is lost for that try.
 - **Normal:** the usual game.
 - **Hard:** the homeowner walks faster, sees further, spots you sooner and cleans
   up quicker. A homeowner who catches a glimpse of you also comes to look, so get

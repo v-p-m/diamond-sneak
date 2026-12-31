@@ -34,6 +34,8 @@ export function createHomeowners(house) {
   const taken = new Set();
   // Everybody who has just caught the player.
   let catchers = [];
+  // The one who shows the caught player out.
+  let host = null;
 
   const findNearest = (candidates, place) =>
     candidates.reduce(
@@ -118,6 +120,7 @@ export function createHomeowners(house) {
 
     /** Go back to the start of the round. `mode` is a key of MODES in src/ai.js. */
     reset(options) {
+      host = null;
       taken.clear();
       catchers = [];
       people.forEach((person) => person.reset(options));
@@ -139,6 +142,23 @@ export function createHomeowners(house) {
       );
       if (catchers.length > 0) meetings.stopChats();
       return catchers.length > 0;
+    },
+
+    /** Change the mode in the middle of a try. */
+    setMode(mode) {
+      people.forEach((person) => person.setMode(mode));
+    },
+
+    /** Like reset(), but whoever caught the player is then moved by showOut(). */
+    sendHome(options) {
+      const [catcher] = catchers;
+      this.reset(options);
+      host = catcher ?? people[0];
+    },
+
+    /** Stand at `place` and wave off the player at `target`. */
+    showOut(delta, place, target) {
+      host.showOut(delta, place, target);
     },
 
     /** The moment after a catch: point at the player. The others walk on. */

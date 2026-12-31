@@ -49,9 +49,8 @@ const state = {
   // Whether the last try gave a new badge.
   newBadge: false,
   levelComplete: false,
-  caught: false,
   paused: false,
-  // Chosen by the player. Used from the start of the next try.
+  // Chosen by the player.
   mode: 'normal',
   // The game reports these through onStatus.
   diamondsFound: 0,
@@ -65,6 +64,8 @@ const state = {
   // In the yard, where the clock stands still.
   outdoors: true,
   cameraHint: true,
+  // Whether the picture of the game is covered for a moment.
+  curtain: false,
   seconds: 0,
   noticed: false,
   webglFailed: false,
@@ -178,7 +179,6 @@ function startGame() {
         render();
       },
       onEscape: completeLevel,
-      onCaught: showCaught,
     });
   } catch (error) {
     console.error('Could not start the 3D view:', error);
@@ -214,7 +214,6 @@ function openMenu() {
   state.myHouse = null;
   state.today = challenge.getChallenge(new Date());
   state.levelComplete = false;
-  state.caught = false;
   state.paused = false;
   startMusic();
   render();
@@ -245,7 +244,6 @@ function enterHouse() {
   menuScene?.stop();
   state.screen = 'game';
   state.levelComplete = false;
-  state.caught = false;
   state.paused = false;
   state.newItems = [];
   startMusic();
@@ -261,7 +259,6 @@ function openBuilder(index = state.builder.index) {
   state.challenge = null;
   state.myHouse = null;
   state.levelComplete = false;
-  state.caught = false;
   state.paused = false;
   Object.assign(state.builder, { index, problem: null, problems: [], checking: false });
   startMusic();
@@ -308,7 +305,7 @@ function playMyHouse() {
 }
 
 function pause() {
-  const playing = state.screen === 'game' && !state.levelComplete && !state.caught;
+  const playing = state.screen === 'game' && !state.levelComplete;
   if (!playing || state.paused || state.webglFailed) return;
   game.stop();
   stopMusic();
@@ -342,12 +339,6 @@ function completeLevel(result) {
   state.levelComplete = true;
   audio.playSound('levelComplete');
   save();
-  render();
-}
-
-function showCaught() {
-  game.stop();
-  state.caught = true;
   render();
 }
 
@@ -454,6 +445,7 @@ ui.bindActions({
   toggleLanguage: i18n.toggleLanguage,
   changeMode: () => {
     state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
+    game?.setMode(state.mode);
     // What the checks found may be fine in another mode.
     state.builder.problems = [];
     save();
@@ -494,7 +486,7 @@ for (const type of ['pointerup', 'keydown']) {
 gamepad.onPress(() => audio.unlockAudio());
 bindGamepadMenu(gamepad, {
   isPlaying: () =>
-    state.screen === 'game' && !state.paused && !state.levelComplete && !state.caught && !state.webglFailed,
+    state.screen === 'game' && !state.paused && !state.levelComplete && !state.webglFailed,
   pause,
 });
 

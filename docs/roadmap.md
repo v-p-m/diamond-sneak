@@ -17,16 +17,15 @@ phase is finished, move it to **Done**.
 | 21 | Two people in a night house | Done |
 | 22 | Two people on two floors | Done |
 | 23 | Walk in through the front door | Done |
-| 24 | Kicked out | Planned |
+| 24 | Kicked out | Done |
 | 25 | Street and car | Planned |
 | 26 | One connected journey | Planned |
 | 27 | Car extras (optional) | Planned |
 
 ## Planned
 
-Phases 24 to 27, and phase 23 before them, come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
+Phases 25 to 27, and phases 23 and 24 before them, come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
 
-- **Phase 24, kicked out:** A caught player lands on the lawn with a funny animation, never a scary one, instead of seeing the "Caught!" dialog. The diamonds go back to their places, and the player can walk straight in again. In easy mode the player could keep the diamonds found so far.
 - **Phase 25, street and car:** A street with simple fronts of all the houses, and a car to get into, drive and park. The real house is loaded on arrival, one at a time, which keeps phones fast. The car goes where the player pushes, with keyboard, touch and game controller. No traffic and no damage, only a soft bounce at the edges. Split the street and the car into two phases if this grows too large.
 - **Phase 26, one connected journey:** "Play" starts on the street. Finishing a house opens the gate of the next one, with a small celebration and an arrow to it. Locked houses have a closed gate and a friendly sign. Saved progress carries over, and the house list stays in the menu for replays.
 - **Phase 27, car extras (optional):** A horn, car colours unlocked with stars, a flag at the house of the daily challenge, and a side street for the player's own houses. Saving the car colour has to be added to the storage rule in `CLAUDE.md` first.
@@ -64,3 +63,4 @@ Ideas for later:
 21. **Phase 21:** House 14, two people in a night house. Every room has a light switch, and the rounds of the two share the big room in the middle, where they meet and chat. With the light off there, the player can slip past both of them. New tests check in every mode that they chat in that room, and that the dark hides the player from both.
 22. **Phase 22:** House 15, two people on two floors. One lives downstairs and the other upstairs, and now and then each of them visits the other floor. They take turns on the stairs (`src/stairs-turns.js`): one waits a little way off while the other comes, and sometimes they chat there. The HUD shows one person for everybody on the other floor. New tests check in every mode that they pass at the stairs without getting stuck, and that the footprints and the HUD are right when both of them move between the floors.
 23. **Phase 23:** Walk in through the front door (`src/front-door.js`). The player starts in the yard, opens the door with E and walks in, and the door shuts behind them. The clock, the homeowners and the robots wait until then. With all the diamonds the door opens again, and walking out completes the house, so the "Escape!" action is gone. The fence, trees and bushes stop the player, the gate is shut, and the whole front wall fades with the door. New tests walk through the door of every house, and check that nobody sees a player who has just come in.
+24. **Phase 24:** Kicked out (`src/kick-out.js`). A caught player somersaults out of the front door, lands sitting on the lawn with stars around the head, and gets up again, while the homeowner waves them off from the doorway. The "Caught!" dialog is gone: a hint says it instead, the door swings open again, and the player walks straight in for a new try. The diamonds go back, but in easy mode the player keeps the ones found so far. Then the clock goes on and the "never noticed" star is lost, and if all were found, the last one falls back into the house. The mode button moved to the pause dialog, and works at once. New tests throw the player out of every house.

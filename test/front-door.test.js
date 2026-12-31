@@ -52,7 +52,7 @@ describe('the front door', () => {
       exit.open();
       assert.equal(outside(walkTo(entered, OUT, solids, outside)), true);
 
-      // The same house again, after a caught player.
+      // The same house again, when the player starts over.
       house.reset();
       assert.equal(exit.isOpen, false);
       assert.equal(inside(walkTo(yardSpawn, IN, outdoorSolids, inside)), false);

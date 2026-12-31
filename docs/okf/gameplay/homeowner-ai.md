@@ -60,15 +60,19 @@ Sight is switched off during `clean`, so the player can slip past. Touching stil
 
 `hasNoticed` turns true on the first frame in sight, even without being caught, and costs the "unseen" [star](../progression/progression-and-modes.md).
 
+What happens next is in the [game loop](../architecture/game-loop.md).
+
 # Modes
 
-`MODES` in `src/ai.js` is the only place where a mode changes gameplay:
+`MODES` in `src/ai.js` has what a mode changes in the homeowners:
 
 | Mode | `speed` | `notice` | `reach` | `cleanSeconds` | `followsGlimpses` |
 | --- | --- | --- | --- | --- | --- |
 | `easy` | 0.7 | 2 | 1 | 9 | no |
 | `normal` | 1 | 1 | 1 | 9 | no |
 | `hard` | 1.3 | 0.75 | 1.28 | 6 | yes |
+
+In easy mode a caught player also keeps diamonds, see `getLoot()` in `src/kick-out.js`.
 
 `speed` also multiplies `HURRY_SPEED` (2.4 m/s). `notice` multiplies the time before being caught: 0.45 s walking, 1 s sneaking.
 

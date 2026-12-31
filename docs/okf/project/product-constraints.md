@@ -46,6 +46,8 @@ Required wording:
 | Next House | Seuraava talo |
 | Update Now | Päivitä nyt |
 
+"Caught!" and "Try again!" are in the `hint-caught` texts, because a caught player gets a hint instead of a dialog.
+
 # Privacy
 
 - Save only unlocked houses, best stars, badges, the player's own houses, look, language, mode and settings (volumes and camera speed), and only after consent. See [storage](../progression/storage-and-consent.md).

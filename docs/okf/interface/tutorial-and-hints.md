@@ -20,7 +20,7 @@ sources:
 
 In a [daily challenge](../progression/progression-and-modes.md), the text of the twist comes first, the intro hint after it, and the tutorial is off.
 
-If a level had both fields, only the tutorial would show. Both disappear when the player is caught or has all the diamonds.
+If a level had both fields, only the tutorial would show. Both disappear when the player has all the diamonds. A caught player sees one of the `hint-caught` texts instead, from the catch until they walk in again.
 
 # In the yard
 
