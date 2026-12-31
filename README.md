@@ -62,6 +62,10 @@ The first house shows short hints, one at a time. They continue where they left
 off after being caught, and start again when the page is reloaded. Houses 5 to
 11 start with one hint about what is special in them.
 
+If the last one or two diamonds stay hidden for 30 seconds, a hint appears and a
+beam of light shows where they are, also through walls. In a house with two floors
+the hint tells which floor to search. The help does not cost any stars.
+
 The **Daily challenge** in the menu is one house with a twist, and it is the same
 for everybody on the same date. It can be a house that you have not opened yet.
 Finishing it gives one badge a day, but no stars, and it opens no houses. The
@@ -227,6 +231,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/homeowners.js` | Everybody in the house: who takes care of which mess or noise |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |
+| `src/search-help.js` | Help with finding the last diamonds |
 | `src/audio.js`, `src/music.js` | Sound effects, and background music |
 
 ### Adding a house

@@ -34,6 +34,13 @@ Progress is kept between tries, so a caught player does not read the same hints 
 2. Pass any new facts to `tutorial.update()` in `src/game.js`.
 3. Add `hint-<key>` in both languages, plus `hint-<key>-touch` and `hint-<key>-gamepad` if the controls differ. See [i18n](i18n.md).
 
+# Help with the last diamonds
+
+`src/search-help.js` starts helping when one or two diamonds are left and none has been found for `SEARCH_SECONDS` (30). Time in a hiding spot does not count. Finding a diamond or a new try starts the wait again.
+
+- `hint-search` shows until the next diamond is found, and goes before the tutorial and the other hints. If all the missing diamonds are on the other storey, it is `hint-search-up` or `hint-search-down`.
+- `showBeams()` in `src/diamonds.js` draws a beam of light through the walls on every missing diamond on the storey of the player. Front walls hide some diamonds, because they only turn see-through when they block the view of the player.
+
 # The reminder about the camera
 
 On touch screens, the pill "Look: drag the picture" fades away after `CAMERA_HINT_SECONDS` (4) of a try, or for good when the player first drags, pinches or turns the camera. `cameraHint` in the status of `src/game.js` decides this. The longer reminder for the keyboard or a controller stays.

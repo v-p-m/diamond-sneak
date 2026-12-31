@@ -15,6 +15,8 @@ const GLOW_COLOR = 0x00e5ff;
 const RING_SIZE = 1.05;
 // Above the rugs, and above the light that shows what the homeowner sees.
 const RING_OFFSET = 0.06;
+// The beam of light that shows where a diamond is, also from behind a wall.
+const BEAM = { radius: 0.24, height: 6, opacity: 0.75, fadeRate: 3 };
 const SPARKLES_EACH = 12;
 const SPARKLE_COLORS = [0xffffff, 0x00d5ff, 0xfff27a].map((color) => new THREE.Color(color));
 
@@ -62,6 +64,17 @@ function createRingTexture() {
     gradient.addColorStop(1, 'rgb(255 255 255 / 0%)');
     context.fillStyle = gradient;
     context.fillRect(0, 0, 128, 128);
+  });
+}
+
+/** Light that is strong at the bottom and fades away upwards. */
+function createBeamTexture() {
+  return createCanvasTexture(4, 128, (context) => {
+    const gradient = context.createLinearGradient(0, 128, 0, 0);
+    gradient.addColorStop(0, 'rgb(255 255 255 / 100%)');
+    gradient.addColorStop(1, 'rgb(255 255 255 / 0%)');
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 4, 128);
   });
 }
 
@@ -125,6 +138,16 @@ export function createDiamonds(spots) {
     depthWrite: false,
   });
   const ringTexture = createRingTexture();
+  const beamGeometry = new THREE.CylinderGeometry(BEAM.radius, BEAM.radius, BEAM.height, 16, 1, true);
+  const beamMaterial = new THREE.MeshBasicMaterial({
+    map: createBeamTexture(),
+    color: GLOW_COLOR,
+    transparent: true,
+    opacity: 0,
+    // Shines through the walls.
+    depthTest: false,
+    depthWrite: false,
+  });
   const sparkles = createSparkles(spots.length, glowTexture);
   group.add(sparkles.cloud);
 
@@ -147,11 +170,17 @@ export function createDiamonds(spots) {
     ring.rotation.x = -Math.PI / 2;
     ring.position.set(x, y + RING_OFFSET, z);
     ring.renderOrder = 2;
-    group.add(gem, ring);
-    return { gem, core, ring, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
+    const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+    beam.position.set(x, y + BEAM.height / 2, z);
+    beam.renderOrder = 4;
+    beam.visible = false;
+    group.add(gem, ring, beam);
+    return { gem, core, ring, beam, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
   });
   let time = 0;
   let upstairsVisible = true;
+  // The storey where beams show the diamonds, or null.
+  let beamStorey = null;
 
   function isTouching({ home }, player) {
     return (
@@ -166,6 +195,10 @@ export function createDiamonds(spots) {
     total: diamonds.length,
     get found() {
       return diamonds.filter((diamond) => diamond.found).length;
+    },
+    /** The places of the diamonds that have not been found. */
+    get missing() {
+      return diamonds.filter((diamond) => !diamond.found).map(({ home }) => home);
     },
     get allFound() {
       return diamonds.every((diamond) => diamond.found);
@@ -194,10 +227,20 @@ export function createDiamonds(spots) {
       upstairsVisible = visible;
     },
 
+    /** Show the missing diamonds of one storey with beams of light, or none for null. */
+    showBeams(storey) {
+      // The light comes softly.
+      if (storey === null) beamMaterial.opacity = 0;
+      beamStorey = storey;
+    },
+
     animate(delta) {
       time += delta;
+      if (beamStorey !== null) {
+        beamMaterial.opacity += (BEAM.opacity - beamMaterial.opacity) * (1 - Math.exp(-BEAM.fadeRate * delta));
+      }
       diamonds.forEach((diamond, index) => {
-        const { gem, core, ring, home, found } = diamond;
+        const { gem, core, ring, beam, home, found } = diamond;
         // A found diamond jumps up, grows and shrinks away.
         if (found) diamond.pop = Math.min(diamond.pop + delta / POP_SECONDS, 1);
         const { pop } = diamond;
@@ -209,6 +252,7 @@ export function createDiamonds(spots) {
         gem.rotation.y = time * SPIN_SPEED + index + pop * 6;
         core.rotation.y = -time * SPIN_SPEED * 2.5;
         ring.visible = shown;
+        beam.visible = !found && getStorey(home) === beamStorey;
         ring.scale.setScalar(1 + Math.sin(time * 2.5 + index) * 0.08 + pop);
         ring.material.opacity = (0.75 + Math.sin(time * 2.5 + index) * 0.15) * (1 - pop);
         sparkles.draw(index, home, time, shown ? pop : 1);

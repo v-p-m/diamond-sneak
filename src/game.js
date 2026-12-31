@@ -14,6 +14,7 @@ import { setMusicTension, stopMusic } from './music.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createRobots } from './robots.js';
+import { createSearchHelp } from './search-help.js';
 import { createSqueakyTiles } from './squeaks.js';
 import { getStorey } from './storeys.js';
 import { createTouchControls } from './touch.js';
@@ -80,6 +81,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
   const input = createInput(createTouchControls(container.querySelector('.touch-controls')), gamepad);
   const rig = createCameraRig(canvas);
   const tutorial = createTutorial();
+  const searchHelp = createSearchHelp();
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
@@ -132,6 +134,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
   /** The hint to show. It makes way for the last dash to the door. */
   function currentHint() {
     if (caughtTime !== null || diamonds.allFound) return null;
+    const searchHint = searchHelp.getHint(diamonds.missing, player.position);
+    if (searchHint) return searchHint;
     if (isTutorial()) return tutorial.hint && `hint-${tutorial.hint}`;
     const hints = [];
     if (without) hints.push(`twist-${without}`);
@@ -152,6 +156,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
   function showStoreys() {
     diamonds.showUpstairs(house.showStoreys(player));
     const here = getStorey(player.position);
+    diamonds.showBeams(searchHelp.active ? here : null);
     const isComing = homeowners.arrivalStoreys.includes(here);
     house.stairs?.ends.forEach((end) => end.setWarning(isComing && end.storey === here));
   }
@@ -197,6 +202,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       homeowners.pointAt(delta, player.position);
     } else {
       elapsed += delta;
+      searchHelp.update(delta, { missing: diamonds.missing, hidden: player.hidden });
       if (isTutorial()) {
         tutorial.update(delta, {
           player,
@@ -256,6 +262,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       noise.reset();
       rig.reset();
       tutorial.restart();
+      searchHelp.reset();
       reportStatus();
       run();
     },
