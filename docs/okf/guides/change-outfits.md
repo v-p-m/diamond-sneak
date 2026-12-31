@@ -14,7 +14,7 @@ sources:
   - { resource: "repository file src/levels.js", last_modified: "2026-12-30T18:47:26Z" }
 ---
 
-The player wears one hat and one outfit, which open with stars. The homeowner has one fixed outfit.
+The player wears one hat and one outfit and has one colour for the car, which all open with stars. The homeowner has one fixed outfit.
 
 # How it works
 
@@ -40,6 +40,10 @@ Prices are compared with `getTotalStars()` in `src/progress.js`, the sum of the 
 4. Check it in the menu, the dialog and a house, also while sneaking and jumping.
 
 Changing an id takes the item off players who had chosen it: unknown ids in a save are ignored.
+
+# Add a colour for the car
+
+Add it to `car` in `WARDROBE`, the same id to `CAR_COLORS` in `src/car.js`, an icon made with `drawCar()` in `src/icons.js`, and the name `car-<id>` in both languages. The picture in the dialog shows the car after a colour is chosen. `src/street-game.js` gets the colour from `look.car`.
 
 # Change the homeowner
 

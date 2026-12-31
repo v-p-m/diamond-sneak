@@ -20,13 +20,11 @@ phase is finished, move it to **Done**.
 | 24 | Kicked out | Done |
 | 25 | Street and car | Done |
 | 26 | One connected journey | Done |
-| 27 | Car extras (optional) | Planned |
+| 27 | Car extras | Done |
 
 ## Planned
 
-Phase 27, and phases 23 to 26 before it, come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
-
-- **Phase 27, car extras (optional):** A horn, car colours unlocked with stars, a flag at the house of the daily challenge, and a side street for the player's own houses. Saving the car colour has to be added to the storage rule in `CLAUDE.md` first.
+All the planned phases are done.
 
 New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
@@ -64,3 +62,4 @@ Ideas for later:
 24. **Phase 24:** Kicked out (`src/kick-out.js`). A caught player somersaults out of the front door, lands sitting on the lawn with stars around the head, and gets up again, while the homeowner waves them off from the doorway. The "Caught!" dialog is gone: a hint says it instead, the door swings open again, and the player walks straight in for a new try. The diamonds go back, but in easy mode the player keeps the ones found so far. Then the clock goes on and the "never noticed" star is lost, and if all were found, the last one falls back into the house. The mode button moved to the pause dialog, and works at once. New tests throw the player out of every house.
 25. **Phase 25:** Street and car (`src/street-game.js`). **Drive a car** in the menu opens a street with simple fronts of all the houses (`src/street.js`, `src/street-house.js`), in the shapes and colours of the house buttons, and a car (`src/car.js`). The car goes where the player pushes, with keyboard, touch and game controller, and bounces softly off the edges of the road. At the gate of an open house, E loads the real house, and only one house is in memory at a time. A locked house has a grey number and says that it is locked. Leaving a house leads back to the street. New tests drive from the first house to the last one, and check that the car stays on the road.
 26. **Phase 26:** One connected journey. **Play** starts on the street, in front of the newest open house, and replaces the **Drive a car** button. After a finished house, **Next House** leads to the street, where the camera shows the gate of the next house swinging open with confetti (`src/confetti.js`) and a fanfare. An arrow over the car points the way, and another one bounces at the gate. The player walks in through an open gate, with or without E. Locked houses have a shut gate with a smiling padlock on it (`src/street-gate.js`). Saved progress carries over, and the house list in the menu still goes straight into a house. New tests walk through open and shut gates, and follow the arrows to the next house.
+27. **Phase 27:** Car extras. **Space**, or the jump button on a touch screen, sounds the horn. Five more colours for the car open with stars, in the **Outfits** dialog (`car` in `src/wardrobe.js`), and the colour is saved with the outfit. A flag with a medal (`src/street-signs.js`) waves at the house of the daily challenge, and E there starts the challenge, also at a locked house. Left of the first house, a side street with a sign leads to the three houses that the player has built. They are checked at the gate, and one that cannot be finished opens in the builder. New tests drive to every own house and back, and check that the car stays on the roads where they meet.

@@ -24,6 +24,8 @@ import { createWardrobeScene } from './wardrobe-scene.js';
 
 // How often an open menu looks for a new version.
 const UPDATE_CHECK_MS = 60_000;
+// How long the curtain in src/style.css takes to close.
+const CURTAIN_MS = 400;
 
 // In the order of the button that changes the mode.
 const MODES = ['easy', 'normal', 'hard'];
@@ -53,6 +55,8 @@ const state = {
   // On the street now, and whether leaving a house leads back there.
   onStreet: false,
   viaStreet: false,
+  // At the gate of an own house, while the house is checked.
+  visiting: false,
   // The house that the last try opened, until its gate opens on the street, or null.
   openedHouse: null,
   // In the car.
@@ -82,7 +86,7 @@ const state = {
   debug: new URLSearchParams(window.location.search).has('debug'),
   outfitsOpen: false,
   settingsOpen: false,
-  // The hats and clothes that the last try opened.
+  // The hats, clothes and colours that the last try opened.
   newItems: [],
   consentOpen: false,
   // The version on the server when it differs from this one, or null.
@@ -107,8 +111,8 @@ const hasNextLevel = () => !state.challenge && state.myHouse === null && progres
 
 /** Where the player goes from here: 'builder', 'street' or 'menu'. */
 function getWayOut() {
-  if (state.myHouse !== null) return 'builder';
-  if (!state.viaStreet || state.onStreet) return 'menu';
+  if (state.onStreet) return 'menu';
+  if (!state.viaStreet) return state.myHouse !== null ? 'builder' : 'menu';
   // The button to the next house leads to the street already.
   return state.levelComplete && hasNextLevel() ? 'menu' : 'street';
 }
@@ -199,7 +203,7 @@ function prepareGame() {
         render();
       },
       onEscape: completeLevel,
-      onVisit: startLevel,
+      onVisit: visit,
     });
   } catch (error) {
     console.error('Could not start the 3D view:', error);
@@ -250,6 +254,37 @@ function openMenu() {
   checkForUpdate();
 }
 
+/** Go in at a gate on the street, or take the challenge at its flag. */
+function visit({ level, myHouse, challenge: isChallenge }) {
+  if (isChallenge) startChallenge(state.today);
+  else if (level) startLevel(level);
+  else visitMyHouse(myHouse);
+}
+
+/** Go into an own house from the street, or to the builder if it needs repairs. */
+function visitMyHouse(index) {
+  game.stop();
+  state.visiting = true;
+  state.curtain = true;
+  render();
+  // The check takes a moment, so let the picture close first.
+  setTimeout(() => {
+    state.visiting = false;
+    state.curtain = false;
+    const { layout: checked, problems } = checkMyHouse(index);
+    if (problems.length > 0) {
+      openBuilder(index);
+      state.builder.problems = problems;
+      render();
+      return;
+    }
+    state.challenge = null;
+    state.myHouse = index;
+    layout = checked;
+    enterHouse();
+  }, CURTAIN_MS);
+}
+
 function startLevel(level) {
   if (level <= progress.getUnlockedLevel()) openHouse(level, null);
 }
@@ -282,13 +317,18 @@ function enterHouse() {
 }
 
 /**
- * Go to the street, and stand in front of a house. If a new house has opened, stand at the
- * one before it instead, and see the gate open.
+ * Go to the street, and stand in front of the house `level`, or of the player's own house
+ * `myHouse`. If a new house has opened, stand at the one before it instead, and see the
+ * gate open.
  */
-function openStreet(level) {
+function openStreet({ level, myHouse = null }) {
   menuScene?.stop();
   Object.assign(state, {
     screen: 'game',
+    challenge: null,
+    myHouse: null,
+    // It may be past midnight by now.
+    today: challenge.getChallenge(new Date()),
     onStreet: true,
     viaStreet: true,
     driving: false,
@@ -302,9 +342,11 @@ function openStreet(level) {
   state.openedHouse = null;
   game.startStreet({
     level: openedHouse === null ? level : openedHouse - 1,
+    myHouse: openedHouse === null ? myHouse : null,
     unlockedLevel: progress.getUnlockedLevel(),
     goal: progress.getNextGoal(),
     celebrate: openedHouse !== null,
+    challengeLevel: state.today.level,
     look: wardrobe.getLook(),
   });
 }
@@ -316,6 +358,8 @@ function openBuilder(index = state.builder.index) {
   state.screen = 'builder';
   state.challenge = null;
   state.myHouse = null;
+  state.onStreet = false;
+  state.viaStreet = false;
   state.levelComplete = false;
   state.paused = false;
   Object.assign(state.builder, { index, problem: null, problems: [], checking: false });
@@ -327,7 +371,7 @@ function openBuilder(index = state.builder.index) {
 function leaveHouse() {
   const wayOut = getWayOut();
   if (wayOut === 'builder') openBuilder();
-  else if (wayOut === 'street') openStreet(state.level);
+  else if (wayOut === 'street') openStreet({ level: state.level, myHouse: state.myHouse });
   else openMenu();
 }
 
@@ -338,12 +382,20 @@ function showMyHouse(problem = null) {
   render();
 }
 
+/** The layout of an own house, and what stops it from being played in this mode. */
+function checkMyHouse(index) {
+  const blueprint = myHouses.getBlueprint(index);
+  const missing = findMissing(blueprint);
+  if (missing.length > 0) return { layout: null, problems: missing };
+  const checked = createLayout(blueprint, index);
+  return { layout: checked, problems: checkHouse(checked, state.mode) };
+}
+
 /** Check the house that is being built, and play it if it can be finished. */
 function playMyHouse() {
   const { builder } = state;
   if (builder.checking) return;
-  const blueprint = myHouses.getBlueprint(builder.index);
-  Object.assign(builder, { problem: null, problems: findMissing(blueprint) });
+  Object.assign(builder, { problem: null, problems: findMissing(myHouses.getBlueprint(builder.index)) });
   builder.checking = builder.problems.length === 0;
   render();
   if (!builder.checking) return;
@@ -351,8 +403,8 @@ function playMyHouse() {
   requestAnimationFrame(() => setTimeout(() => {
     // The player may have left the page or opened another house.
     if (state.screen !== 'builder' || !builder.checking) return;
-    const checked = createLayout(blueprint, builder.index);
-    builder.problems = checkHouse(checked, state.mode);
+    const { layout: checked, problems } = checkMyHouse(builder.index);
+    builder.problems = problems;
     builder.checking = false;
     if (builder.problems.length > 0) {
       render();
@@ -366,7 +418,7 @@ function playMyHouse() {
 
 function pause() {
   const playing = state.screen === 'game' && !state.levelComplete;
-  if (!playing || state.paused || state.webglFailed) return;
+  if (!playing || state.paused || state.visiting || state.webglFailed) return;
   game.stop();
   stopMusic();
   state.paused = true;
@@ -428,7 +480,7 @@ function closeOutfits() {
 
 function wear(kind, id) {
   wardrobe.wear(kind, id, progress.getTotalStars());
-  wardrobeScene?.setLook(wardrobe.getLook());
+  wardrobeScene?.setLook(wardrobe.getLook(), kind);
   menuScene?.setLook(wardrobe.getLook());
   save();
   render();
@@ -501,10 +553,10 @@ ui.bindActions({
   debugComplete: () => completeLevel({ seconds: 0, noticed: false }),
   interact: () => game?.interact(),
   // To the newest house first.
-  play: () => openStreet(progress.getUnlockedLevel()),
+  play: () => openStreet({ level: progress.getUnlockedLevel() }),
   playChallenge: () => startChallenge(state.today),
   tryAgain: () => enterHouse(),
-  nextLevel: () => openStreet(state.level + 1),
+  nextLevel: () => openStreet({ level: state.level + 1 }),
   toggleLanguage: i18n.toggleLanguage,
   changeMode: () => {
     state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
@@ -549,7 +601,7 @@ for (const type of ['pointerup', 'keydown']) {
 gamepad.onPress(() => audio.unlockAudio());
 bindGamepadMenu(gamepad, {
   isPlaying: () =>
-    state.screen === 'game' && !state.paused && !state.levelComplete && !state.webglFailed,
+    state.screen === 'game' && !state.paused && !state.visiting && !state.levelComplete && !state.webglFailed,
   pause,
 });
 

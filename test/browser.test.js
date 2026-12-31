@@ -171,6 +171,42 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the side street leads to the own houses, and back from them', async () => {
+    const isPrompt = (text) => `(() => {
+      const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
+      return !hidden && !disabled && /${text}/.test(textContent);
+    })()`;
+    const tapE = async () => {
+      await press('keydown', 'KeyE');
+      await press('keyup', 'KeyE');
+    };
+    await click('#btn-play');
+    await game.waitFor(isOnStreet);
+    await press('keydown', 'KeyD');
+    await game.waitFor(isPrompt('Get in|Nouse autoon'));
+    await press('keyup', 'KeyD');
+    await tapE();
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    // The car turns to the side street by itself, and stops at the far end.
+    await press('keydown', 'KeyW', 'KeyA');
+    await game.waitFor(`document.getElementById('btn-prompt').hidden`);
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    await press('keyup', 'KeyW', 'KeyA');
+    await tapE();
+    await press('keydown', 'KeyW', 'KeyD');
+    await game.waitFor(`document.querySelector('#hud-house .icon').dataset.icon === 'hammer'`);
+    await press('keyup', 'KeyW', 'KeyD');
+    assert.match(await getText('hud-house'), / 3$/);
+    await walkIn();
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await game.evaluate(isOnStreet), true);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await game.evaluate(`document.getElementById('btn-play').checkVisibility()`), true);
+    assert.deepEqual(game.errors, []);
+  });
+
   LEVELS.forEach(({ diamonds, upstairs }, index) => {
     const total = diamonds.length + (upstairs?.diamonds.length ?? 0);
     test(`house ${index + 1} starts and runs`, async () => {
@@ -315,6 +351,9 @@ describe('in the browser', { skip }, () => {
     await press('keyup', 'KeyD');
     await tapE();
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    assert.match(await getText('controls-hint'), /Horn|Töötti/);
+    await press('keydown', 'Space');
+    await press('keyup', 'Space');
     // Away from the parking place, and stop.
     await press('keydown', 'KeyA');
     await game.waitFor(`document.getElementById('btn-prompt').hidden`);
@@ -343,6 +382,15 @@ describe('in the browser', { skip }, () => {
     await click('#btn-pause');
     await click('#btn-pause-menu');
     assert.equal(await isShown('btn-play'), true);
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('the colour of the car is chosen with the outfits', async () => {
+    await click('#btn-outfits');
+    assert.equal(await game.evaluate(`document.querySelectorAll('[data-kind="car"] .item').length`), 6);
+    await click('[data-kind="car"] .item:nth-child(2)');
+    assert.equal(await game.evaluate(`document.querySelector('[data-kind="car"] .item:nth-child(2)').ariaPressed`), 'true');
+    await click('#btn-outfits-done');
     assert.deepEqual(game.errors, []);
   });
 
@@ -675,6 +723,7 @@ describe('in the browser', { skip }, () => {
     assert.equal(await countOpenHouses(), LEVELS.length);
     assert.equal(await getText('challenge-badges'), ' 1');
     assert.equal(await game.evaluate(`document.getElementById('setting-music').value`), '3');
+    assert.equal(await game.evaluate(`document.querySelector('[data-kind="car"] .item:nth-child(2)').ariaPressed`), 'true');
     // The house that the player built.
     await click('#btn-builder');
     assert.equal(await countDiamonds(), 1);

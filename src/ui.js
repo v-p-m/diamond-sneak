@@ -33,6 +33,7 @@ const elements = {
   touchControls: byId('touch-controls'),
   sneakButton: document.querySelector('[data-touch="sneak"]'),
   jumpButton: document.querySelector('[data-touch="jump"]'),
+  jumpText: document.querySelector('.touch-jump-text'),
   actionButton: document.querySelector('[data-touch="action"]'),
   actionIcon: document.querySelector('.touch-action-icon'),
   actionText: document.querySelector('.touch-action-text'),
@@ -276,7 +277,9 @@ export function render(state) {
   elements.touchControls.hidden = !touch || state.webglFailed;
   // Without running, the player always sneaks.
   elements.sneakButton.hidden = state.challenge?.twist === 'running' || state.driving;
-  elements.jumpButton.hidden = state.driving;
+  // The same button is the horn of the car.
+  elements.jumpButton.classList.toggle('touch-horn', state.driving);
+  elements.jumpText.textContent = t(state.driving ? 'horn' : 'jump');
   elements.gameView.classList.toggle('touch', touch);
   elements.gameView.classList.toggle('curtain-closed', state.curtain);
   elements.debugComplete.hidden = !state.debug || onStreet;
@@ -314,7 +317,7 @@ export function render(state) {
 // From a house of their own, players go back to building it.
 const LEAVE_TEXTS = { builder: 'keepBuilding', street: 'toStreet', menu: 'menu' };
 
-const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home' };
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home', playChallenge: 'medal' };
 
 /** The round button next to the sneak and jump buttons. */
 function renderTouchAction({ prompt }, touch) {

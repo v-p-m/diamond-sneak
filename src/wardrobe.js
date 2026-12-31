@@ -1,9 +1,9 @@
-// Which hats and clothes there are, how many stars open them, and what the
-// player is wearing. The models are in src/outfits.js, and the names in
-// src/i18n.js under `hat-<id>` and `outfit-<id>`.
+// Which hats, clothes and colours of the car there are, how many stars open them, and
+// what the player has chosen. The models are in src/outfits.js, the colours in
+// src/car.js, and the names in src/i18n.js under `hat-<id>`, `outfit-<id>` and `car-<id>`.
 
 // `stars` is the sum of the best stars of every house. The first item of each
-// list is open from the start. Hats and outfits take turns, so that something
+// list is open from the start. The lists take turns, so that something
 // new opens every few stars. `icon` is a name from src/icons.js.
 export const WARDROBE = {
   hat: [
@@ -22,18 +22,26 @@ export const WARDROBE = {
     { id: 'space', stars: 15, icon: 'rocket' },
     { id: 'hero', stars: 21, icon: 'bolt' },
   ],
+  car: [
+    { id: 'red', stars: 0, icon: 'car' },
+    { id: 'blue', stars: 4, icon: 'carBlue' },
+    { id: 'green', stars: 9, icon: 'carGreen' },
+    { id: 'pink', stars: 14, icon: 'carPink' },
+    { id: 'purple', stars: 20, icon: 'carPurple' },
+    { id: 'gold', stars: 25, icon: 'carGold' },
+  ],
 };
 
 const KINDS = Object.keys(WARDROBE);
 
 const look = Object.fromEntries(KINDS.map((kind) => [kind, WARDROBE[kind][0].id]));
 
-/** What the player is wearing, as { hat, outfit }. */
+/** What the player has chosen, as { hat, outfit, car }. */
 export function getLook() {
   return { ...look };
 }
 
-/** Put something on. Does nothing if there are not enough stars for it. */
+/** Choose an item. Does nothing if there are not enough stars for it. */
 export function wear(kind, id, totalStars) {
   const item = WARDROBE[kind].find((candidate) => candidate.id === id);
   if (item && item.stars <= totalStars) look[kind] = id;

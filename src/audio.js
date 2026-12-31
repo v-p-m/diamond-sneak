@@ -148,6 +148,12 @@ const SOUNDS = {
   // The motor of the car: soft, and higher when it goes faster.
   putt: ({ volume, speed }) =>
     tone({ wave: 'triangle', from: 95 + speed * 70, to: 60 + speed * 40, duration: 0.09, volume: 0.28 * volume }),
+  // "Beep-beep!"
+  horn: ({ volume }) => {
+    for (const at of [0, 0.17]) {
+      for (const from of [392, 494]) tone({ wave: 'square', from, at, duration: 0.14, volume: 0.13 * volume });
+    }
+  },
   carDoor: ({ volume }) => {
     noise({ filter: 'lowpass', from: 900, to: 200, duration: 0.09, volume: 0.6 * volume });
     tone({ from: 190, to: 80, at: 0.03, duration: 0.14, volume: 0.5 * volume });

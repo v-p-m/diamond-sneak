@@ -10,19 +10,22 @@ import { createConfetti } from './confetti.js';
 import { createLighting } from './lighting.js';
 import { getPushDirection } from './physics.js';
 import { buildStreet, PLOT_WIDTH } from './street.js';
+import { createFlag } from './street-signs.js';
 
 // From the middle of the player. The nearest one counts.
-const REACH = { car: 1.6, gate: 1.2 };
+const REACH = { car: 1.6, gate: 1.2, flag: 1.8 };
 // The player can only get out of a car that has almost stopped.
 const GET_OUT_SPEED = 2;
 // Beside the car, on the side of the houses.
 const GET_OUT_GAP = 0.5;
 // Where the player starts, seen from the gate.
-const START = { x: -3.2, z: 1.4 };
+const START = { x: -3.2, z: 1.3 };
 // The camera sees more of the street from the car.
 const CAMERA_DISTANCE = { walking: 7.5, driving: 12 };
 // The area with shadows moves with the player in steps, so that they do not shimmer.
 const SHADOWS = { step: 8, reach: 32, minZ: -10, maxZ: 16, height: 7.6 };
+// Farther away than this, the player is on the street of the own houses.
+const HOME_Z = -5;
 const CAMERA_HINT_SECONDS = 4;
 const ARROW_HEIGHT = { car: 2, gate: 1.4 };
 // Stands out from the grass, the road and the car.
@@ -30,7 +33,9 @@ const ARROW_COLOR = 0xff8a1f;
 // Floats over the car, and points along the street.
 const GUIDE = { height: 2.7, scale: 2.2 };
 // Behind the fence, on the way to the house.
-const INSIDE_Z = -0.15;
+const INSIDE = { near: -0.15, far: -3 };
+// How close to the middle of the side street the car can turn there.
+const CORNER_REACH = 2.5;
 // Moments of the celebration in seconds: the camera has reached the gate, the gate is
 // open, the camera turns back, and the player can go.
 const PARTY = { arrive: 0.9, open: 1.8, leave: 3.4, end: 4.2 };
@@ -49,18 +54,23 @@ function createGuide(color) {
   return guide;
 }
 
-/** `player` and `rig` are shared with the houses. `levels` are those of src/levels.js. */
-export function createStreetGame({ player, rig, levels }) {
+/**
+ * `player` and `rig` are shared with the houses. `levels` are those of src/levels.js,
+ * and `myLevels` the player's own houses, for buildStreet() in src/street.js.
+ */
+export function createStreetGame({ player, rig, levels, myLevels }) {
   const scene = new THREE.Scene();
   const lighting = createLighting(scene);
-  const street = buildStreet(levels);
-  const car = createCar(street.driveArea);
+  const street = buildStreet(levels, myLevels);
+  const car = createCar(street.driveAreas);
   const arrow = createArrow(ARROW_COLOR);
   const guide = createGuide(ARROW_COLOR);
+  const flag = createFlag();
   const confetti = createConfetti();
   arrow.name = 'arrow';
   guide.name = 'guide';
-  scene.add(street.group, car.object, arrow, guide, confetti.object);
+  flag.object.name = 'flag';
+  scene.add(street.group, car.object, arrow, guide, flag.object, confetti.object);
   let walkSolids = [];
 
   let unlockedLevel = 1;
@@ -72,9 +82,11 @@ export function createStreetGame({ player, rig, levels }) {
   let partyTime = null;
   const focus = new THREE.Vector3();
   let driving = false;
+  // The horn sounds once for each press.
+  let hornHeld = false;
   let time = 0;
   let seconds = 0;
-  let shadowPlace = null;
+  let shadowPlace = '';
   // What the player has done since the page was opened, for the hints.
   const done = { drive: false, park: false, visit: false };
 
@@ -97,7 +109,10 @@ export function createStreetGame({ player, rig, levels }) {
   const getGateX = (level) => street.plots[level - 1].bay.x;
   const isAtGoal = () => goal !== null && Math.abs(player.position.x - getGateX(goal)) < PLOT_WIDTH / 2;
 
-  /** What E does here, as in src/interactions.js. `level` is the house at a gate. */
+  /**
+   * What E does here, as in src/interactions.js: `run` something, or `visit` a house.
+   * `plot` is the one of the gate.
+   */
   function getAction() {
     if (partyTime !== null) return null;
     if (driving) return car.speed < GET_OUT_SPEED ? { key: 'getOut', run: getOut } : null;
@@ -105,16 +120,45 @@ export function createStreetGame({ player, rig, levels }) {
     const carDistance = car.solid.box.distanceToPoint(position);
     let best = carDistance < REACH.car ? { key: 'getIn', run: getIn } : null;
     let bestDistance = best ? carDistance : Infinity;
-    street.plots.forEach(({ gate }, index) => {
-      const distance = gate.distanceToPoint(position);
-      if (distance >= Math.min(bestDistance, REACH.gate)) return;
+    const consider = (distance, reach, action) => {
+      if (distance >= Math.min(bestDistance, reach)) return;
       bestDistance = distance;
+      best = action;
+    };
+    street.plots.forEach((plot, index) => {
       const level = index + 1;
-      best = level <= unlockedLevel
-        ? { key: 'visitHouse', level, run: () => { done.visit = true; } }
-        : { key: 'visitLocked', level, run: null };
+      consider(plot.gate.distanceToPoint(position), REACH.gate, level <= unlockedLevel
+        ? { key: 'visitHouse', plot, visit: { level } }
+        : { key: 'visitLocked' });
     });
+    street.myPlots.forEach((plot, index) => {
+      consider(plot.gate.distanceToPoint(position), REACH.gate, { key: 'visitHouse', plot, visit: { myHouse: index } });
+    });
+    if (flag.object.visible) {
+      const { x, z } = flag.object.position;
+      consider(Math.hypot(position.x - x, position.z - z), REACH.flag, { key: 'playChallenge', visit: { challenge: true } });
+    }
     return best;
+  }
+
+  /** The house whose open gate the player has walked through, or null. */
+  function getWalkedIn() {
+    const isIn = ({ bay, gate }) => {
+      const z = player.position.z - (gate.min.z + gate.max.z) / 2;
+      return z < INSIDE.near && z > INSIDE.far && Math.abs(player.position.x - bay.x) < PLOT_WIDTH / 2;
+    };
+    const level = street.plots.findIndex(isIn) + 1;
+    if (level > 0) return { level };
+    const myHouse = street.myPlots.findIndex(isIn);
+    return myHouse >= 0 ? { myHouse } : null;
+  }
+
+  /** Where to drive next on the way to the goal, also from the side street. */
+  function getWayPoint() {
+    const { side } = street;
+    if (car.position.z > 0) return { x: getGateX(goal), z: 0 };
+    const isAtCorner = Math.abs(car.position.x - side.x) < CORNER_REACH;
+    return { x: side.x, z: isAtCorner ? side.mainZ : car.position.z };
   }
 
   /** Show how the gate of the next house opens. `isEager` wants to go on. */
@@ -151,37 +195,51 @@ export function createStreetGame({ player, rig, levels }) {
     if (guide.visible) {
       const { x, z } = car.position;
       guide.position.set(x, GUIDE.height + Math.sin(time * 4) * 0.12, z);
-      guide.rotation.y = Math.atan2(getGateX(goal) - x, -z);
+      const way = getWayPoint();
+      guide.rotation.y = Math.atan2(way.x - x, way.z - z);
     }
-    let level = action?.key === 'visitHouse' ? action.level : null;
-    if (level === null && isNear) level = goal;
-    const gate = level && street.plots[level - 1].gate;
+    let plot = action?.plot ?? null;
+    if (!plot && isNear) plot = street.plots[goal - 1];
+    const gate = plot ? plot.gate : null;
     arrow.visible = gate !== null || (!driving && (goal !== null || !done.drive));
     // Not before the gate is open.
     if (partyTime !== null && partyTime < PARTY.open) arrow.visible = false;
     if (!arrow.visible) return;
     const x = gate ? (gate.min.x + gate.max.x) / 2 : car.position.x;
     const y = gate ? ARROW_HEIGHT.gate : ARROW_HEIGHT.car;
-    arrow.position.set(x, y + Math.abs(Math.sin(time * 4)) * 0.3, gate ? 0 : car.position.z);
+    arrow.position.set(x, y + Math.abs(Math.sin(time * 4)) * 0.3, gate ? (gate.min.z + gate.max.z) / 2 : car.position.z);
     arrow.rotation.y = time * 2;
   }
 
   function placeShadows() {
-    const place = Math.round((driving ? car : player).position.x / SHADOWS.step) * SHADOWS.step;
+    const { position } = driving ? car : player;
+    const x = Math.round(position.x / SHADOWS.step) * SHADOWS.step;
+    const z = position.z < HOME_Z ? street.myPlots[0].gate.max.z : 0;
+    const place = `${x} ${z}`;
     if (place === shadowPlace) return;
     shadowPlace = place;
     const { reach, minZ, maxZ, height } = SHADOWS;
-    lighting.fitShadows({ minX: place - reach, maxX: place + reach, minZ, maxZ }, height);
+    lighting.fitShadows({ minX: x - reach, maxX: x + reach, minZ: z + minZ, maxZ: z + maxZ }, height);
   }
 
   return {
     scene,
+    car,
 
     /**
-     * Stand beside the car in front of the house `level`. The arrows lead to the house
-     * `goal`, if any. With `celebrate`, its gate opens first.
+     * Stand beside the car in front of the house `level`, or of the player's own house
+     * `myHouse`, from 0. The arrows lead to the house `goal`, if any. With `celebrate`,
+     * its gate opens first. `challengeLevel` is the house with the flag, or null.
      */
-    start({ level, unlockedLevel: unlocked, goal: nextGoal = null, celebrate: hasParty = false }) {
+    start({
+      level,
+      myHouse = null,
+      unlockedLevel: unlocked,
+      goal: nextGoal = null,
+      celebrate: hasParty = false,
+      challengeLevel = null,
+      carColor = 'red',
+    }) {
       unlockedLevel = unlocked;
       goal = nextGoal;
       isNewGoal = hasParty && goal !== null;
@@ -191,20 +249,30 @@ export function createStreetGame({ player, rig, levels }) {
       if (isNewGoal) street.plots[goal - 1].setOpen(0);
       const shutGates = street.plots.slice(unlocked).map(({ gateSolid }) => gateSolid);
       walkSolids = [...street.solids, ...shutGates, car.solid];
-      const { bay } = street.plots[level - 1];
+      const { bay, gate } = myHouse === null ? street.plots[level - 1] : street.myPlots[myHouse];
+      flag.object.visible = challengeLevel !== null;
+      if (challengeLevel !== null) {
+        const { x, z } = street.plots[challengeLevel - 1].flag;
+        flag.object.position.set(x, 0, z);
+      }
+      car.setColor(carColor);
       driving = false;
       seconds = 0;
       car.park(bay);
       scene.add(player.object);
-      player.spawn({ x: bay.x + START.x, z: START.z });
+      player.spawn({ x: bay.x + START.x, z: gate.max.z + START.z });
       rig.reset();
     },
 
-    /** Returns the number of the house that the player goes to, or null. */
+    /**
+     * Returns where the player goes, or null: { level } for a house, { myHouse } for one
+     * of their own, from 0, or { challenge: true }.
+     */
     update(delta, controls) {
       time += delta;
       seconds += delta;
       confetti.update(delta);
+      flag.wave(time);
       if (partyTime !== null) {
         celebrate(delta, controls.right !== 0 || controls.forward !== 0 || controls.jump || controls.interact);
         player.update(delta, STAND_STILL, rig.yaw, walkSolids);
@@ -217,25 +285,25 @@ export function createStreetGame({ player, rig, levels }) {
       action?.run?.();
       if (driving) {
         // The press that opens the door does not drive yet.
+        if (controls.jump && !hornHeld) car.honk();
         car.update(delta, action ? NOWHERE : getPushDirection(controls, rig.yaw));
         player.ride(delta, car.seat, car.heading);
       } else {
         player.update(delta, controls, rig.yaw, walkSolids);
       }
+      hornHeld = controls.jump;
       rig.update(delta, player.position, street.fadeable);
       placeArrows(getAction());
       placeShadows();
-      if (action?.key === 'visitHouse') return action.level;
-      if (driving || player.position.z > INSIDE_Z) return null;
-      // Walked in through an open gate, without E.
-      done.visit = true;
-      return Math.round(player.position.x / PLOT_WIDTH) + 1;
+      const visit = action?.visit ?? (driving ? null : getWalkedIn());
+      if (visit) done.visit = true;
+      return visit;
     },
 
     getStatus() {
       const action = getAction();
       return {
-        prompt: action && { key: action.key, enabled: action.run !== null },
+        prompt: action && { key: action.key, enabled: action.key !== 'visitLocked' },
         hint: getHint(action),
         driving,
         cameraHint: !rig.used && seconds < CAMERA_HINT_SECONDS,

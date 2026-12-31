@@ -18,6 +18,12 @@ const rect = (x, y, w, h, r, fill, more = '') =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" ${more}/>`;
 const turned = (degrees, content) => `<g transform="rotate(${degrees} 12 12)">${content}</g>`;
 
+const drawCar = (color) =>
+  shape('M6.2 11.5 8.6 6h6.8l2.4 5.5z', '#a5f3fc') +
+  shape('M2 11.3h20v6.2H2z', color) +
+  circle(6.8, 17.8, 2.7, '#475569') +
+  circle(17.2, 17.8, 2.7, '#475569');
+
 const STAR =
   'M12 3.1l2.9 5.8 6.4 1-4.6 4.5 1.1 6.4-5.8-3-5.8 3 1.1-6.4-4.6-4.5 6.4-1z';
 
@@ -145,11 +151,12 @@ const SQUARE = {
     shape('M4.8 21.5V8.7a7.2 6.7 0 0 1 14.4 0v12.8z', '#d97706') +
     detail('M7.6 12V8.9a4.4 3.9 0 0 1 8.8 0V12zM7.6 14h5.2v5H7.6z', '#fbbf24') +
     dot(15.8, 15.5, 1.3, INK),
-  car:
-    shape('M6.2 11.5 8.6 6h6.8l2.4 5.5z', '#a5f3fc') +
-    shape('M2 11.3h20v6.2H2z', '#ff5d5d') +
-    circle(6.8, 17.8, 2.7, '#475569') +
-    circle(17.2, 17.8, 2.7, '#475569'),
+  car: drawCar('#ff5d5d'),
+  carBlue: drawCar('#3f8cff'),
+  carGreen: drawCar('#35c05a'),
+  carPink: drawCar('#ff7ac0'),
+  carPurple: drawCar('#8f5cff'),
+  carGold: drawCar('#ffc21f'),
   /** Out through an open door. */
   exit:
     shape('M2.5 2.5h12v19h-12z', '#d97706') +

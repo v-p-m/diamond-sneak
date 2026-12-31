@@ -1,6 +1,6 @@
 // The houses that the player has built: three places for them, and undo.
 
-import { EMPTY_BLUEPRINT, isWallAt, restoreBlueprint, useTool } from './blueprint.js';
+import { createLayout, EMPTY_BLUEPRINT, isWallAt, restoreBlueprint, useTool } from './blueprint.js';
 
 export const HOUSE_COUNT = 3;
 const MAX_UNDO = 100;
@@ -19,6 +19,12 @@ const STARTER = restoreBlueprint({
   diamonds: [12, 47, 119],
   route: [33, 81, 55, 38],
 });
+
+/** What the houses look like from the street. Only the inside changes when building. */
+export const MY_HOUSE_FRONTS = Array.from({ length: HOUSE_COUNT }, (_, index) => ({
+  ...createLayout(STARTER, index),
+  difficulty: 1,
+}));
 
 // Null until the player changes the house.
 let blueprints = Array.from({ length: HOUSE_COUNT }, () => null);

@@ -64,9 +64,9 @@ Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
 the most stars you have earned in one try.
 
-The best stars of all the houses added together open new hats and clothes, 21
-stars in all. Choose what to wear with the **Outfits** button in the menu. It
-only changes how you look, not how the game plays.
+The best stars of all the houses added together open new hats, clothes and colours
+for the car, 25 stars in all. Choose them with the **Outfits** button in the menu.
+They only change how things look, not how the game plays.
 
 Listen to the music too: it starts to tiptoe when the homeowner comes close,
 looks for you or begins to see you, and calms down when you are safe.
@@ -96,6 +96,15 @@ the direction where you want to go, and follow the arrow. Stop in front of the h
 out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
 locked. The car bounces softly off the edges of the road, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
+
+There is more to find on the street:
+
+- **Horn:** beep with the jump button while you are in the car.
+- **Flag:** a flag with a medal waves at the house of the daily challenge. Press E next
+  to it to play the challenge, even if the house is still locked.
+- **Side street:** turn at the sign with a house and a heart, left of the first house.
+  The houses that you have built are there. If one of them cannot be finished yet, the
+  floor plan opens and says what to repair.
 
 The house list in the menu goes straight into any open house, to play it again.
 
@@ -130,8 +139,8 @@ modes, also in the middle of a house. They all earn the same stars.
 | --- | --- | --- | --- |
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
-| Jump | Space | **Jump** button | A / ✕ |
-| Open the front door, hide, mess up, unlock, switch off a light, take the stairs, get in and out of the car, go to a house | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
+| Jump, or sound the horn in the car | Space | **Jump** or **Horn** button | A / ✕ |
+| Open the front door, hide, mess up, unlock, switch off a light, take the stairs, get in and out of the car, go to a house, start the daily challenge at its flag | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
 | Look around | Drag | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
@@ -182,7 +191,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
   just walked in, and the fence keeps the player in the yard.
 - **Street and car:** the car stays on the road and never gets stuck, and the player can
   drive from the first house to the last one and go in. Shut gates stop the player, and
-  the arrows lead to the gate that has just opened.
+  the arrows lead to the gate that has just opened. The side street leads to every own
+  house and back, and the flag starts the daily challenge.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.
@@ -218,7 +228,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the houses the player has built, the stars, the challenge badges, the hat and outfit, the language, the game mode and the settings are kept in
+houses, the houses the player has built, the stars, the challenge badges, the hat, the outfit and the colour of the car, the language, the game mode and the settings are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The speaker button is never
@@ -237,14 +247,14 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/blueprint.js`, `src/my-houses.js` | The player's own houses: rules for building, and the three houses with undo |
 | `src/builder-ui.js` | The page for building: floor plan, tools and messages |
 | `src/house-check.js` | Finds out if a house can be finished, for the house builder and the tests |
-| `src/wardrobe.js`, `src/wardrobe-scene.js` | Hats and outfits: how many stars open them, what is worn, and the picture in the dialog |
+| `src/wardrobe.js`, `src/wardrobe-scene.js` | Hats, outfits and car colours: how many stars open them, what is chosen, and the picture in the dialog |
 | `src/updater.js` | Update check |
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
 | `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
 | `src/front-door.js` | The front door, and the gap for it in the wall |
 | `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
-| `src/street.js`, `src/street-house.js` | The street, and the simple fronts of the houses |
+| `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the sign |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
@@ -293,7 +303,8 @@ files. Add a function to `SOUNDS` in `src/audio.js` and call
 
 Add it to `WARDROBE` in `src/wardrobe.js` with the number of stars it needs, its
 model under the same id in `src/outfits.js`, and its name in both languages in
-`src/i18n.js`.
+`src/i18n.js`. A colour of the car goes to `CAR_COLORS` in `src/car.js` instead, and
+needs an icon in `src/icons.js`.
 
 ### Adding a language
 

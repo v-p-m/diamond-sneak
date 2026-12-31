@@ -56,7 +56,7 @@ The renderer, lighting, noise, player, input, camera and tutorial live as long a
 
 `startStreet()` unloads the house, so that a phone never holds more than one, and creates `src/street-game.js` the first time. While `onStreet`, `frame()` only runs `frameOnStreet()`: the street has its own scene, car, rules and status, and shares the renderer, the input, the camera rig and the player. `player.object` moves between the two scenes, in `start()` and in `street.start()`.
 
-- `street.update()` returns the number of a house when the player goes in at its gate, with E or by walking through it. `onVisit` then starts that house in the same frame, so nothing may follow it there.
+- `street.update()` returns `{ level }` or `{ myHouse }` when the player goes in at a gate, with E or by walking through it, and `{ challenge: true }` for E at the flag. `onVisit` then starts that house in the same frame, so nothing may follow it there.
 - `lastStatus` is cleared on the way between the street and a house. Otherwise an unchanged status would leave the prompt of the other place on the screen.
 - `state.viaStreet` in `src/main.js` makes leaving a house lead back to the street, in front of that house. `state.onStreet` hides what belongs to houses in the HUD and the pause dialog.
 - `state.openedHouse` in `src/main.js` is the house that the last try opened. The next `openStreet()` clears it, puts the player at the house before it, and passes `celebrate`. It is not saved, so after a reload the gate is simply open.
@@ -64,7 +64,10 @@ The renderer, lighting, noise, player, input, camera and tutorial live as long a
 - `goal` is the newest open house while it is not finished, from `progress.getNextGoal()`. The arrows lead there. It is null after the last house.
 - The fence has a gap at every gate, filled by `gateSolid` while the house is locked. `start()` collects those into `walkSolids`.
 - The fronts are made from `difficulty`, `wallColor`, `homeowner.hat`, `night` and `upstairs` of `LEVELS`, so a new house gets one automatically.
-- The shadows follow the player in steps of 8 metres, because one shadow map for the whole street would be blurry.
+- The shadows follow the player in steps of 8 metres, because one shadow map for the whole street would be blurry. On the street of the own houses they cover that one instead.
+- The own houses are on a second street behind the first one, at `SIDE` in `src/street.js`, and a short side street joins them. Both face +z, so the camera works the same way. `walkAreas` and `driveAreas` list the rectangles of all three.
+- The fronts of the own houses are `MY_HOUSE_FRONTS` in `src/my-houses.js`, and never change. `visitMyHouse()` in `src/main.js` closes the curtain, checks the house, and opens either the house or the builder. `state.visiting` is true meanwhile.
+- The flag stands at the house of `state.today`, which `openStreet()` renews. Leaving the challenge leads back to the street, also in front of a locked house.
 
 # Pausing
 

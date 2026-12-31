@@ -1538,6 +1538,11 @@ kbd {
   background: #7a3cff;
 }
 
+.touch-jump:not(.touch-horn) .touch-honk,
+.touch-horn .touch-arrow {
+  display: none;
+}
+
 .touch-jump[aria-disabled='true'] {
   opacity: 0.4;
   filter: grayscale(1);

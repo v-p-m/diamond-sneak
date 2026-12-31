@@ -13,6 +13,7 @@ import { createKickOut, getLoot } from './kick-out.js';
 import { LEVELS } from './levels.js';
 import { createLighting } from './lighting.js';
 import { setMusicTension, startMusic, stopMusic } from './music.js';
+import { MY_HOUSE_FRONTS } from './my-houses.js';
 import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createRobots } from './robots.js';
@@ -55,8 +56,7 @@ const NO_CONTROLS = {
  * the camera needs no explaining. `onEscape` gets { seconds, noticed } when the player
  * walks out with all the diamonds. A caught player is thrown out into the yard, and
  * the next try starts there by itself. On the street, `onStatus` gets the status of
- * src/street-game.js instead, and `onVisit` the number of the house that the player
- * goes to.
+ * src/street-game.js instead, and `onVisit` where the player goes, see update() there.
  */
 export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) {
   const renderer = new THREE.WebGLRenderer({
@@ -267,11 +267,11 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
   function frameOnStreet(delta) {
     const controls = input.read();
     rig.steer(delta, controls);
-    const level = street.update(delta, controls);
+    const visit = street.update(delta, controls);
     draw();
     report(street.getStatus());
     // This may start the house at once.
-    if (level !== null) onVisit(level);
+    if (visit) onVisit(visit);
   }
 
   function frame(time) {
@@ -382,12 +382,12 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
     },
     /** Go to the street. `place` is for start() in src/street-game.js. */
     startStreet({ look, ...place }) {
-      street ??= createStreetGame({ player, rig, levels: LEVELS });
+      street ??= createStreetGame({ player, rig, levels: LEVELS, myLevels: MY_HOUSE_FRONTS });
       unloadLevel();
       onStreet = true;
       lastStatus = '';
       player.setLook(look);
-      street.start(place);
+      street.start({ ...place, carColor: look.car });
       setMusicTension(0);
       report(street.getStatus());
       run();

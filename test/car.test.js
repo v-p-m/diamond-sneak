@@ -8,7 +8,7 @@ const STEP = 1 / 30;
 const [RIGHT, LEFT, UP, NONE] = [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: -1 }, { x: 0, z: 0 }];
 
 function parkCar(x = 50, z = 4.5, turn = Math.PI / 2) {
-  const car = createCar(AREA);
+  const car = createCar([AREA]);
   car.park({ x, z, turn });
   return car;
 }
