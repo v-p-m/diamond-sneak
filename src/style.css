@@ -1570,6 +1570,8 @@ kbd {
 .touch .game-messages {
   top: var(--hud);
   bottom: 220px;
+  /* On a very low screen, grow downwards instead of up under the HUD. */
+  min-height: fit-content;
   flex-direction: column-reverse;
   justify-content: space-between;
 }
