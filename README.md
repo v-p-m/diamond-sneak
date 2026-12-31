@@ -4,9 +4,9 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Thirteen houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
+- Fourteen houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
   the ideas of the earlier ones, house 11 has two floors, and two people live in
-  houses 10, 12 and 13
+  houses 10 and 12 to 14
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it

@@ -219,6 +219,35 @@ describe('two homeowners', () => {
     });
   }
 
+  for (const mode of ['easy', 'normal', 'hard']) {
+    /** Start the first chat of the night house, and let `player` in when they face each other. */
+    function isSeenDuringChat(player, { dark }) {
+      const house = buildHouse(LEVELS.find((layout) => layout.intro === 'night-two'));
+      house.reset();
+      const homeowners = createHomeowners(house);
+      homeowners.reset({ mode });
+      // The biggest room is the one where they meet.
+      const light = house.lights.find((item) => item.contains({ x: 0, z: 2 }));
+      if (dark) light.switchOff();
+      for (let time = 0; !homeowners.isChatting; time += FRAME) {
+        assert.ok(time < 60, 'They never started to chat');
+        homeowners.update(FRAME, FAR_AWAY, SILENCE);
+      }
+      homeowners.positions.forEach((position) =>
+        assert.ok(light.contains(position), 'They do not chat in the big room'));
+      for (let time = 0; time < 1.5; time += FRAME) homeowners.update(FRAME, FAR_AWAY, SILENCE);
+      homeowners.update(FRAME, player, SILENCE);
+      return homeowners.hasNoticed;
+    }
+
+    test(`the dark hides the player from both people in the night house in ${mode} mode`, () => {
+      // On the way to the doorway of the front right room.
+      const player = { position: { x: 3, y: 0, z: 1.6 }, hidden: false, sneaking: true };
+      assert.equal(isSeenDuringChat(player, { dark: false }), true);
+      assert.equal(isSeenDuringChat(player, { dark: true }), false);
+    });
+  }
+
   describe('a chat', () => {
     /** A scene where the chat has just begun. */
     function startChat() {

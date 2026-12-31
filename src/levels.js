@@ -1399,4 +1399,118 @@ export const LEVELS = [
       { x: 3.8, z: 0.5 },
     ],
   },
+
+  // House 14: two people at night. Their rounds share the big room in the middle,
+  // where they meet and chat. With the light off there, both see so little that the
+  // player can sneak past the two of them.
+  {
+    intro: 'night-two',
+    night: true,
+    difficulty: 3,
+    targetSeconds: 120,
+    ground: 0x3f9d6b,
+    wallColor: 0xd6f0ee,
+    homeowner: { patrolSpeed: 1.5, clothes: 0xff7eb6, hat: 0x4dabf7 },
+    secondHomeowner: {
+      patrolSpeed: 1.65,
+      clothes: 0x2fbf8f,
+      hat: 0xff9f1c,
+      patrol: [
+        { x: 7, z: 2.8 },
+        // The other side of the room in the middle.
+        { x: 1, z: 1.4 },
+        { x: 1.6, z: -5 },
+        { x: 7, z: -4 },
+      ],
+    },
+    spawn: { x: -8, z: 5 },
+    floors: [
+      { x: -7, z: 4, w: 6, d: 6, colors: [0xffd9a0, 0xffcb85], lightSwitch: { x: -5, z: 1.15 } },
+      { x: -7, z: -3, w: 6, d: 8, colors: [0xc9f2d0, 0xb0e8ba], lightSwitch: { x: -6.4, z: -7 } },
+      { x: 0, z: 2, w: 8, d: 10, colors: [0xbfeaff, 0xa3dcf7], lightSwitch: { x: -2.2, z: -2.85 } },
+      { x: 0, z: -5, w: 8, d: 4, colors: [0xffffff, 0xcfd8ff], lightSwitch: { x: 0, z: -7 } },
+      { x: 7, z: -4, w: 6, d: 6, colors: [0xe2d4ff, 0xd2bfff], lightSwitch: { x: 6.4, z: -7 } },
+      { x: 7, z: 3, w: 6, d: 8, colors: [0xffffff, 0xffd1d1], lightSwitch: { x: 5.2, z: -0.85 } },
+    ],
+    rugs: [
+      { x: -7, z: 4, w: 2.6, d: 2, color: 0x4dabf7 },
+      { x: -7, z: -2.6, w: 2.4, d: 2.4, color: 0xffd43b },
+      { x: 0, z: 2, w: 3.6, d: 3, color: 0xff7eb6 },
+      { x: 7, z: -3.8, w: 2.6, d: 2, color: 0x58d64a },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 20.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 20.6, d: 0.3 },
+      { x: -10.15, z: 0, w: 0.3, d: 14 },
+      { x: 10.15, z: 0, w: 0.3, d: 14 },
+      // Right side of the left rooms, with three doorways.
+      { x: -4, z: -6.45, w: 0.3, d: 1.1 },
+      { x: -4, z: -3.2, w: 0.3, d: 1.6 },
+      { x: -4, z: 1.5, w: 0.3, d: 3.8 },
+      { x: -4, z: 6.15, w: 0.3, d: 1.7 },
+      // Left side of the right rooms, with two doorways.
+      { x: 4, z: -6.45, w: 0.3, d: 1.1 },
+      { x: 4, z: -1.7, w: 0.3, d: 4.6 },
+      { x: 4, z: 4.75, w: 0.3, d: 4.5 },
+      // Between the left rooms, with a doorway.
+      { x: -8.95, z: 1, w: 2.1, d: 0.3 },
+      { x: -5.075, z: 1, w: 1.85, d: 0.3 },
+      // Behind the room in the middle, with a doorway.
+      { x: -2.425, z: -3, w: 2.85, d: 0.3 },
+      { x: 2.425, z: -3, w: 2.85, d: 0.3 },
+      // Between the right rooms, with a doorway.
+      { x: 5.175, z: -1, w: 2.05, d: 0.3 },
+      { x: 9.05, z: -1, w: 1.9, d: 0.3 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 9.4, z: 6.4, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 9.4, z: 4.2, w: 1.2, h: 0.9, d: 3.2, color: 0xff9f6b },
+      // Steps to climb in the back right room.
+      { x: 9.4, z: -5.2, w: 1.2, h: 0.8, d: 1.2, color: 0xffd43b },
+      { x: 9.4, z: -6.4, w: 1.2, h: 1.5, d: 1.2, color: 0x4dabf7 },
+    ],
+    exit: { x: -8, z: 7.15, turn: 2 },
+    furniture: [
+      { type: 'table', x: -5.1, z: 6.3 },
+      { type: 'table', x: 1.8, z: 6.3 },
+      { type: 'table', x: 7, z: 6.3 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -9.45, z: 3, turn: 1 },
+      { type: 'bed', x: -9, z: -5.6 },
+      { type: 'wardrobe', x: -9.5, z: -0.6, turn: 1 },
+      { type: 'wardrobe', x: -4.6, z: -3.2, turn: 3 },
+      { type: 'sofa', x: -1.4, z: 6.45, turn: 2 },
+      { type: 'wardrobe', x: -3.4, z: 1.6, turn: 1 },
+      { type: 'wardrobe', x: 2.7, z: -2.4 },
+      { type: 'wardrobe', x: -2.4, z: -6.55 },
+      { type: 'sofa', x: 2.4, z: -6.45 },
+      { type: 'wardrobe', x: 4.6, z: -2.6, turn: 1 },
+      { type: 'wardrobe', x: 4.6, z: 3.7, turn: 1 },
+      { type: 'bed', x: 9, z: 0.6 },
+    ],
+    messes: [
+      { type: 'books', x: -5.1, y: 0.8, z: 6.1, spill: { x: -5.4, z: 4.7 } },
+      { type: 'juice', x: 1.8, y: 0.8, z: 6.1, spill: { x: 1.8, z: 4.8 } },
+      { type: 'juice', x: 7, y: 0.8, z: 6.1, spill: { x: 7, z: 4.8 } },
+    ],
+    // The front left room is safe, but every other room is visited.
+    patrol: [
+      { x: -1.6, z: -5 },
+      { x: -1, z: 1.2 },
+      { x: -6.6, z: -0.8 },
+      { x: -7, z: -4.6 },
+    ],
+    diamonds: [
+      { x: -4.8, z: 0.2 },
+      { x: 0.4, z: 6.3 },
+      { x: 3.3, z: 6.2 },
+      { x: 3.3, z: -3.8 },
+      { x: 4.8, z: -6.2 },
+      { x: 9.4, y: 1.5, z: -6.4 },
+      { x: 9.4, y: 0.9, z: 3.6 },
+      { x: 4.8, z: 6.2 },
+    ],
+  },
 ];

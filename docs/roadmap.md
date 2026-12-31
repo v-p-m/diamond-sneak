@@ -14,14 +14,13 @@ phase is finished, move it to **Done**.
 | 18 | A house with two floors | Done |
 | 19 | Two people meet and chat | Done |
 | 20 | Two people, new layouts | Done |
-| 21 | Two people in a night house | Planned |
+| 21 | Two people in a night house | Done |
 | 22 | Two people on two floors | Planned |
 
 ## Planned
 
 New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
-- **Phase 21: Two people in a night house.** House 14 has a light switch in every room. Darken a room to slip past both of them.
 - **Phase 22: Two people on two floors.** House 15 has one person mostly on each floor, and sometimes one takes the stairs. Needs new tests for passing at the stairs, and for the footprints and the HUD when two people move between the floors.
 
 Ideas for later:
@@ -52,3 +51,4 @@ Ideas for later:
 18. **Phase 18:** House 11 has two floors (`src/storeys.js`, `src/stairs.js`, `src/routes.js`). Only the floor of the player is drawn, and upstairs fades in on the stairs. E climbs the stairs, and nobody notices the player there or for a second after. The homeowner walks round both floors, hears noises through the floor, and is announced by footprints at the stairs and in the HUD. The house checks and the sneaking tests also use the stairs. The house builder still makes houses with one floor.
 19. **Phase 19:** Two homeowners who meet (`src/meetings.js`). They never walk through each other: one of them steps aside, or walks around the other. Sometimes they stop to chat (`src/chat.js`), with gibberish in two voices and pictures in speech bubbles (`src/speech-pictures.js`). A mess, a noise or seeing the player ends the chat. In house 10 the second round now goes through the front room, where the two meet.
 20. **Phase 20:** Two more houses with two homeowners. House 12, neighbours: two halves joined by two doorways, with one person in each. They keep meeting at the doorway at the back, and while they chat the one at the front is free. House 13, follow the leader: both walk the same ring round the room in the middle, on opposite sides, and the player moves in the gap between them. New tests check that the neighbours meet and that the two on the ring stay apart in every mode.
+21. **Phase 21:** House 14, two people in a night house. Every room has a light switch, and the rounds of the two share the big room in the middle, where they meet and chat. With the light off there, the player can slip past both of them. New tests check in every mode that they chat in that room, and that the dark hides the player from both.
