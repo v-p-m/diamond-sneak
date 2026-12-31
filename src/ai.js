@@ -1,5 +1,6 @@
-// The homeowner: walks a round through the house, looks for the player, goes to
-// clean up when there is a mess, and comes to look when there is a noise.
+// One homeowner: walks a round through the house, looks for the player, goes to
+// clean up when there is a mess, and comes to look when there is a noise. Who
+// takes care of what in a house with two of them is decided in src/homeowners.js.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -51,7 +52,7 @@ const DARK_RATE = 5;
 // walking speed and the time before the player is caught, and `reach` the size of
 // the light. With `followsGlimpses` the homeowner comes to look where the player
 // was seen.
-const MODES = {
+export const MODES = {
   easy: { speed: 0.7, notice: 2, reach: 1, cleanSeconds: 9, followsGlimpses: false },
   normal: { speed: 1, notice: 1, reach: 1, cleanSeconds: 9, followsGlimpses: false },
   hard: { speed: 1.3, notice: 0.75, reach: 1.28, cleanSeconds: 6, followsGlimpses: true },
@@ -78,9 +79,11 @@ export function createHomeownerModel({ clothes, hat }, onStep) {
   return model;
 }
 
-export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt }) {
+/** `house` comes from src/house.js, and `person` is one of its `homeowners`. */
+export function createHomeowner({ solids, isDarkAt }, person) {
+  const { patrol, patrolSpeed } = person;
   const group = new THREE.Group();
-  const model = createHomeownerModel(homeowner, () => playSound('homeownerStep', { volume: loudness }));
+  const model = createHomeownerModel(person, () => playSound('homeownerStep', { volume: loudness }));
   const { position, rotation } = model.root;
   const vision = createVision(solids);
   // The homeowner has a key to every door.
@@ -155,17 +158,9 @@ export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt })
     }
   }
 
-  /** Look for something that needs attention. */
-  function checkSurroundings(noise) {
-    if (mess) return;
-    mess = messes.find(({ needsCleaning }) => needsCleaning) ?? null;
-    if (mess) {
-      target = mess.spill;
-      enter('alert');
-      playSound('alert');
-      return;
-    }
-    if (!noise.reaches(position)) return;
+  /** Listen for something that needs attention. */
+  function listen(noise) {
+    if (mess || !noise.reaches(position)) return;
     const before = state;
     investigate(noise.position);
     if (state === 'wonder' && before !== 'wonder') playSound('alert');
@@ -179,11 +174,11 @@ export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt })
   /** Do what the current state needs. Returns the walking speed. */
   function act(delta, noise) {
     stateTime += delta;
-    checkSurroundings(noise);
+    listen(noise);
 
     switch (state) {
       case 'patrol': {
-        const speed = walk(homeowner.patrolSpeed, delta);
+        const speed = walk(patrolSpeed, delta);
         if (path.length === 0) {
           lookHeading = rotation.y;
           enter('look');
@@ -208,7 +203,7 @@ export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt })
         }
         return 0;
       case 'approach': {
-        const speed = walk(homeowner.patrolSpeed, delta);
+        const speed = walk(patrolSpeed, delta);
         if (path.length === 0) {
           lookHeading = rotation.y;
           enter('search');
@@ -296,6 +291,27 @@ export function createHomeowner({ solids, patrol, messes, homeowner, isDarkAt })
     /** True once the player has been seen, even for a moment. */
     get hasNoticed() {
       return hasNoticed;
+    },
+
+    /** Whether there is a mess to clean. */
+    get isBusy() {
+      return mess !== null;
+    },
+
+    /** Leave everything else and clean up a mess from src/messes.js. */
+    cleanUp(next) {
+      mess = next;
+      target = mess.spill;
+      enter('alert');
+      playSound('alert');
+    },
+
+    /** Take a small step to the side, unless something is in the way. */
+    stepAside(dx, dz) {
+      const place = { x: position.x + dx, z: position.z + dz };
+      if (!paths.isFree(place)) return;
+      position.x = place.x;
+      position.z = place.z;
     },
 
     /** How close the player is to being spotted, from 0 to 1, for the music. */

@@ -9,7 +9,7 @@ const RADIUS = 0.36;
 const HEIGHT = 0.2;
 const PLAYER_RADIUS = 0.3;
 const TURN_SPEED = 2.6;
-// Let the homeowner walk past.
+// Let a homeowner walk past.
 const WAIT_DISTANCE = 1;
 
 // As loud as a squeaky floor tile, and long enough for the ring to grow.
@@ -105,7 +105,7 @@ function createRobot({ speed, route }, noise) {
       rotation.y = headingToNext();
     },
 
-    update(delta, player, homeownerPosition) {
+    update(delta, player, homeownerPositions) {
       const wasTouching = touching;
       touching =
         !player.hidden &&
@@ -118,8 +118,9 @@ function createRobot({ speed, route }, noise) {
         beepTime = Math.max(beepTime - delta, 0);
         return;
       }
-      const isInTheWay =
-        Math.hypot(homeownerPosition.x - position.x, homeownerPosition.z - position.z) < WAIT_DISTANCE;
+      const isInTheWay = homeownerPositions.some(
+        ({ x, z }) => Math.hypot(x - position.x, z - position.z) < WAIT_DISTANCE,
+      );
       if (!isInTheWay) drive(delta);
     },
 
@@ -145,8 +146,8 @@ export function createRobots(robots, noise) {
     reset() {
       models.forEach((robot) => robot.reset());
     },
-    update(delta, player, homeownerPosition) {
-      models.forEach((robot) => robot.update(delta, player, homeownerPosition));
+    update(delta, player, homeownerPositions) {
+      models.forEach((robot) => robot.update(delta, player, homeownerPositions));
     },
     animate(delta) {
       models.forEach((robot) => robot.animate(delta));

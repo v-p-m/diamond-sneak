@@ -60,13 +60,11 @@ export function createPathFinder(solids, radius) {
     x: minX + ((cell % columns) + 0.5) * CELL,
     z: minZ + (Math.floor(cell / columns) + 0.5) * CELL,
   });
+  const isFree = ({ x, z }) =>
+    !obstacles.some((rect) => x > rect.minX && x < rect.maxX && z > rect.minZ && z < rect.maxZ);
   const freeCells = new Set();
   for (let cell = 0; cell < columns * rows; cell += 1) {
-    const { x, z } = centre(cell);
-    const blocked = obstacles.some(
-      (rect) => x > rect.minX && x < rect.maxX && z > rect.minZ && z < rect.maxZ,
-    );
-    if (!blocked) freeCells.add(cell);
+    if (isFree(centre(cell))) freeCells.add(cell);
   }
 
   function nearestFreeCell({ x, z }) {
@@ -94,6 +92,9 @@ export function createPathFinder(solids, radius) {
   }
 
   return {
+    /** Whether the walker fits in a place. */
+    isFree,
+
     /** Points to walk through in straight lines. Empty if there is no way. */
     findPath(from, to) {
       if (isLineClear(obstacles, from, to)) return [{ x: to.x, z: to.z }];

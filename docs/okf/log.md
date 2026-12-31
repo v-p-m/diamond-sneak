@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-31
+
+* **Update**: Phase 14: houses 8 to 10, `src/homeowners.js`, and tests that sneak through every house.
+
 ## 2026-12-30
 
 * **Update**: Phase 13: `npm test`, with house checks, logic tests and a browser test.

@@ -7,24 +7,12 @@ phase is finished, move it to **Done**.
 | --- | --- | --- |
 | 1-12 | The game as it is in version 0.10.1 | Done |
 | 13 | Automated tests and house checks | Done |
-| 14 | More houses | Next |
-| 15 | Daily challenge | Planned |
+| 14 | More houses | Done |
+| 15 | Daily challenge | Next |
 | 16 | House builder | Planned |
 | 17 | Settings and accessibility | Planned |
 
 ## Planned
-
-### Phase 14: More houses
-
-New houses that combine ideas the game already has.
-
-- For example, a night house with squeaky floors, or a robot vacuum in a house
-  with a locked room.
-- Possibly a house with two homeowners. This needs changes to the homeowner code.
-- New houses go to the end of `LEVELS`, because progress is saved by position.
-
-**Done when:** the new houses pass the phase 13 checks and can be finished in
-easy, normal and hard mode.
 
 ### Phase 15: Daily challenge
 
@@ -73,3 +61,4 @@ storage consent.
 11. **Phase 11:** More houses, each with one new idea: key and locked room, sleepy dog or robot vacuum, night house with light switches that shrink the homeowner's vision.
 12. **Phase 12:** Extras: hats and outfits unlocked with stars, and quiet procedural background music that gets tenser when the player is nearly spotted (never scary).
 13. **Phase 13:** Automated tests (`npm test`): checks that every house can be finished and is fair, logic tests for collision, vision, noise, touch controls and saving only after consent, and a browser test that starts each house in headless Chromium.
+14. **Phase 14:** Three houses that combine earlier ideas: a night house with squeaky floors, a locked room with a robot vacuum around the key, and a house with two homeowners (`src/homeowners.js`). New tests sneak through every house in easy, normal and hard mode without being seen.

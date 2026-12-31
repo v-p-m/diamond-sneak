@@ -1,11 +1,11 @@
 // The 3D game: owns the renderer, the scene and the frame loop.
 
 import * as THREE from 'three';
-import { createHomeowner } from './ai.js';
 import { playSound } from './audio.js';
 import { disposeModels } from './blocks.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
+import { createHomeowners } from './homeowners.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
@@ -30,7 +30,7 @@ const NO_CONTROLS = { right: 0, forward: 0, sneak: false, jump: false, interact:
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `onStatus` gets { diamondsFound, diamondsTotal, hasKey, prompt, hint, seconds,
  * noticed } when any of them changes. `hasKey` is null in a house without a key. `onEscape` gets { seconds, noticed } when the player
- * leaves with all the diamonds, and `onCaught` is called when the homeowner has
+ * leaves with all the diamonds, and `onCaught` is called when a homeowner has
  * caught the player.
  */
 export function createGame(container, { onStatus, onEscape, onCaught }) {
@@ -53,7 +53,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   let levelGroup = null;
   let house = null;
   let diamonds = null;
-  let homeowner = null;
+  let homeowners = null;
   let squeakyTiles = null;
   let robots = null;
   let interactions = null;
@@ -67,7 +67,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
   // Playing time of this try, without pauses.
   let elapsed = 0;
 
-  const runResult = () => ({ seconds: Math.floor(elapsed), noticed: homeowner.hasNoticed });
+  const runResult = () => ({ seconds: Math.floor(elapsed), noticed: homeowners.hasNoticed });
 
   function loadLevel(layout) {
     if (levelGroup) {
@@ -77,12 +77,12 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
     currentLayout = layout;
     house = buildHouse(layout);
     diamonds = createDiamonds(house.diamondSpots);
-    homeowner = createHomeowner(house);
+    homeowners = createHomeowners(house);
     squeakyTiles = createSqueakyTiles(house.squeakySpots, noise);
     robots = createRobots(house.robots, noise);
     interactions = createInteractions({ house, player, diamonds, onEscape: () => onEscape(runResult()) });
     levelGroup = new THREE.Group();
-    levelGroup.add(house.group, diamonds.group, homeowner.group, squeakyTiles.group, robots.group);
+    levelGroup.add(house.group, diamonds.group, homeowners.group, squeakyTiles.group, robots.group);
     scene.add(levelGroup);
     lighting.fitShadows(house.yardArea);
     lighting.setNight(house.isNight);
@@ -138,11 +138,11 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
         house.lock?.collectNear(player.position);
       }
     }
-    if (!wasCaught) robots.update(delta, player, homeowner.position);
+    if (!wasCaught) robots.update(delta, player, homeowners.positions);
     noise.update(delta, player.position);
     if (wasCaught) {
       caughtTime += delta;
-      homeowner.pointAt(delta, player.position);
+      homeowners.pointAt(delta, player.position);
     } else {
       elapsed += delta;
       if (currentLayout.tutorial) {
@@ -153,13 +153,13 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
           messesMade: house.messes.filter(({ used }) => used).length,
         });
       }
-      if (homeowner.update(delta, player, noise)) {
+      if (homeowners.update(delta, player, noise)) {
         caughtTime = 0;
         // Makes room for the trombone.
         stopMusic();
         playSound('caught');
       } else {
-        setMusicTension(homeowner.getTension(player));
+        setMusicTension(homeowners.getTension(player));
       }
     }
     house.exit.setOpen(diamonds.allFound);
@@ -191,7 +191,7 @@ export function createGame(container, { onStatus, onEscape, onCaught }) {
       house.reset();
       diamonds.reset();
       interactions.reset();
-      homeowner.reset({ mode });
+      homeowners.reset({ mode });
       squeakyTiles.reset();
       robots.reset();
       caughtTime = null;

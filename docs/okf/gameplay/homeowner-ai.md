@@ -10,7 +10,7 @@ sources:
   - { resource: "repository file src/signs.js", last_modified: "2026-12-29T05:01:11Z" }
 ---
 
-`createHomeowner()` in `src/ai.js` runs a small state machine. What the homeowner can perceive is described in [vision and noise](vision-and-noise.md).
+`createHomeowner()` in `src/ai.js` runs a small state machine for one person. What the homeowner can perceive is described in [vision and noise](vision-and-noise.md).
 
 # States
 
@@ -24,11 +24,19 @@ sources:
 
 # Priorities
 
-`checkSurroundings()` runs in every state, each frame:
-
-1. A mess that needs cleaning wins over everything and interrupts any state.
+1. A mess that needs cleaning wins over everything and interrupts any state. `cleanUp()` starts it.
 2. While `mess` is set, noises and glimpses are ignored.
 3. Otherwise a noise starts an investigation, or redirects one when it has moved more than `NOISE_MOVED_DISTANCE` (0.7 m).
+
+# One or two people
+
+`createHomeowners()` in `src/homeowners.js` is what the game loop uses, also in a house with one homeowner. It creates one `createHomeowner()` for each entry of `house.homeowners`, and decides who does what:
+
+- **Mess:** the nearest person without a mess cleans it. If everybody is busy, it waits.
+- **Noise:** only the nearest person who hears it, and has no mess, reacts.
+- **Glimpse** (hard mode): everybody acts on what they see themselves.
+- **Meeting:** people closer than `PERSONAL_SPACE` (0.9 m) step aside, unless a wall or furniture is in the way. In a narrow doorway they may overlap for a moment.
+- **Catching:** either one can catch the player. Only the one who did points at the player.
 
 # Being caught
 

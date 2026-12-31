@@ -19,14 +19,14 @@ sources:
 3. If the player is not hidden: movement, squeaky tiles, then pickup of diamonds and the key.
 4. Robots move and may make a noise.
 5. `noise.update()` grows or shrinks the noise ring.
-6. The tutorial measures progress, then `homeowner.update()` senses and acts. It returns `true` when the player is caught.
+6. The tutorial measures progress, then `homeowners.update()` senses and acts. It returns `true` when the player is caught.
 7. Door arrow, animations, camera, `renderer.render()`, and finally `reportStatus()`.
 
 The order matters: every noise source must call `noise.make()` before step 5 so that the homeowner hears it in the same frame. Running noise is requested again each frame and lasts for one frame only.
 
 # Being caught
 
-`caughtTime` switches the loop into a short closing scene of `CAUGHT_SECONDS` (1.3): controls are replaced by `NO_CONTROLS`, robots and the clock stop, and the homeowner points at the player. Then `onCaught()` opens the dialog.
+`caughtTime` switches the loop into a short closing scene of `CAUGHT_SECONDS` (1.3): controls are replaced by `NO_CONTROLS`, robots and the clock stop, and the homeowner who caught the player points at them. A second homeowner walks on. Then `onCaught()` opens the dialog.
 
 # Level lifecycle
 

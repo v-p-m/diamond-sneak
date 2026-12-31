@@ -4,7 +4,8 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Seven houses, each unlocked by finishing the one before it, and each with its own idea
+- Ten houses, each unlocked by finishing the one before it. The first seven add
+  new ideas, and the last three mix them
 - Up to three stars for every house
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
@@ -35,6 +36,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
      their way, or jump over them.
    - **Night house:** switch off the light of a room, and the homeowner sees only
      half as far while standing in that room.
+   - **Two homeowners:** each has their own round and their own light. The nearest
+     one checks a noise or cleans up a mess, and the other one carries on.
 7. When you have every diamond, escape through the front door.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
@@ -49,8 +52,8 @@ Listen to the music too: it starts to tiptoe when the homeowner comes close,
 looks for you or begins to see you, and calms down when you are safe.
 
 The first house shows short hints, one at a time. They continue where they left
-off after being caught, and start again when the page is reloaded. Houses 5 to 7
-start with one hint about their new idea.
+off after being caught, and start again when the page is reloaded. Houses 5 to
+10 start with one hint about what is special in them.
 
 The mode button in the main menu, also shown after being caught, switches between
 three modes. They all earn the same stars.
@@ -102,7 +105,9 @@ into the build. Nothing is loaded from a CDN.
   collision code. The test fails if a diamond, key, door, hiding spot, mess or
   light switch is out of reach, if a route goes through furniture, or if the
   homeowner sees the starting point.
-- **Logic:** collision, sight, noise, touch controls, texts, and saving only
+- **Sneaking:** every house is played through in easy, normal and hard mode, without
+  being seen, touching a robot or stepping on a squeaky tile.
+- **Logic:** collision, sight, noise, two homeowners, touch controls, texts, and saving only
   after the player agrees.
 - **Browser:** the built game is opened in headless Chromium, and every house is
   started. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
@@ -160,6 +165,7 @@ saved. Nothing is sent to a server.
 | `src/locks.js` | The key and the locked door |
 | `src/robots.js` | Robot vacuums |
 | `src/lights.js` | Room lights and their switches |
+| `src/homeowners.js` | Everybody in the house: who takes care of which mess or noise |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
 | `src/tutorial.js` | Hints in the first house |
 | `src/audio.js`, `src/music.js` | Sound effects, and background music |
@@ -169,7 +175,7 @@ saved. Nothing is sent to a server.
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
 explains the units and the rules for a fair house, including the target time and
 the difficulty shown in the menu. It also lists the optional extras: squeaky
-tiles, a locked room, robot vacuums and night-time. The menu and the progression
+tiles, a locked room, robot vacuums, night-time and a second homeowner. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains. Run `npm test` to check that the house
 can be finished.

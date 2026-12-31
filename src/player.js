@@ -11,7 +11,7 @@ import { getLook } from './wardrobe.js';
 
 export const SIZE = { width: 0.7, height: 1.75 };
 export const WALK_SPEED = 4.5;
-const SNEAK_SPEED = 2;
+export const SNEAK_SPEED = 2;
 export const JUMP_SPEED = 7;
 export const GRAVITY = 20;
 const TURN_RATE = 14;

@@ -4,23 +4,24 @@
 
 import './canvas-stub.js';
 import * as THREE from 'three';
-import { BODY_RADIUS, CLEAN_DISTANCE, createHomeowner } from '../../src/ai.js';
+import { BODY_RADIUS, CLEAN_DISTANCE } from '../../src/ai.js';
 import { createDiamonds } from '../../src/diamonds.js';
 import { createPathFinder, isLineClear, toRect } from '../../src/floorplan.js';
+import { createHomeowners } from '../../src/homeowners.js';
 import { buildHouse } from '../../src/house.js';
 import { STRINGS } from '../../src/i18n.js';
 import { createInteractions } from '../../src/interactions.js';
 import { moveWithCollisions } from '../../src/physics.js';
 import { GRAVITY, JUMP_SPEED, SIZE, WALK_SPEED } from '../../src/player.js';
 
-const STEP = 0.25;
+export const STEP = 0.25;
 // Places closer together than this count as the same place.
-const SAME_PLACE = 0.125;
+export const SAME_PLACE = 0.125;
 const FRAME = 1 / 60;
 // How far to move during a jump. Stopping in the air is how to land on a box
 // instead of flying over it.
-const JUMP_LENGTHS = [0.4, 0.8, 1.2, Infinity];
-const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+export const JUMP_LENGTHS = [0.4, 0.8, 1.2, Infinity];
+export const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 // See the rules at the top of src/levels.js. The outer walls add 0.6 metres.
 const LARGEST = { width: 20.6, depth: 14.6 };
@@ -37,7 +38,7 @@ const isInside = ({ x, z }, rect) =>
   x > rect.minX && x < rect.maxX && z > rect.minZ && z < rect.maxZ;
 
 /** One step, and straight down to whatever is below. Null if nothing moved. */
-function walk(from, [dirX, dirZ], solids) {
+export function walk(from, [dirX, dirZ], solids) {
   const position = { ...from };
   // A little downwards, to notice the floor.
   let { grounded } = moveWithCollisions(position, { x: dirX * STEP, y: -0.01, z: dirZ * STEP }, SIZE, solids);
@@ -47,13 +48,13 @@ function walk(from, [dirX, dirZ], solids) {
 }
 
 /** Jump, and move `length` metres in one direction before landing. */
-function jump(from, [dirX, dirZ], length, solids) {
+export function jump(from, [dirX, dirZ], length, solids, walkSpeed = WALK_SPEED) {
   const position = { ...from };
   let speed = JUMP_SPEED;
   let grounded = false;
   while (!grounded) {
     speed -= GRAVITY * FRAME;
-    const step = distanceBetween(from, position) < length ? WALK_SPEED * FRAME : 0;
+    const step = distanceBetween(from, position) < length ? walkSpeed * FRAME : 0;
     const result = moveWithCollisions(position, { x: dirX * step, y: speed * FRAME, z: dirZ * step }, SIZE, solids);
     if (result.bumpedHead) speed = 0;
     grounded = result.grounded;
@@ -159,19 +160,21 @@ function checkRoutes(house) {
     );
   }
 
-  house.patrol.forEach((point, index) => {
-    const next = house.patrol[(index + 1) % house.patrol.length];
-    if (obstacles.some((rect) => isInside(point, rect))) {
-      problems.push(`the patrol point ${show(point)} is inside a wall or furniture`);
-    } else if (!canWalk(point, next, ARRIVED_DISTANCE)) {
-      problems.push(`the patrol cannot walk from ${show(point)} to ${show(next)}`);
-    }
-    for (const { spill } of house.messes) {
-      if (!canWalk(point, spill, CLEAN_DISTANCE)) {
-        problems.push(`the homeowner cannot get from ${show(point)} to the mess at ${show(spill)}`);
+  for (const { patrol } of house.homeowners) {
+    patrol.forEach((point, index) => {
+      const next = patrol[(index + 1) % patrol.length];
+      if (obstacles.some((rect) => isInside(point, rect))) {
+        problems.push(`the patrol point ${show(point)} is inside a wall or furniture`);
+      } else if (!canWalk(point, next, ARRIVED_DISTANCE)) {
+        problems.push(`the patrol cannot walk from ${show(point)} to ${show(next)}`);
       }
-    }
-  });
+      for (const { spill } of house.messes) {
+        if (!canWalk(point, spill, CLEAN_DISTANCE)) {
+          problems.push(`the homeowner cannot get from ${show(point)} to the mess at ${show(spill)}`);
+        }
+      }
+    });
+  }
 
   const robotObstacles = house.solids.map(({ bounds }) => toRect(bounds, ROBOT_CLEARANCE - 1e-6));
   for (const { route } of house.robots) {
@@ -187,22 +190,28 @@ function checkRoutes(house) {
 
 /** Play one whole round in hard mode, with the player waiting at the start. */
 function checkPatrolRound(house) {
-  const homeowner = createHomeowner(house);
+  const homeowners = createHomeowners(house);
   const silence = { reaches: () => false };
   const player = { position: { x: house.spawn.x, y: 0, z: house.spawn.z }, hidden: false, sneaking: false };
-  homeowner.reset({ mode: 'hard' });
+  homeowners.reset({ mode: 'hard' });
 
-  // Round the list and back to the first point.
-  const goals = [...house.patrol, house.patrol[0]];
+  // Everybody goes round their list and back to the first point.
+  const rounds = house.homeowners.map(({ patrol }, index) => ({
+    position: homeowners.positions[index],
+    goals: [...patrol, patrol[0]],
+  }));
   for (let time = 0; time < LONGEST_ROUND_SECONDS; time += SIMULATION_FRAME) {
-    homeowner.update(SIMULATION_FRAME, player, silence);
-    if (homeowner.hasNoticed) {
-      const { x, z } = homeowner.position;
-      return [`the homeowner sees the spawn point from (${x.toFixed(1)}, ${z.toFixed(1)}) in hard mode`];
+    homeowners.update(SIMULATION_FRAME, player, silence);
+    if (homeowners.hasNoticed) {
+      const places = homeowners.positions.map(({ x, z }) => `(${x.toFixed(1)}, ${z.toFixed(1)})`);
+      return [`a homeowner sees the spawn point from ${places.join(' or ')} in hard mode`];
     }
-    if (distanceBetween(homeowner.position, goals[0]) < ARRIVED_DISTANCE) goals.shift();
-    if (goals.length === 0) return [];
+    for (const { position, goals } of rounds) {
+      if (goals.length > 0 && distanceBetween(position, goals[0]) < ARRIVED_DISTANCE) goals.shift();
+    }
+    if (rounds.every(({ goals }) => goals.length === 0)) return [];
   }
+  const { goals } = rounds.find((round) => round.goals.length > 0);
   return [`the homeowner never gets to the patrol point ${show(goals[0])}`];
 }
 

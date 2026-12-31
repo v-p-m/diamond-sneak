@@ -1,7 +1,7 @@
 ---
 type: Game System
 title: "House mechanics: locks, robots, lights and squeaky floors"
-description: "The optional mechanics that give houses 4 to 7 their own idea, and the rules a level must follow for each."
+description: "The optional mechanics that make houses 4 to 10 special, and the rules a level must follow for each."
 tags: [gameplay, levels, mechanics]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
@@ -14,7 +14,7 @@ sources:
   - { resource: "repository file src/levels.js", last_modified: "2026-12-30T18:47:26Z" }
 ---
 
-Each mechanic is optional and switched on by data in a [level](../levels/level-format.md). The code supports combining them. The existing houses use one each.
+Each mechanic is optional and switched on by data in a [level](../levels/level-format.md). They can be combined, as in houses 8 and 9.
 
 # Locked room (`lock`)
 
@@ -50,3 +50,11 @@ One-metre tiles that make a noise when stepped on, also when sneaking. Only the 
 - Being in the air (`y > 0`) avoids them, so a row one tile deep can be jumped.
 - Each new tile squeaks again. Standing still does not.
 - Tile edges count as part of the tile, so there is no silent gap between two.
+
+# Two homeowners (`secondHomeowner`)
+
+One more person like `homeowner`, with a `patrol` of their own. How they share the work is in [homeowner AI](homeowner-ai.md).
+
+- Keep the two rounds mostly apart, so that some part of the house is always empty.
+- Neither may see the spawn point. The house checks cover both.
+- Give them different `clothes` and `hat` colours.

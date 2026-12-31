@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import './helpers/canvas-stub.js';
-import { createHomeowner } from '../src/ai.js';
+import { createHomeowners } from '../src/homeowners.js';
 import { buildHouse } from '../src/house.js';
 import { LEVELS } from '../src/levels.js';
 import { createNoise } from '../src/noise.js';
@@ -87,7 +87,7 @@ describe('homeowner', () => {
   function createScene() {
     const house = buildHouse(LEVELS[0]);
     house.reset();
-    const homeowner = createHomeowner(house);
+    const homeowner = createHomeowners(house);
     homeowner.reset({ mode: 'normal' });
     return { house, homeowner };
   }
@@ -99,7 +99,7 @@ describe('homeowner', () => {
     let nearest = Infinity;
     for (let time = 0; time < 15; time += FRAME) {
       homeowner.update(FRAME, FAR_AWAY, silence);
-      const { x, z } = homeowner.position;
+      const { x, z } = homeowner.positions[0];
       nearest = Math.min(nearest, Math.hypot(x - noise.position.x, z - noise.position.z));
     }
     assert.ok(nearest < 0.1, `Only got within ${nearest} metres`);
@@ -121,7 +121,7 @@ describe('homeowner', () => {
   test('catches a player who comes too close, but not one who hides', () => {
     for (const hidden of [false, true]) {
       const { homeowner } = createScene();
-      const { x, z } = homeowner.position;
+      const { x, z } = homeowner.positions[0];
       const player = { position: { x: x + 0.3, y: 0, z }, hidden, sneaking: false };
       assert.equal(homeowner.update(FRAME, player, silence), !hidden);
     }

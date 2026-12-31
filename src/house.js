@@ -173,8 +173,11 @@ export function buildHouse(layout) {
     /** Whether somebody has switched off the light in the room around a point. */
     isDarkAt: (position) => lights.some((light) => !light.isOn && light.contains(position)),
     spawn: layout.spawn,
-    patrol: layout.patrol,
-    homeowner: layout.homeowner,
+    /** Everybody who lives here, as { patrolSpeed, clothes, hat, patrol }. */
+    homeowners: [
+      { ...layout.homeowner, patrol: layout.patrol },
+      ...(layout.secondHomeowner ? [layout.secondHomeowner] : []),
+    ],
     diamondSpots: layout.diamonds,
     squeakySpots: layout.squeakyTiles ?? [],
     robots: layout.robots ?? [],

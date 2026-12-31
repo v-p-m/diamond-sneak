@@ -47,12 +47,13 @@ Optional fields, explained in [house mechanics](../gameplay/house-mechanics.md) 
 | `lock` | `{ key: { x, z }, door: { x, z, turn? } }` |
 | `robots` | `[{ speed, route: [{ x, z }, ...] }]` |
 | `night` | `true` |
+| `secondHomeowner` | `{ patrolSpeed, clothes, hat, patrol }`, one more person with a round of their own |
 | `tutorial` | `true` |
 | `intro` | name of a `hint-` text, without the prefix |
 
 # Rules for a fair house
 
-From the comment in `src/levels.js`. `npm test` checks the first three, and that everything can be reached (`test/helpers/check-house.js`). Judge the target time by playing:
+From the comment in `src/levels.js`. `npm test` checks the first three, and that everything can be reached (`test/helpers/check-house.js`). It also sneaks through the house in every mode (`test/helpers/sneak-through.js`). Judge the target time by playing:
 
 - The patrol never looks at the spawn point, also in hard mode, where the light reaches 5.8 m.
 - The front door is in the +z wall with the spawn in front of it.
