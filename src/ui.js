@@ -32,6 +32,10 @@ const elements = {
   tutorialHint: byId('tutorial-hint'),
   touchControls: byId('touch-controls'),
   sneakButton: document.querySelector('[data-touch="sneak"]'),
+  jumpButton: document.querySelector('[data-touch="jump"]'),
+  actionButton: document.querySelector('[data-touch="action"]'),
+  actionIcon: document.querySelector('.touch-action-icon'),
+  actionText: document.querySelector('.touch-action-text'),
   prompt: byId('btn-prompt'),
   debugComplete: byId('btn-debug-complete'),
   consent: byId('consent-banner'),
@@ -107,6 +111,7 @@ export function bindActions(actions) {
   onClick('btn-next', actions.nextLevel);
   onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
+  onPress(elements.actionButton, () => actions.interact());
   onClick('btn-outfits', actions.openOutfits);
   onClick('btn-outfits-done', actions.closeOutfits);
   itemButtons.forEach(({ kind, item, button }) => {
@@ -269,7 +274,9 @@ export function render(state) {
   elements.sneakButton.hidden = state.challenge?.twist === 'running';
   elements.gameView.classList.toggle('touch', touch);
   elements.debugComplete.hidden = !state.debug;
-  elements.prompt.hidden = !state.prompt;
+  renderTouchAction(state, touch);
+  // On touch screens the round button does the actions, and only messages are left.
+  elements.prompt.hidden = !state.prompt || (touch && state.prompt.enabled);
   if (state.prompt) {
     const text = t(state.prompt.key);
     setContent(elements.prompt, ...splitKeys(text.replace('[E] ', getActionKey(state))));
@@ -297,6 +304,21 @@ export function render(state) {
   elements.consent.hidden = !state.consentOpen || state.screen === 'game';
   elements.updateNotice.hidden = !state.updateAvailable;
   elements.updateButton.disabled = state.updating;
+}
+
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', escape: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown' };
+
+/** The round button next to the sneak and jump buttons. */
+function renderTouchAction({ prompt }, touch) {
+  const action = touch && prompt?.enabled ? prompt.key : null;
+  const isHiding = action === 'leaveHiding';
+  elements.actionButton.hidden = action === null;
+  elements.actionButton.classList.toggle('touch-action-glow', isHiding);
+  // Nobody can jump in a wardrobe. src/touch.js ignores the button then.
+  elements.jumpButton.setAttribute('aria-disabled', String(isHiding));
+  if (action === null) return;
+  setContent(elements.actionIcon, { icon: ACTION_ICONS[action] });
+  setContent(elements.actionText, t(action).replace('[E] ', ''));
 }
 
 const CONTROLS_HINTS = { keyboard: 'controls', touch: 'controlsTouch', gamepad: 'controlsGamepad' };

@@ -1,5 +1,5 @@
 // On-screen controls for phones and tablets: a joystick, a sneak switch and a
-// jump button. Looking around and zooming are in src/camera.js.
+// jump button. The round action button is in src/ui.js, like the prompt. Looking around and zooming are in src/camera.js.
 
 // Ignore the small wobble of a resting thumb.
 const DEAD_ZONE = 0.2;
@@ -113,6 +113,8 @@ export function createTouchControls(root) {
   });
 
   jumpButton.addEventListener('pointerdown', (event) => {
+    // Set by src/ui.js. A button that is really disabled may not report releases.
+    if (jumpButton.getAttribute('aria-disabled') === 'true') return;
     jumpPointer = event.pointerId;
     jumpButton.setPointerCapture(event.pointerId);
   });

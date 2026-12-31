@@ -145,6 +145,12 @@ const SQUARE = {
     shape('M4.8 21.5V8.7a7.2 6.7 0 0 1 14.4 0v12.8z', '#d97706') +
     detail('M7.6 12V8.9a4.4 3.9 0 0 1 8.8 0V12zM7.6 14h5.2v5H7.6z', '#fbbf24') +
     dot(15.8, 15.5, 1.3, INK),
+  /** Out through an open door. */
+  exit:
+    shape('M2.5 2.5h12v19h-12z', '#d97706') +
+    detail('M5 5h7v14H5z', '#7c2d12') +
+    pipe('M9 12h7', '#4ade80', 3) +
+    shape('M15.5 6.8 22.5 12l-7 5.2z', '#4ade80'),
   juice:
     line('M13 8l1.5-5.5H19', INK, 2.4) +
     shape('M4.8 7.5h14.4L17.5 21.5h-11z', '#e0f2fe') +

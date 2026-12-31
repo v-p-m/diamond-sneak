@@ -245,6 +245,59 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the action button is in the arc of the right thumb', async () => {
+    const touch = (type, ...touchPoints) => game.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const isShown = (selector) => `document.querySelector('${selector}').checkVisibility()`;
+    const isJumpOff = `document.querySelector('.touch-jump').getAttribute('aria-disabled') === 'true'`;
+    const actionIcon = (name) => `document.querySelector('.touch-action .icon')?.dataset.icon === '${name}'`;
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    await click('#house-list button');
+    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:00')`);
+    assert.equal(await game.evaluate(isShown('.touch-action')), false);
+
+    // The wardrobe is straight to the right of the start.
+    const stick = await getBox('.stick');
+    const walking = { x: stick.x + stick.width - 5, y: stick.y + stick.height / 2, id: 1 };
+    const looking = { x: 420, y: 150, id: 2 };
+    await touch('touchStart', walking);
+    await game.waitFor(isShown('.touch-action'));
+    assert.equal(await game.evaluate(actionIcon('door')), true);
+    assert.equal(await game.evaluate(isShown('#btn-prompt')), false);
+    await touch('touchStart', walking, looking);
+    const knob = await game.evaluate(`document.querySelector('.stick-knob').style.transform`);
+    const hiding = { ...(await getMiddle('.touch-action')), id: 3 };
+    await touch('touchStart', walking, looking, hiding);
+    await touch('touchEnd', hiding);
+    await game.waitFor(`${actionIcon('exit')} && ${isJumpOff}`);
+    assert.equal(await game.evaluate(`document.querySelector('.stick-knob').style.transform`), knob);
+    await touch('touchEnd', looking);
+    await touch('touchEnd', walking);
+    assert.equal(await game.evaluate(isShown('#btn-prompt')), false);
+
+    await click('#btn-pause');
+    for (const [width, height] of [[320, 568], [360, 640], [390, 844], [480, 800], [481, 800], [568, 320], [844, 390], [1024, 768]]) {
+      await game.resize({ width, height });
+      const size = `${width} x ${height}`;
+      const parts = await Promise.all(['.stick', '.touch-action', '.touch-sneak', '.touch-jump'].map(getBox));
+      const circles = parts.map((box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2, r: box.width / 2 }));
+      circles.forEach((a, i) => circles.slice(i + 1).forEach((b, j) => {
+        const gap = Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
+        assert.ok(gap >= 12, `${size}: ${gap} px between ${i} and ${i + 1 + j}`);
+      }));
+      for (const box of parts) assert.ok(Math.min(box.x, box.y, box.right, box.bottom) >= 16, size);
+      const [, action, sneak, jump] = circles;
+      assert.ok(action.x < sneak.x && sneak.x < jump.x && sneak.y < jump.y, size);
+    }
+    await game.resize({ width: 844, height: 390 });
+    await click('#btn-resume');
+    const leaving = { ...(await getMiddle('.touch-action')), id: 4 };
+    await touch('touchStart', leaving);
+    await touch('touchEnd');
+    await game.waitFor(`${actionIcon('door')} && !(${isJumpOff})`);
+    assert.deepEqual(game.errors, []);
+  });
+
   test('language and settings are in the pause dialog', async () => {
     assert.equal(await game.evaluate(`document.querySelector('.hud [data-action="toggle-language"]')`), null);
     await click('#btn-pause');

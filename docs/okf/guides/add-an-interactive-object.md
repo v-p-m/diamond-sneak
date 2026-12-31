@@ -34,7 +34,7 @@ Read [interactive objects](../gameplay/interactive-objects.md) first. `src/light
 4. If it stops the player, wrap it with `createSolid()` and add it to `visibleSolids`. That also makes it an obstacle for the homeowner, and a sight blocker if it is 1.4 m or taller.
 5. If it is tall and stands at a wall, add it to `tallBounds` to keep windows and paintings away.
 6. Add an option to `options()` in `src/interactions.js`.
-7. Add the prompt text in [both languages](add-a-string.md), an icon in `DRAWINGS` in `src/highlight.js`, and a [sound](add-a-sound.md).
+7. Add the prompt text in [both languages](add-a-string.md), an icon in `DRAWINGS` in `src/highlight.js`, one for the touch button in `ACTION_ICONS` in `src/ui.js`, and a [sound](add-a-sound.md).
 8. Document the level field in the comment in `src/levels.js` and in the [level format](../levels/level-format.md).
 
 # If the homeowner should react

@@ -1,7 +1,13 @@
 /** The little that the touch controls and the camera need from a page element. */
 export class FakeElement extends EventTarget {
   style = {};
-  setAttribute() {}
+  attributes = {};
+  setAttribute(name, value) {
+    this.attributes[name] = value;
+  }
+  getAttribute(name) {
+    return this.attributes[name] ?? null;
+  }
   setPointerCapture() {}
   contains(other) {
     return other === this;

@@ -48,3 +48,11 @@ test('the jump button lets go', () => {
   send(window, 'pointercancel', { pointerId: 1 });
   assert.equal(controls.jump, false);
 });
+
+test('the jump button does nothing while the player is hiding', () => {
+  parts.jump.setAttribute('aria-disabled', 'true');
+  send(parts.jump, 'pointerdown', { pointerId: 1, button: 0 });
+  assert.equal(controls.jump, false);
+  parts.jump.setAttribute('aria-disabled', 'false');
+  assert.equal(controls.jump, false);
+});

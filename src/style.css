@@ -1383,9 +1383,13 @@ kbd {
   --stick: 132px;
   --sneak: 76px;
   --jump: calc(var(--sneak) * 1.25);
-  /* From the middle of the jump button to the middle of the sneak button. */
-  --arc-x: 72px;
-  --arc-y: 72px;
+  --action: 84px;
+  /* From the middle of the jump button to the middle of the sneak button, and
+     to the middle of the action button straight to the left. Leaves at least
+     12px between all three. */
+  --arc-x: 60px;
+  --arc-y: 84px;
+  --arc-action: 104px;
   position: absolute;
   inset: auto var(--margin) var(--margin);
   height: var(--stick);
@@ -1467,13 +1471,97 @@ kbd {
   background: #7a3cff;
 }
 
-/* A narrow phone: a steeper arc leaves room for the joystick. */
-@media (max-width: 380px) {
+.touch-jump[aria-disabled='true'] {
+  opacity: 0.4;
+  filter: grayscale(1);
+  transform: none;
+}
+
+/* Keeps its place when the button is hidden. */
+.touch-action-slot {
+  right: calc((var(--jump) - var(--action)) / 2 + var(--arc-action));
+  bottom: calc((var(--jump) - var(--action)) / 2);
+  width: var(--action);
+  height: var(--action);
+  pointer-events: none;
+}
+
+.touch-action {
+  --face: linear-gradient(#ffe45c, #fbb324);
+  --lip: #b45309;
+  width: 100%;
+  height: 100%;
+  color: #3b1d00;
+  /* Also the longest words fit, such as those of the stairs in Finnish. */
+  font-size: calc(var(--action) * 0.136);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.touch-action-icon {
+  height: 34%;
+  margin-bottom: 3px;
+}
+
+/* One word on each line, which fits the circle best. */
+.touch-action-text {
+  width: min-content;
+}
+
+.touch-action-icon .icon {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+/* The way out of a hiding spot. */
+.touch-action-glow::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 4px solid #fff3b0;
+  border-radius: 50%;
+  box-shadow: 0 0 14px 2px #ffd23f;
+  pointer-events: none;
+  animation: action-glow 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes action-glow {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .touch-action-glow::before {
+    animation: none;
+  }
+}
+
+/* An upright phone: smaller, so that the joystick and the three buttons fit. */
+@media (max-width: 480px) {
   .touch-controls {
-    --margin: 28px;
+    --margin: 20px;
     --stick: 116px;
-    --arc-x: 40px;
-    --arc-y: 92px;
+    --sneak: 72px;
+    --action: 78px;
+    --arc-x: 56px;
+    --arc-y: 78px;
+    --arc-action: 97px;
+  }
+}
+
+@media (max-width: 350px) {
+  .touch-controls {
+    --margin: 16px;
+    --stick: 104px;
+    --sneak: 66px;
+    --action: 74px;
+    --arc-x: 54px;
+    --arc-y: 74px;
+    --arc-action: 92px;
   }
 }
 

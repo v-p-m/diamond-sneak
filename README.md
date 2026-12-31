@@ -102,7 +102,7 @@ three modes. They all earn the same stars.
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump | Space | **Jump** button | A / ✕ |
-| Hide, mess up, unlock, switch off a light, take the stairs, escape | E, or click the yellow button | Tap the yellow button | X or Y / □ or △ |
+| Hide, mess up, unlock, switch off a light, take the stairs, escape | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
 | Look around | Drag | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
