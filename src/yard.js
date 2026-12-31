@@ -19,12 +19,14 @@ const BUSH_RADIUS = 0.35;
 const PICKET = { width: 0.2, height: 0.72, depth: 0.06, spacing: 0.36 };
 const FENCE_COLOR = 0xffe9c7;
 const RAIL_COLOR = 0xc98a4b;
+/** For the simpler fence of src/street.js. */
+export const FENCE = { ...PICKET, color: FENCE_COLOR, railColor: RAIL_COLOR };
 const STONE_COLORS = [0xd9d4c7, 0xc4c2bd, 0xe6dcc6];
 const LEAF_COLORS = [0x3fae49, 0x2f9e5b, 0x5cc04a, 0x7ccf4e, 0x2d8a4e];
 const FLOWER_COLORS = [0xff5da2, 0xffd43b, 0xffffff, 0xff7a59, 0xb38bff];
 
 /** Random numbers from 0 to 1 that are the same every time. */
-function createRandom(seed) {
+export function createRandom(seed) {
   let state = seed;
   return () => {
     state = (state * 16807) % 2147483647;
@@ -32,7 +34,7 @@ function createRandom(seed) {
   };
 }
 
-function createLawn(width, depth, y, materialOptions) {
+export function createLawn(width, depth, y, materialOptions) {
   const lawn = new THREE.Mesh(
     new THREE.PlaneGeometry(width, depth),
     new THREE.MeshLambertMaterial(materialOptions),
@@ -44,7 +46,7 @@ function createLawn(width, depth, y, materialOptions) {
 }
 
 /** Something that stops the player, however high they jump. */
-function createObstacle(minX, maxX, minZ, maxZ) {
+export function createObstacle(minX, maxX, minZ, maxZ) {
   const box = new THREE.Box3(new THREE.Vector3(minX, 0, minZ), new THREE.Vector3(maxX, Infinity, maxZ));
   return { box };
 }
@@ -139,7 +141,8 @@ function createPath(doorX, doorZ, gateZ, random) {
   return path;
 }
 
-function createTree(random) {
+/** Not merged yet, because the street merges its trees with other things. */
+export function createTree(random) {
   const tree = new THREE.Group();
   const leaves = LEAF_COLORS[Math.floor(random() * LEAF_COLORS.length)];
   const lighter = new THREE.Color(leaves).lerp(new THREE.Color(0xd8f36a), 0.25).getHex();
@@ -159,10 +162,10 @@ function createTree(random) {
     addBlock(tree, leaves, [0.7, 0.55, 0.7], [-0.7, trunk + 0.65, -0.35]);
   }
   tree.scale.setScalar(0.9 + random() * 0.35);
-  return mergeBlocks(tree);
+  return tree;
 }
 
-function createBush(random) {
+export function createBush(random) {
   const bush = new THREE.Group();
   const leaves = LEAF_COLORS[Math.floor(random() * LEAF_COLORS.length)];
   const other = LEAF_COLORS[Math.floor(random() * LEAF_COLORS.length)];
@@ -229,7 +232,7 @@ export function createYard(house, door, groundColor) {
 
   const trees = [];
   function addTree(x, z) {
-    const object = createTree(random);
+    const object = mergeBlocks(createTree(random));
     object.position.set(x, 0, z);
     object.rotation.y = random() * Math.PI;
     group.add(object);

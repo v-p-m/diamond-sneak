@@ -10,6 +10,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it
+- A street with all the houses, and a car to drive from one to the next
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
 - Short hints in the first house, and easy, normal and hard modes
@@ -87,6 +88,12 @@ twists are:
 - **No hiding:** the wardrobes, beds and sofas are closed.
 - **No messes:** the juice and the books stay where they are.
 
+**Drive a car** in the menu opens the street, in front of the newest open house. Walk to
+the car and get in, push in the direction where you want to go, and stop in front of a
+house. Then get out, walk to the gate and go in. Houses with a grey number are still
+locked. The car bounces softly off the edges of the road, and nothing can break. When
+you leave a house that you drove to, you are back on the street.
+
 **Build your own house** in the menu opens a floor plan. There is room for three
 houses, and each one starts as a small example. Choose a tool, and tap or drag on
 the plan:
@@ -119,7 +126,7 @@ modes, also in the middle of a house. They all earn the same stars.
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump | Space | **Jump** button | A / ✕ |
-| Open the front door, hide, mess up, unlock, switch off a light, take the stairs | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
+| Open the front door, hide, mess up, unlock, switch off a light, take the stairs, get in and out of the car, go to a house | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
 | Look around | Drag | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
@@ -168,6 +175,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
   homeowner sees the starting point.
 - **Front door:** it leads into every house and out again, nobody sees a player who has
   just walked in, and the fence keeps the player in the yard.
+- **Street and car:** the car stays on the road and never gets stuck, and the player can
+  drive from the first house to the last one and go in.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.
@@ -228,6 +237,8 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/levels.js` | The houses, as plain data |
 | `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
 | `src/front-door.js` | The front door, and the gap for it in the wall |
+| `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
+| `src/street.js`, `src/street-house.js` | The street, and the simple fronts of the houses |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |

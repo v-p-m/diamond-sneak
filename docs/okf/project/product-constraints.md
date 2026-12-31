@@ -40,6 +40,9 @@ Required wording:
 | [E] Leave Hiding | [E] Poistu piilosta |
 | [E] Mess up | [E] Sotke |
 | [E] Open the door | [E] Avaa ovi |
+| [E] Get in | [E] Nouse autoon |
+| [E] Get out | [E] Nouse autosta |
+| [E] Go to the house | [E] Mene talolle |
 | Caught! | Jäit kiinni! |
 | Level Complete! | Taso läpäisty! |
 | Try Again | Yritä uudelleen |

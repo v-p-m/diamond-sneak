@@ -5,6 +5,21 @@ const GROUND_Y = 0;
 // after being stopped by it, which must not count as a new collision.
 const TOLERANCE = 1e-5;
 
+/**
+ * Where the controls push, as { x, z } in the world. It is at most 1 long, so that
+ * diagonal movement is not faster than straight movement. A joystick that is only
+ * pushed a little gives less. `cameraYaw` decides which way "forward" is.
+ */
+export function getPushDirection({ right, forward }, cameraYaw) {
+  const length = Math.max(Math.hypot(right, forward), 1);
+  const sin = Math.sin(cameraYaw);
+  const cos = Math.cos(cameraYaw);
+  return {
+    x: (right * cos - forward * sin) / length,
+    z: (-right * sin - forward * cos) / length,
+  };
+}
+
 function overlaps(position, size, box) {
   const half = size.width / 2 - TOLERANCE;
   return (

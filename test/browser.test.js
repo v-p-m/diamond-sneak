@@ -265,6 +265,57 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('the car takes the player to a house, and leaving it leads back to the street', async () => {
+    const isPrompt = (icon) => `(() => {
+      const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
+      return !hidden && !disabled && /${icon}/.test(textContent);
+    })()`;
+    const isShown = (id) => game.evaluate(`document.getElementById('${id}').checkVisibility()`);
+    const tapE = async () => {
+      await press('keydown', 'KeyE');
+      await press('keyup', 'KeyE');
+    };
+    // All the houses are open by now, so the street starts at the last one.
+    await click('#btn-street');
+    assert.equal(await getIcon('#hud-house'), 'car');
+    assert.equal(await isShown('hud-diamonds'), false);
+    assert.equal(await isShown('btn-debug-complete'), false);
+    await press('keydown', 'KeyD');
+    await game.waitFor(isPrompt('Get in|Nouse autoon'));
+    await press('keyup', 'KeyD');
+    await tapE();
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    // Away from the parking place, and stop.
+    await press('keydown', 'KeyA');
+    await game.waitFor(`document.getElementById('btn-prompt').hidden`);
+    await press('keyup', 'KeyA');
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    await tapE();
+    await game.waitFor(isPrompt('Get in|Nouse autoon'));
+    // To the fence, and along it to the gate.
+    await press('keydown', 'KeyW', 'KeyD');
+    await game.waitFor(isPrompt('Go to the house|Mene talolle'));
+    await press('keyup', 'KeyW', 'KeyD');
+    await tapE();
+    await walkIn();
+    assert.match(await getText('hud-house'), new RegExp(`${LEVELS.length}$`));
+    assert.equal(await isShown('hud-diamonds'), true);
+
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await getIcon('#hud-house'), 'car');
+    assert.deepEqual(await game.evaluate(`['btn-start-over', 'pause-goals'].map((id) => document.getElementById(id).hidden)`), [true, true]);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await isShown('btn-play'), true);
+    // A house from the menu leads back to the menu.
+    await click('#house-list button');
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.equal(await isShown('btn-play'), true);
+    assert.deepEqual(game.errors, []);
+  });
+
   test('the pause dialog needs no scrolling on phones', async () => {
     await click('#btn-play');
     await click('#btn-pause');

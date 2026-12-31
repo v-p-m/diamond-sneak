@@ -27,6 +27,10 @@ Movement is relative to the camera yaw. A half-pushed joystick gives a slower wa
 
 Jump height is why climbing works in two steps: the houses use a 0.8 m block next to a 1.5 m block. The top one cannot be reached from the floor.
 
+# The car
+
+`src/car.js` uses the same push as the player on foot, from `getPushDirection()` in `src/physics.js`: the car turns towards it and drives, up to `MAX_SPEED` (11 m/s). It is only kept inside a rectangle, the road, so keep anything solid out of there. A fast hit bounces, and within `EDGE_DISTANCE` (0.5 m) of an edge the push against it is ignored, which makes the car turn along the road. `player.ride()` seats the player, and `player.spawn()` ends it.
+
 # Collision
 
 `moveWithCollisions()` in `src/physics.js` moves one axis at a time against axis-aligned boxes, which makes the player slide along walls. There are no rotated colliders, which is why `turn` in level data counts quarter turns.

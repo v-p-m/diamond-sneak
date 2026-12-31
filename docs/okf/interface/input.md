@@ -28,7 +28,7 @@ Each finger belongs to the element it started on: the stick, a button or the can
 
 The sizes and places are variables of `.touch-controls` in `src/style.css`. Both sides have the same margin, and the jump button is 25% larger than the sneak button.
 
-The right thumb has an arc of three buttons at least 12px apart: jump in the corner, sneak diagonally above it, and the yellow action button to the left of jump. `renderTouchAction()` in `src/ui.js` shows the action button only when there is something to do, with an icon from `ACTION_ICONS`. While the player hides it glows, and jump is dimmed with `aria-disabled`. Do not use `disabled` there: browsers may not report the release of a finger on a disabled button. `test/browser.test.js` checks the distances on several phone sizes.
+The right thumb has an arc of three buttons at least 12px apart: jump in the corner, sneak diagonally above it, and the yellow action button to the left of jump. `renderTouchAction()` in `src/ui.js` shows the action button only when there is something to do, with an icon from `ACTION_ICONS`. While the player hides it glows, and jump is dimmed with `aria-disabled`. Do not use `disabled` there: browsers may not report the release of a finger on a disabled button. In the car, sneak and jump are hidden. `test/browser.test.js` checks the distances on several phone sizes.
 
 # Game controllers
 

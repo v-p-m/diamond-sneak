@@ -58,6 +58,7 @@ const elements = {
   pause: byId('dialog-pause'),
   pauseMessage: byId('pause-message'),
   pauseGoals: byId('pause-goals'),
+  startOver: byId('btn-start-over'),
   next: byId('btn-next'),
   version: byId('version-label'),
 };
@@ -99,6 +100,7 @@ export function bindActions(actions) {
   const onClick = (id, handler) => byId(id).addEventListener('click', () => handler());
 
   onClick('btn-play', actions.play);
+  onClick('btn-street', actions.openStreet);
   onClick('btn-challenge', actions.playChallenge);
   onClick('btn-menu', actions.leaveHouse);
   // Works while another finger is on the joystick.
@@ -239,12 +241,15 @@ export function render(state) {
 
   const twist = state.challenge && getTwistText(state.challenge);
   const isMyHouse = state.myHouse !== null;
-  const house = isMyHouse
-    ? [{ icon: 'hammer' }, ` ${t('myHouse', { number: state.myHouse + 1 })}`]
-    : [t('house', { number: state.level })];
+  const { onStreet } = state;
+  let house = [t('house', { number: state.level })];
+  if (isMyHouse) house = [{ icon: 'hammer' }, ` ${t('myHouse', { number: state.myHouse + 1 })}`];
+  if (onStreet) house = [{ icon: 'car' }, ` ${t('street')}`];
   // From a house of their own, players go back to building it.
+  let leaveText = isMyHouse ? 'keepBuilding' : 'menu';
+  if (state.viaStreet && !onStreet) leaveText = 'toStreet';
   for (const button of [elements.menuButton, ...elements.leaveButtons]) {
-    button.textContent = t(isMyHouse ? 'keepBuilding' : 'menu');
+    button.textContent = t(leaveText);
   }
   setContent(elements.hudHouse, ...(twist ? [{ icon: 'medal' }, ' '] : []), ...house);
   setContent(
@@ -252,7 +257,9 @@ export function render(state) {
     { icon: 'diamond' },
     ` ${t('diamonds', { found: state.diamondsFound, total: state.diamondsTotal })}`,
   );
-  elements.hudKey.hidden = state.hasKey === null;
+  elements.hudDiamonds.hidden = onStreet;
+  elements.hudTime.hidden = onStreet;
+  elements.hudKey.hidden = onStreet || state.hasKey === null;
   elements.hudKey.classList.toggle('hud-key-missing', !state.hasKey);
   elements.hudKey.setAttribute('aria-label', t(state.hasKey ? 'keyFound' : 'keyMissing'));
   renderHomeowner(state);
@@ -272,10 +279,11 @@ export function render(state) {
   elements.controlsHint.classList.toggle('faded', touch && !state.cameraHint);
   elements.touchControls.hidden = !touch || state.webglFailed;
   // Without running, the player always sneaks.
-  elements.sneakButton.hidden = state.challenge?.twist === 'running';
+  elements.sneakButton.hidden = state.challenge?.twist === 'running' || state.driving;
+  elements.jumpButton.hidden = state.driving;
   elements.gameView.classList.toggle('touch', touch);
   elements.gameView.classList.toggle('curtain-closed', state.curtain);
-  elements.debugComplete.hidden = !state.debug;
+  elements.debugComplete.hidden = !state.debug || onStreet;
   renderTouchAction(state, touch);
   // On touch screens the round button does the actions, and only messages are left.
   elements.prompt.hidden = !state.prompt || (touch && state.prompt.enabled);
@@ -292,10 +300,11 @@ export function render(state) {
   setContent(elements.completeItems, ...getNewItemsMessage(state.newItems));
   setDialogOpen(elements.complete, state.levelComplete);
   // A challenge gives a badge instead of stars, and the player's own house nothing.
-  const hasStars = twist === null && !isMyHouse;
+  const hasStars = twist === null && !isMyHouse && !onStreet;
   elements.completeGoals.hidden = !hasStars;
   elements.pauseGoals.hidden = !hasStars;
-  setContent(elements.pauseMessage, ...(twist ?? (isMyHouse ? house : [t('starsLeft')])));
+  setContent(elements.pauseMessage, ...(twist ?? (hasStars ? [t('starsLeft')] : house)));
+  elements.startOver.hidden = onStreet;
   if (state.levelComplete) renderGoals(elements.completeGoals, state.goals);
   if (state.paused) renderGoals(elements.pauseGoals, state.goals);
   setDialogOpen(elements.pause, state.paused);
@@ -306,7 +315,7 @@ export function render(state) {
   elements.updateButton.disabled = state.updating;
 }
 
-const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown' };
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home' };
 
 /** The round button next to the sneak and jump buttons. */
 function renderTouchAction({ prompt }, touch) {
@@ -324,8 +333,9 @@ function renderTouchAction({ prompt }, touch) {
 const CONTROLS_HINTS = { keyboard: 'controls', touch: 'controlsTouch', gamepad: 'controlsGamepad' };
 
 /** The keys and what they do, each pair in an element that stays on one line. */
-function renderControlsHint({ controls, padLabels }) {
-  const pairs = t(CONTROLS_HINTS[controls], padLabels).split(' · ');
+function renderControlsHint({ controls, padLabels, driving }) {
+  const key = CONTROLS_HINTS[controls];
+  const pairs = t(driving ? `${key}Car` : key, padLabels).split(' · ');
   while (elements.controlsHint.children.length > pairs.length) elements.controlsHint.lastChild.remove();
   while (elements.controlsHint.children.length < pairs.length) elements.controlsHint.append(createSpan('control'));
   pairs.forEach((pair, index) => setContent(elements.controlsHint.children[index], ...splitKeys(pair)));
@@ -421,9 +431,10 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
 const PLACE_ICONS = { up: 'arrowUp', down: 'arrowDown', stairs: 'footsteps' };
 
 /** Who is on the other storey, in a house with two. One icon for each person. */
-function renderHomeowner({ homeowner }) {
-  elements.hudHomeowner.hidden = homeowner === null;
-  if (homeowner === null) return;
+function renderHomeowner({ homeowner, onStreet }) {
+  const shown = homeowner !== null && !onStreet;
+  elements.hudHomeowner.hidden = !shown;
+  if (!shown) return;
   const { place, count, curious } = homeowner;
   setContent(
     elements.hudHomeowner,

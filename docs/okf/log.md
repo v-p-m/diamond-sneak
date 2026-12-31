@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+* **Update**: Phase 25: a [street with a car](architecture/game-loop.md), `src/street-game.js`, `src/street.js`, `src/street-house.js` and `src/car.js`. `onVisit` tells `src/main.js` which house the player goes to.
 * **Update**: The results dialog [fits on a phone](interface/ui-and-state.md) without scrolling.
 * **Update**: The game picture [fills the whole screen](interface/ui-and-state.md) of a phone with a notch, and only the buttons keep clear of it.
 * **Update**: Phase 24: a caught player is [thrown out into the yard](architecture/game-loop.md), `src/kick-out.js`, instead of seeing a dialog. The mode button is in the pause dialog, and `setMode()` works in the middle of a try.

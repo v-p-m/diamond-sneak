@@ -50,6 +50,11 @@ const state = {
   newBadge: false,
   levelComplete: false,
   paused: false,
+  // On the street now, and whether leaving a house leads back there.
+  onStreet: false,
+  viaStreet: false,
+  // In the car.
+  driving: false,
   // Chosen by the player.
   mode: 'normal',
   // The game reports these through onStatus.
@@ -171,7 +176,8 @@ function refreshMenu() {
   render();
 }
 
-function startGame() {
+/** Create the 3D view if there is none yet. Returns false without WebGL. */
+function prepareGame() {
   try {
     game ??= createGame(ui.gameContainer, gamepad, {
       onStatus: (status) => {
@@ -179,13 +185,19 @@ function startGame() {
         render();
       },
       onEscape: completeLevel,
+      onVisit: startLevel,
     });
   } catch (error) {
     console.error('Could not start the 3D view:', error);
     state.webglFailed = true;
     render();
-    return;
+    return false;
   }
+  return true;
+}
+
+function startGame() {
+  if (!prepareGame()) return;
   game.start(layout, {
     mode: state.mode,
     look: wardrobe.getLook(),
@@ -215,6 +227,8 @@ function openMenu() {
   state.today = challenge.getChallenge(new Date());
   state.levelComplete = false;
   state.paused = false;
+  state.onStreet = false;
+  state.viaStreet = false;
   startMusic();
   render();
   // Building the picture takes a moment, so let the menu appear first.
@@ -243,12 +257,31 @@ function openHouse(level, dailyChallenge) {
 function enterHouse() {
   menuScene?.stop();
   state.screen = 'game';
+  state.onStreet = false;
+  state.driving = false;
   state.levelComplete = false;
   state.paused = false;
   state.newItems = [];
   startMusic();
   render();
   startGame();
+}
+
+/** Go to the street, and stand in front of a house. */
+function openStreet(level) {
+  menuScene?.stop();
+  Object.assign(state, {
+    screen: 'game',
+    onStreet: true,
+    viaStreet: true,
+    driving: false,
+    levelComplete: false,
+    paused: false,
+  });
+  startMusic();
+  render();
+  if (!prepareGame()) return;
+  game.startStreet({ level, unlockedLevel: progress.getUnlockedLevel(), look: wardrobe.getLook() });
 }
 
 /** Open the page for building, with the house that was there last by default. */
@@ -267,8 +300,9 @@ function openBuilder(index = state.builder.index) {
 
 /** Back to where the house was chosen. */
 function leaveHouse() {
-  if (state.myHouse === null) openMenu();
-  else openBuilder();
+  if (state.myHouse !== null) openBuilder();
+  else if (state.viaStreet && !state.onStreet) openStreet(state.level);
+  else openMenu();
 }
 
 /** Save and show the house on the plan. `problem` is why nothing was built, or null. */
@@ -439,6 +473,8 @@ ui.bindActions({
   debugComplete: () => completeLevel({ seconds: 0, noticed: false }),
   interact: () => game?.interact(),
   play: () => startLevel(progress.getUnlockedLevel()),
+  // To the newest house first.
+  openStreet: () => openStreet(progress.getUnlockedLevel()),
   playChallenge: () => startChallenge(state.today),
   tryAgain: () => enterHouse(),
   nextLevel: () => startLevel(state.level + 1),

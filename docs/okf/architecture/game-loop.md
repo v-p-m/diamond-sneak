@@ -52,6 +52,16 @@ In easy mode the player keeps the diamonds found so far, but never all of them. 
 
 The renderer, lighting, noise, player, input, camera and tutorial live as long as the page. The tutorial keeps its place between tries on purpose, see [hints](../interface/tutorial-and-hints.md).
 
+# On the street
+
+`startStreet()` unloads the house, so that a phone never holds more than one, and creates `src/street-game.js` the first time. While `onStreet`, `frame()` only runs `frameOnStreet()`: the street has its own scene, car, rules and status, and shares the renderer, the input, the camera rig and the player. `player.object` moves between the two scenes, in `start()` and in `street.start()`.
+
+- `street.update()` returns the number of a house when the player goes in at its gate. `onVisit` then starts that house in the same frame, so nothing may follow it there.
+- `lastStatus` is cleared on the way between the street and a house. Otherwise an unchanged status would leave the prompt of the other place on the screen.
+- `state.viaStreet` in `src/main.js` makes leaving a house lead back to the street, in front of that house. `state.onStreet` hides what belongs to houses in the HUD and the pause dialog.
+- The fronts are made from `difficulty`, `wallColor`, `homeowner.hat`, `night` and `upstairs` of `LEVELS`, so a new house gets one automatically.
+- The shadows follow the player in steps of 8 metres, because one shadow map for the whole street would be blurry.
+
 # Pausing
 
 `pause()` and `resume()` in `src/main.js` wrap `stop()` and `resume()`. Hiding the tab does not open the pause dialog. It releases held controls, and the browser stops calling the animation loop.

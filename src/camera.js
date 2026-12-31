@@ -20,6 +20,8 @@ const BUTTON_ZOOM_SPEED = 1.2;
 // A finger that only taps the picture also moves this many pixels.
 const TAP_WOBBLE = 8;
 const TARGET_HEIGHT = 1.2;
+// How quickly glideTo() gets there.
+const GLIDE_RATE = 3;
 
 export function createCameraRig(canvas) {
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 150);
@@ -33,6 +35,8 @@ export function createCameraRig(canvas) {
   // found out how to move the camera.
   let dragged = 0;
   let used = false;
+  // The distance to move to, or null.
+  let glideGoal = null;
 
   const turn = (right, down) => {
     yaw -= right;
@@ -40,6 +44,7 @@ export function createCameraRig(canvas) {
   };
   const zoom = (factor) => {
     used = true;
+    glideGoal = null;
     distance = THREE.MathUtils.clamp(distance * factor, ...DISTANCE_RANGE);
   };
   const fingerGap = () => {
@@ -109,6 +114,12 @@ export function createCameraRig(canvas) {
 
     reset() {
       ({ yaw, pitch, distance } = START);
+      glideGoal = null;
+    },
+
+    /** Move closer or farther little by little, unless the player zooms. */
+    glideTo(goal) {
+      glideGoal = goal;
     },
 
     resize(width, height) {
@@ -122,6 +133,7 @@ export function createCameraRig(canvas) {
 
     /** `fadeable` lists objects with `materials` and `bounds`. */
     update(delta, playerPosition, fadeable) {
+      if (glideGoal !== null) distance += (glideGoal - distance) * (1 - Math.exp(-GLIDE_RATE * delta));
       target.copy(playerPosition);
       target.y += TARGET_HEIGHT;
       direction.setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);

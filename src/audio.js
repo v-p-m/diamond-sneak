@@ -145,6 +145,16 @@ const SOUNDS = {
   robotBeep: ({ volume }) =>
     melody([1319, 988, 1319], { gap: 0.13, duration: 0.12, wave: 'square', volume: 0.16 * volume }),
 
+  // The motor of the car: soft, and higher when it goes faster.
+  putt: ({ volume, speed }) =>
+    tone({ wave: 'triangle', from: 95 + speed * 70, to: 60 + speed * 40, duration: 0.09, volume: 0.28 * volume }),
+  carDoor: ({ volume }) => {
+    noise({ filter: 'lowpass', from: 900, to: 200, duration: 0.09, volume: 0.6 * volume });
+    tone({ from: 190, to: 80, at: 0.03, duration: 0.14, volume: 0.5 * volume });
+  },
+  // The car bounces off the edge of the road, like off a cushion.
+  bump: ({ volume }) => tone({ wave: 'triangle', from: 150, to: 290, duration: 0.18, volume: 0.45 * volume }),
+
   hide: ({ volume }) => {
     noise({ from: 1800, to: 400, duration: 0.25, volume: 0.45 * volume });
     tone({ from: 420, to: 200, duration: 0.2, volume: 0.3 * volume });

@@ -14,7 +14,7 @@
   - Title: "Diamond Sneak" / "Timanttihiippari"
   - Start: "Play" / "Pelaa"
   - HUD: "Diamonds: X/Y" / "Timantit: X/Y"
-  - Actions: "[E] Hide" / "[E] Piiloudu", "[E] Leave Hiding" / "[E] Poistu piilosta", "[E] Mess up" / "[E] Sotke", "[E] Open the door" / "[E] Avaa ovi", "[E] Go upstairs" / "[E] Mene yläkertaan", "[E] Go downstairs" / "[E] Mene alakertaan"
+  - Actions: "[E] Hide" / "[E] Piiloudu", "[E] Leave Hiding" / "[E] Poistu piilosta", "[E] Mess up" / "[E] Sotke", "[E] Open the door" / "[E] Avaa ovi", "[E] Go upstairs" / "[E] Mene yläkertaan", "[E] Go downstairs" / "[E] Mene alakertaan", "[E] Get in" / "[E] Nouse autoon", "[E] Get out" / "[E] Nouse autosta", "[E] Go to the house" / "[E] Mene talolle"
   - States: "Caught!" / "Jäit kiinni!", "Level Complete!" / "Taso läpäisty!", "Try Again" / "Yritä uudelleen", "Next House" / "Seuraava talo"
 - **Storage & Consent:** Save unlocked level progression, best stars, daily challenge badges, the player's own houses, chosen hat and outfit, language, game mode (easy / normal / hard) and settings (music and effects volume, camera speed) in `localStorage` ONLY after user accepts the bilingual Cookie/Storage Consent banner.
 - **Update Checker:** Main menu fetches `./version.json?t=<timestamp>`, compares against `CURRENT_VERSION`, and shows a bilingual `[Update Now]` / `[Päivitä nyt]` button that performs a cache-busted reload while keeping `localStorage`.

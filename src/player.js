@@ -6,7 +6,7 @@ import { disposeModels } from './blocks.js';
 import { createCharacter } from './character.js';
 import { createPlayerFace } from './faces.js';
 import { dressPlayer, getOutfitColors } from './outfits.js';
-import { moveWithCollisions } from './physics.js';
+import { getPushDirection, moveWithCollisions } from './physics.js';
 import { getLook } from './wardrobe.js';
 
 export const SIZE = { width: 0.7, height: 1.75 };
@@ -80,9 +80,18 @@ export function createPlayerModel(onStep) {
     head.rotation.z = Math.sin(fallTime * 7) * 0.2 * sit;
   }
 
+  /** Sit in the car, with the hands on the steering wheel. */
+  function poseSit(delta) {
+    character.animate(delta, 0);
+    character.root.position.y = -SIT_DEPTH;
+    for (const leg of character.legs) leg.rotation.x = -Math.PI / 2;
+    for (const arm of character.arms) arm.rotation.x = -1.2;
+  }
+
   return {
     root,
     setLook,
+    poseSit,
     animate: (...options) => character.animate(...options),
     poseFall,
     resetPose() {
@@ -179,6 +188,14 @@ export function createPlayer(noise) {
       model.poseFall(delta, pose);
     },
 
+    /** Sit in the car of src/car.js. spawn() ends it. */
+    ride(delta, { x, y, z }, turn) {
+      position.set(x, y, z);
+      model.root.rotation.y = turn;
+      sneaking = false;
+      model.poseSit(delta);
+    },
+
     spawn({ x, z }) {
       climb = [];
       safeSeconds = 0;
@@ -201,13 +218,7 @@ export function createPlayer(noise) {
       sneaking = controls.sneak;
 
       const { right, forward } = controls;
-      // Diagonal movement must not be faster than straight movement. A joystick
-      // that is only pushed a little gives a slower walk.
-      const length = Math.max(Math.hypot(right, forward), 1);
-      const sin = Math.sin(cameraYaw);
-      const cos = Math.cos(cameraYaw);
-      const directionX = (right * cos - forward * sin) / length;
-      const directionZ = (-right * sin - forward * cos) / length;
+      const { x: directionX, z: directionZ } = getPushDirection(controls, cameraYaw);
       const speed = sneaking ? SNEAK_SPEED : WALK_SPEED;
 
       if (controls.jump && grounded) {

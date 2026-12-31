@@ -10,6 +10,7 @@ import { buildHouse } from './house.js';
 import { createInput } from './input.js';
 import { createInteractions } from './interactions.js';
 import { createKickOut, getLoot } from './kick-out.js';
+import { LEVELS } from './levels.js';
 import { createLighting } from './lighting.js';
 import { setMusicTension, startMusic, stopMusic } from './music.js';
 import { createNoise } from './noise.js';
@@ -18,6 +19,7 @@ import { createRobots } from './robots.js';
 import { createSearchHelp } from './search-help.js';
 import { createSqueakyTiles } from './squeaks.js';
 import { getStorey } from './storeys.js';
+import { createStreetGame } from './street-game.js';
 import { createTouchControls } from './touch.js';
 import { createTutorial } from './tutorial.js';
 
@@ -52,9 +54,11 @@ const NO_CONTROLS = {
  * other storey, see getElsewhere() in src/homeowners.js. `cameraHint` is false once
  * the camera needs no explaining. `onEscape` gets { seconds, noticed } when the player
  * walks out with all the diamonds. A caught player is thrown out into the yard, and
- * the next try starts there by itself.
+ * the next try starts there by itself. On the street, `onStatus` gets the status of
+ * src/street-game.js instead, and `onVisit` the number of the house that the player
+ * goes to.
  */
-export function createGame(container, gamepad, { onStatus, onEscape }) {
+export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     // For src/outline.js.
@@ -88,6 +92,9 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
   const rig = createCameraRig(canvas);
   const tutorial = createTutorial();
   const searchHelp = createSearchHelp();
+  // Created when the player goes to the street for the first time.
+  let street = null;
+  let onStreet = false;
   let lastTime = null;
   let lastStatus = '';
   let caughtTime = null;
@@ -110,11 +117,19 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     noticed: wasNoticed || homeowners.hasNoticed,
   });
 
-  function loadLevel(layout) {
+  /** Only one house is in memory at a time, and none on the street. */
+  function unloadLevel() {
     if (levelGroup) {
       scene.remove(levelGroup);
       disposeModels(levelGroup);
     }
+    levelGroup = null;
+    currentLayout = null;
+    homeowners = null;
+  }
+
+  function loadLevel(layout) {
+    unloadLevel();
     currentLayout = layout;
     house = buildHouse(layout);
     diamonds = createDiamonds(house.diamondSpots);
@@ -133,6 +148,8 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     lighting.fitShadows(house.yardArea, house.height);
   }
 
+  const draw = () => renderer.render(onStreet ? street.scene : scene, rig.camera);
+
   function resize() {
     const { clientWidth, clientHeight } = container;
     // The container has no size while the menu is showing.
@@ -141,7 +158,7 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     renderer.setSize(clientWidth, clientHeight);
     rig.resize(clientWidth, clientHeight);
     // Resizing clears the canvas, also while the game is paused.
-    renderer.render(scene, rig.camera);
+    draw();
   }
   new ResizeObserver(resize).observe(container);
 
@@ -221,10 +238,18 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     kickOut.start({ house, homeowners });
   }
 
+  /** Tell about the status when it has changed. */
+  function report(status) {
+    const serialized = JSON.stringify(status);
+    if (serialized === lastStatus) return;
+    lastStatus = serialized;
+    onStatus(status);
+  }
+
   function reportStatus() {
     const action = caughtTime === null && !kickOut.active ? interactions.current({ outdoors }) : null;
     house.highlight(action?.target ?? null);
-    const status = {
+    report({
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
       hasKey: house.lock?.hasKey ?? null,
@@ -235,16 +260,27 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
       cameraHint: !rig.used && playedSeconds < CAMERA_HINT_SECONDS,
       curtain: caughtTime !== null && caughtTime > CAUGHT_SECONDS - CURTAIN_SECONDS,
       ...runResult(),
-    };
-    const serialized = JSON.stringify(status);
-    if (serialized === lastStatus) return;
-    lastStatus = serialized;
-    onStatus(status);
+    });
+  }
+
+  /** One frame on the street. */
+  function frameOnStreet(delta) {
+    const controls = input.read();
+    rig.steer(delta, controls);
+    const level = street.update(delta, controls);
+    draw();
+    report(street.getStatus());
+    // This may start the house at once.
+    if (level !== null) onVisit(level);
   }
 
   function frame(time) {
     const delta = lastTime === null ? 0 : Math.min((time - lastTime) / 1000, MAX_FRAME_SECONDS);
     lastTime = time;
+    if (onStreet) {
+      frameOnStreet(delta);
+      return;
+    }
     const wasCaught = caughtTime !== null;
     const controls = wasCaught ? NO_CONTROLS : readControls();
     rig.steer(delta, controls);
@@ -264,7 +300,7 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     squeakyTiles.animate(delta);
     robots.animate(delta);
     rig.update(delta, player.position, house.fadeable);
-    renderer.render(scene, rig.camera);
+    draw();
     reportStatus();
     if (caughtTime >= CAUGHT_SECONDS) throwOut();
     else if (isOut && caughtTime === null) onEscape(runResult());
@@ -327,6 +363,10 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
     start(layout, { mode: nextMode, look, twist = null }) {
       // Trying the same house again only needs the reset below.
       if (layout !== currentLayout) loadLevel(layout);
+      onStreet = false;
+      // The street may have told something else since the last try in this house.
+      lastStatus = '';
+      scene.add(player.object);
       mode = nextMode;
       without = twist;
       loot = null;
@@ -338,6 +378,18 @@ export function createGame(container, gamepad, { onStatus, onEscape }) {
       player.setLook(look);
       player.spawn(house.yardSpawn);
       reportStatus();
+      run();
+    },
+    /** Go to the street, in front of the house `level`. */
+    startStreet({ level, unlockedLevel, look }) {
+      street ??= createStreetGame({ player, rig, levels: LEVELS });
+      unloadLevel();
+      onStreet = true;
+      lastStatus = '';
+      player.setLook(look);
+      street.start({ level, unlockedLevel });
+      setMusicTension(0);
+      report(street.getStatus());
       run();
     },
     /** Change the mode, also in the middle of a try. */

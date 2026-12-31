@@ -450,6 +450,18 @@ h3 {
   flex: 1 1 auto;
 }
 
+/* The street and the house builder, side by side when there is room. */
+.menu-more {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.menu-more .btn {
+  flex: 1 1 200px;
+}
+
 #btn-outfits {
   --face: linear-gradient(#f1fbff, #b5e3ff);
   --lip: #4b97c4;
@@ -813,9 +825,14 @@ h3 {
   .btn-play,
   .menu-options,
   .challenge,
-  .btn-builder {
+  .menu-more {
     height: 100%;
     max-height: 84px;
+  }
+
+  .menu-more {
+    flex-wrap: nowrap;
+    gap: 8px;
   }
 
   .btn-play {
@@ -861,10 +878,12 @@ h3 {
     padding-left: 8px;
   }
 
-  .btn-builder {
+  .menu-more .btn {
+    flex: 1 1 0;
+    min-width: 0;
     min-height: 0;
-    padding: 2px 10px;
-    font-size: 0.9rem;
+    padding: 2px 6px;
+    font-size: 0.85rem;
     line-height: 1.1;
   }
 
@@ -1038,6 +1057,16 @@ h3 {
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* A road with a line in the middle of its lower edge. */
+.btn-street {
+  --face:
+    repeating-linear-gradient(90deg, #fff 0 16px, transparent 16px 30px) 7px calc(100% - 5px) / 100% 3px no-repeat,
+    linear-gradient(#566178, #3d465a);
+  --lip: #232a3a;
+  --gloss: transparent;
+  color: #fff;
 }
 
 /* Building a house. The button is a piece of a blueprint. */

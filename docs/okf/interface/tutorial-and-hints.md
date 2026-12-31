@@ -38,6 +38,10 @@ Progress is kept between tries, so a caught player does not read the same hints 
 2. Pass any new facts to `tutorial.update()` in `src/game.js`.
 3. Add `hint-<key>` in both languages, plus `hint-<key>-touch` and `hint-<key>-gamepad` if the controls differ. See [i18n](i18n.md).
 
+# On the street
+
+`src/street-game.js` shows `hint-car`, `hint-drive` and `hint-visit` until the player has driven, got out and gone to a house once. Like the tutorial, they start over when the page reloads.
+
 # Help with the last diamonds
 
 `src/search-help.js` starts helping when one or two diamonds are left and none has been found for `SEARCH_SECONDS` (30). Time in a hiding spot does not count. Finding a diamond or a new try starts the wait again.

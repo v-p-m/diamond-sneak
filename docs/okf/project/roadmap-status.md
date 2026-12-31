@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 24. Phases 25 to 27 are planned there, and not built yet.
+The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 25. Phases 26 and 27 are planned there, and not built yet.
 
-# Done: phases 1 to 24
+# Done: phases 1 to 25
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -43,6 +43,7 @@ The roadmap is in `docs/roadmap.md`. This page records what the code contains af
 | 22 | House 15, two homeowners on two storeys | [Houses](../levels/houses.md), [AI](../gameplay/homeowner-ai.md) |
 | 23 | Front door to walk through | [Objects](../gameplay/interactive-objects.md), [game loop](../architecture/game-loop.md) |
 | 24 | Kicked out into the yard | [Game loop](../architecture/game-loop.md) |
+| 25 | Street and car | [Game loop](../architecture/game-loop.md), [movement](../gameplay/player-movement.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
 
