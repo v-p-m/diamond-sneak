@@ -9,12 +9,14 @@ import * as THREE from 'three';
 import { BODY_RADIUS, CLEAN_DISTANCE } from './ai.js';
 import { disposeModels } from './blocks.js';
 import { createDiamonds } from './diamonds.js';
-import { createPathFinder, isLineClear, toRect } from './floorplan.js';
+import { isLineClear, toRect } from './floorplan.js';
 import { createHomeowners } from './homeowners.js';
 import { buildHouse } from './house.js';
 import { createInteractions } from './interactions.js';
 import { moveWithCollisions } from './physics.js';
 import { GRAVITY, JUMP_SPEED, SIZE, WALK_SPEED } from './player.js';
+import { createRouteFinder } from './routes.js';
+import { getStorey, isSameStorey } from './storeys.js';
 
 export const STEP = 0.25;
 // Places closer together than this count as the same place.
@@ -67,7 +69,8 @@ export function jump(from, [dirX, dirZ], length, solids, walkSpeed = WALK_SPEED)
  * Every place where the player can stand, starting from the spawn point.
  * `escaped` is a place outside the walls, if there is a hole in them.
  */
-function findStandingPlaces({ solids, spawn, area }) {
+function findStandingPlaces(house) {
+  const { solids, spawn, area, stairs } = house;
   const places = [{ x: spawn.x, y: 0, z: spawn.z }];
   const keyOf = ({ x, y, z }) =>
     [x, y, z].map((value) => Math.round(value / SAME_PLACE)).join();
@@ -85,8 +88,15 @@ function findStandingPlaces({ solids, spawn, area }) {
     places.push(place);
   }
 
+  const player = { position: new THREE.Vector3() };
+  const interactions = createInteractions({ house, player, diamonds: { allFound: false } });
   // The list grows while it is being read.
   for (const place of places) {
+    if (stairs) {
+      player.position.copy(place);
+      const { target } = interactions.current() ?? {};
+      if (stairs.ends.includes(target)) add(stairs.ends[1 - target.storey].landing);
+    }
     for (const direction of DIRECTIONS) {
       const { position, blocked } = walk(place, direction, solids);
       add(position);
@@ -150,23 +160,29 @@ function checkPlayer(house) {
 function checkRoutes(house) {
   const problems = [];
   // The homeowner has a key to every door.
-  const solids = house.solids.filter(({ isDoor }) => !isDoor);
-  const obstacles = solids.map(({ bounds }) => toRect(bounds, BODY_RADIUS));
-  const paths = createPathFinder(solids, BODY_RADIUS);
+  const obstacles = house.storeys.map(({ solids }) =>
+    solids.filter(({ isDoor }) => !isDoor).map(({ bounds }) => toRect(bounds, BODY_RADIUS)),
+  );
+  const routes = createRouteFinder(house, BODY_RADIUS);
 
   /** Whether the homeowner gets within `distance` of `to`, through free floor. */
   function canWalk(from, to, distance) {
-    const path = [from, ...paths.findPath(from, to)];
+    let storey = getStorey(from);
+    const path = [from, ...routes.findRoute(from, to)];
     return (
+      (path.length > 1 || isSameStorey(from, to)) &&
       distanceBetween(path.at(-1), to) <= distance &&
-      path.every((point, index) => index === 0 || isLineClear(obstacles, path[index - 1], point))
+      path.every((point, index) => {
+        if (point.climb) storey = getStorey(point);
+        return index === 0 || point.climb || isLineClear(obstacles[storey], path[index - 1], point);
+      })
     );
   }
 
   for (const { patrol } of house.homeowners) {
     patrol.forEach((point, index) => {
       const next = patrol[(index + 1) % patrol.length];
-      if (obstacles.some((rect) => isInside(point, rect))) {
+      if (obstacles[getStorey(point)].some((rect) => isInside(point, rect))) {
         problems.push({ type: 'patrolInside', spots: [point] });
       } else if (!canWalk(point, next, ARRIVED_DISTANCE)) {
         problems.push({ type: 'patrolWay', spots: [point, next] });
@@ -209,7 +225,7 @@ function checkPatrolRound(house, mode) {
       return [{ type: 'seesStart', spots: homeowners.positions.map(({ x, z }) => ({ x, z })) }];
     }
     for (const { position, goals } of rounds) {
-      if (goals.length > 0 && distanceBetween(position, goals[0]) < ARRIVED_DISTANCE) goals.shift();
+      if (goals.length > 0 && isSameStorey(position, goals[0]) && distanceBetween(position, goals[0]) < ARRIVED_DISTANCE) goals.shift();
     }
     if (rounds.every(({ goals }) => goals.length === 0)) return [];
   }

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
+import { getStorey } from './storeys.js';
 import { createCanvasTexture, createGlowTexture } from './textures.js';
 
 const FLOAT_HEIGHT = 0.6;
@@ -150,6 +151,7 @@ export function createDiamonds(spots) {
     return { gem, core, ring, home: new THREE.Vector3(x, y + FLOAT_HEIGHT, z), found: false, pop: 0 };
   });
   let time = 0;
+  let upstairsVisible = true;
 
   function isTouching({ home }, player) {
     return (
@@ -187,6 +189,11 @@ export function createDiamonds(spots) {
       });
     },
 
+    /** Whether to draw the diamonds upstairs. The number to find stays the same. */
+    showUpstairs(visible) {
+      upstairsVisible = visible;
+    },
+
     animate(delta) {
       time += delta;
       diamonds.forEach((diamond, index) => {
@@ -194,16 +201,17 @@ export function createDiamonds(spots) {
         // A found diamond jumps up, grows and shrinks away.
         if (found) diamond.pop = Math.min(diamond.pop + delta / POP_SECONDS, 1);
         const { pop } = diamond;
-        gem.visible = pop < 1;
+        const shown = pop < 1 && (upstairsVisible || getStorey(home) === 0);
+        gem.visible = shown;
         gem.scale.setScalar(Math.max((1 + pop * 2) * (1 - pop), 0.001));
         gem.position.copy(home);
         gem.position.y += Math.sin(time * 2.5 + index) * 0.07 + pop * 1.2;
         gem.rotation.y = time * SPIN_SPEED + index + pop * 6;
         core.rotation.y = -time * SPIN_SPEED * 2.5;
-        ring.visible = pop < 1;
+        ring.visible = shown;
         ring.scale.setScalar(1 + Math.sin(time * 2.5 + index) * 0.08 + pop);
         ring.material.opacity = (0.75 + Math.sin(time * 2.5 + index) * 0.15) * (1 - pop);
-        sparkles.draw(index, home, time, pop);
+        sparkles.draw(index, home, time, shown ? pop : 1);
       });
     },
   };

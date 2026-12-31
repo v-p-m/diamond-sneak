@@ -16,6 +16,7 @@ const elements = {
   hudHouse: byId('hud-house'),
   hudDiamonds: byId('hud-diamonds'),
   hudKey: byId('hud-key'),
+  hudHomeowner: byId('hud-homeowner'),
   hudTime: byId('hud-time'),
   menuButton: byId('btn-menu'),
   leaveButtons: ['btn-pause-menu', 'btn-complete-menu', 'btn-caught-menu'].map(byId),
@@ -243,6 +244,7 @@ export function render(state) {
   elements.hudKey.hidden = state.hasKey === null;
   elements.hudKey.classList.toggle('hud-key-missing', !state.hasKey);
   elements.hudKey.setAttribute('aria-label', t(state.hasKey ? 'keyFound' : 'keyMissing'));
+  renderHomeowner(state);
   elements.hudTime.textContent = `⏱️ ${formatTime(state.seconds)}`;
   elements.pauseButton.setAttribute('aria-label', t('pause'));
   // Without a picture there is nothing to pause, only a way out.
@@ -349,6 +351,18 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
   setDialogOpen(elements.outfits, outfitsOpen);
 }
 
+const PLACE_ICONS = { up: '⬆️', down: '⬇️', stairs: '👣' };
+
+/** Where the homeowner is, in a house with two storeys. */
+function renderHomeowner({ homeowner }) {
+  elements.hudHomeowner.hidden = homeowner === null;
+  if (homeowner === null) return;
+  const { place, curious } = homeowner;
+  elements.hudHomeowner.textContent = `👤${PLACE_ICONS[place]}${curious ? '❓' : ''}`;
+  elements.hudHomeowner.classList.toggle('hud-homeowner-coming', place === 'stairs');
+  elements.hudHomeowner.setAttribute('aria-label', t(`homeowner-${place}`));
+}
+
 function renderTutorialHint({ hint, controls, padLabels, webglFailed }) {
   const shown = hint !== null && !webglFailed;
   elements.tutorialHint.hidden = !shown;
@@ -365,7 +379,9 @@ const MODE_ICONS = { easy: '🐢', normal: '🙂', hard: '🔥' };
 const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
 /** A little house in the colours of the level. More rooms make it wider. */
-function createHouseIcon({ wallColor, homeowner, floors }) {
+function createHouseIcon({ wallColor, homeowner, floors, upstairs }) {
+  const top = upstairs ? 16 : 21;
+  const windows = upstairs ? [20, 34] : [28];
   const half = 13 + Math.min(floors.length, 6) * 1.6;
   const icon = document.createElement('span');
   icon.className = 'house-icon';
@@ -373,12 +389,14 @@ function createHouseIcon({ wallColor, homeowner, floors }) {
   icon.innerHTML = `
     <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true"
       stroke="#23324d" stroke-width="2.5" stroke-linejoin="round">
-      <rect x="${32 + half * 0.45}" y="6" width="6" height="14" fill="#c98a4b" />
-      <rect x="${32 - half}" y="21" width="${half * 2}" height="24" fill="${cssColor(wallColor)}" />
-      <path d="M${32 - half - 5} 23 L32 4 L${32 + half + 5} 23 Z" fill="${cssColor(homeowner.hat)}" />
+      <rect x="${32 + half * 0.45}" y="${top - 15}" width="6" height="14" fill="#c98a4b" />
+      <rect x="${32 - half}" y="${top}" width="${half * 2}" height="${45 - top}" fill="${cssColor(wallColor)}" />
+      <path d="M${32 - half - 5} ${top + 2} L32 ${top - 14} L${32 + half + 5} ${top + 2} Z" fill="${cssColor(homeowner.hat)}" />
       <rect x="27.5" y="31" width="9" height="14" fill="#58d64a" />
-      <rect x="${32 - half + 4}" y="28" width="7" height="7" fill="#9fe6ff" stroke-width="2" />
-      <rect x="${32 + half - 11}" y="28" width="7" height="7" fill="#9fe6ff" stroke-width="2" />
+      ${windows
+        .flatMap((y) => [32 - half + 4, 32 + half - 11].map((x) =>
+          `<rect x="${x}" y="${y}" width="7" height="7" fill="#9fe6ff" stroke-width="2" />`))
+        .join('')}
     </svg>`;
   return icon;
 }
@@ -396,7 +414,7 @@ function renderHouses({ unlockedLevel, bestStars }) {
     const locked = number > unlockedLevel;
     const stars = bestStars[index];
     const difficulty = t(`difficulty-${level.difficulty}`);
-    const rooms = level.floors.length;
+    const rooms = level.floors.length + (level.upstairs?.floors.length ?? 0);
 
     const button = document.createElement('button');
     button.type = 'button';

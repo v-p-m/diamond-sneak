@@ -63,7 +63,7 @@ Sight is switched off during `clean`, so the player can slip past. Touching stil
 
 # Path finding
 
-`createPathFinder()` in `src/floorplan.js` runs a breadth-first search over a 0.25 m grid, then cuts corners where the line is clear. The grid is built once per house from all solids, grown by `BODY_RADIUS` (0.4 m).
+`createRouteFinder()` in `src/routes.js` has one path finder for each storey, see [two storeys](house-mechanics.md). `createPathFinder()` in `src/floorplan.js` runs a breadth-first search over a 0.25 m grid, then cuts corners where the line is clear. The grid is built once per storey from its solids, grown by `BODY_RADIUS` (0.4 m).
 
 - **An unreachable waypoint fails silently.** `findPath()` returns an empty path, and the homeowner stops and looks around as if they had arrived.
 - Locked doors are left out: the homeowner has a key and walks through them, even while they are closed. A noise in a locked room can bring them in.

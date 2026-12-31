@@ -72,10 +72,13 @@ const MODELS = {
   door: createDoor,
 };
 
-/** Build and place one piece. `turn` counts quarter turns to the left. */
-export function createFurniture({ type, x, z, turn = 0 }) {
+/**
+ * Build and place one piece. `turn` counts quarter turns to the left, and `floorY`
+ * is the height of the floor.
+ */
+export function createFurniture({ type, x, z, turn = 0, floorY = 0 }) {
   const model = mergeBlocks(MODELS[type]());
-  model.position.set(x, 0, z);
+  model.position.set(x, floorY, z);
   model.rotation.y = (turn * Math.PI) / 2;
   return model;
 }

@@ -10,6 +10,26 @@ const FADE_RATE = 10;
 const ICON_SIZE = 0.62;
 const INK = '#23324d';
 
+function drawStairs(context, direction) {
+  context.strokeStyle = INK;
+  context.lineWidth = 9;
+  context.beginPath();
+  context.moveTo(30, 94);
+  for (const [x, y] of [[50, 94], [50, 78], [68, 78], [68, 62], [86, 62], [86, 46], [100, 46]]) {
+    context.lineTo(x, y);
+  }
+  context.stroke();
+  context.strokeStyle = '#2f9e44';
+  context.beginPath();
+  const tip = direction > 0 ? 26 : 60;
+  context.moveTo(44, direction > 0 ? 60 : 26);
+  context.lineTo(44, tip);
+  context.moveTo(32, tip + direction * 12);
+  context.lineTo(44, tip);
+  context.lineTo(56, tip + direction * 12);
+  context.stroke();
+}
+
 const DRAWINGS = {
   /** A closed eye: nobody can see you here. */
   hide(context) {
@@ -47,6 +67,20 @@ const DRAWINGS = {
     context.closePath();
     context.fill();
   },
+  /** Steps with an arrow that goes up. */
+  up: (context) => drawStairs(context, 1),
+  /** Steps with an arrow that goes down. */
+  down: (context) => drawStairs(context, -1),
+  /** Two footprints: somebody is coming. */
+  footsteps(context) {
+    context.fillStyle = '#ff5d5d';
+    for (const [x, y] of [[46, 72], [82, 50]]) {
+      context.beginPath();
+      context.ellipse(x, y - 8, 11, 16, 0, 0, Math.PI * 2);
+      context.ellipse(x, y + 18, 8, 8, 0, 0, Math.PI * 2);
+      context.fill();
+    }
+  },
   /** A splat with drops around it. */
   mess(context) {
     context.fillStyle = '#ff7a1a';
@@ -63,7 +97,8 @@ const DRAWINGS = {
   },
 };
 
-function createIcon(name) {
+/** A round sign with one of DRAWINGS, that shows through walls. */
+export function createIcon(name) {
   const map = createCanvasTexture(128, 128, (context) => {
     context.lineCap = 'round';
     context.fillStyle = '#ffffff';

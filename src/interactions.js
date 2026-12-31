@@ -1,14 +1,16 @@
 // Decides what the E key does right now: hide, leave, mess up,
-// open a lock, switch off a light or escape.
+// open a lock, switch off a light, take the stairs or escape.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
+import { isSameStorey } from './storeys.js';
 
 // Measured from the middle of the player to the nearest side of the object.
 const REACH = 1.1;
 const CHEST_HEIGHT = 1;
 
-export function createInteractions({ house, player, diamonds, onEscape }) {
+/** `isStairsBusy` tells whether somebody else is on the stairs. */
+export function createInteractions({ house, player, diamonds, onEscape, isStairsBusy = () => false }) {
   const ray = new THREE.Ray();
   const nearest = new THREE.Vector3();
   const hit = new THREE.Vector3();
@@ -16,8 +18,12 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
   // What the twist of a daily challenge takes away.
   let without = null;
 
-  /** Distance to the object along the floor, or Infinity if a wall is between. */
+  /**
+   * Distance to the object along the floor, or Infinity if a wall is between or it
+   * is on the other storey.
+   */
   function distanceTo(bounds) {
+    if (!isSameStorey(bounds.min, player.position)) return Infinity;
     ray.origin.copy(player.position);
     ray.origin.y += CHEST_HEIGHT;
     bounds.clampPoint(ray.origin, nearest);
@@ -63,6 +69,16 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
       if (!light.isOn) continue;
       yield { key: 'lightOff', bounds: light.bounds, run: () => light.switchOff(), target: light };
     }
+    for (const end of house.stairs?.ends ?? []) {
+      yield isStairsBusy()
+        ? { key: 'stairsBusy', bounds: end.bounds, run: null }
+        : {
+            key: end.storey === 0 ? 'goUp' : 'goDown',
+            bounds: end.bounds,
+            run: () => player.climb(house.stairs, end),
+            target: end,
+          };
+    }
     yield diamonds.allFound
       ? { key: 'escape', bounds: house.exit.bounds, run: onEscape }
       : { key: 'needDiamonds', bounds: house.exit.bounds, run: null };
@@ -81,6 +97,7 @@ export function createInteractions({ house, player, diamonds, onEscape }) {
      * that would be used, if any. Returns null if nothing is near.
      */
     current() {
+      if (player.climbing) return null;
       if (hidingSpot) return { key: 'leaveHiding', run: leave };
       let best = null;
       let bestDistance = REACH;

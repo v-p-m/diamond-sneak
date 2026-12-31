@@ -1,8 +1,9 @@
 // The noise the player makes. The ring on the floor is exactly as big as the
 // area where the homeowner hears it, so the player can trust the picture. Noise
-// goes through walls.
+// goes through walls, and through the floor to the other storey.
 
 import * as THREE from 'three';
+import { getFloorY } from './storeys.js';
 import { createCanvasTexture } from './textures.js';
 
 // How fast the ring grows and shrinks.
@@ -48,7 +49,7 @@ export function createNoise() {
 
   return {
     ring,
-    /** The middle of the noise, on the floor. */
+    /** The middle of the noise, on the floor of its storey. */
     position: ring.position,
 
     reset() {
@@ -73,6 +74,7 @@ export function createNoise() {
     update(delta, source) {
       ring.position.x = source.x;
       ring.position.z = source.z;
+      ring.position.y = getFloorY(source) + FLOOR_OFFSET;
       radius += (wantedRadius - radius) * (1 - Math.exp(-RESIZE_RATE * delta));
       ring.visible = radius >= SMALLEST_RADIUS;
       ring.scale.setScalar(Math.max(radius, SMALLEST_RADIUS));

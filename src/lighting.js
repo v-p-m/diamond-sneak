@@ -25,7 +25,7 @@ const NIGHT = {
   sun: { color: 0xbfd0ff, intensity: 0.26 },
 };
 const SUN_POSITION = [9, 13.5, 11];
-// Tall enough for the trees in the yard.
+// Tall enough for the trees in the yard, and for a house with one storey.
 const SCENERY_HEIGHT = 5;
 
 export function createLighting(scene) {
@@ -65,11 +65,14 @@ export function createLighting(scene) {
   return {
     setNight,
 
-    /** Aim the shadows at one area, which keeps them as sharp as possible. */
-    fitShadows({ minX, maxX, minZ, maxZ }) {
+    /**
+     * Aim the shadows at one area, which keeps them as sharp as possible. `height`
+     * is that of the house.
+     */
+    fitShadows({ minX, maxX, minZ, maxZ }, height = 0) {
       const seen = new THREE.Box3(
         new THREE.Vector3(minX, 0, minZ),
-        new THREE.Vector3(maxX, SCENERY_HEIGHT, maxZ),
+        new THREE.Vector3(maxX, Math.max(SCENERY_HEIGHT, height + 0.3), maxZ),
       ).applyMatrix4(toSun);
       const { camera } = sun.shadow;
       camera.left = seen.min.x;

@@ -27,8 +27,8 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 | Level data | `levels.js` | Plain data, no three.js import. |
 | House building | `house.js`, `walls.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
 | Actors | `player.js`, `ai.js`, `robots.js`, with `character.js`, `faces.js`, `outfits.js` | Move and animate. |
-| Senses and space | `vision.js`, `noise.js`, `floorplan.js`, `physics.js` | Sight, hearing, path finding, collision. |
-| Things to use | `interactions.js`, `highlight.js`, `diamonds.js`, `hiding.js`, `messes.js`, `locks.js`, `lights.js`, `squeaks.js` | See [interactive objects](../gameplay/interactive-objects.md) and [house mechanics](../gameplay/house-mechanics.md). |
+| Senses and space | `vision.js`, `noise.js`, `floorplan.js`, `routes.js`, `storeys.js`, `physics.js` | Sight, hearing, path finding, storeys, collision. |
+| Things to use | `interactions.js`, `highlight.js`, `diamonds.js`, `hiding.js`, `messes.js`, `locks.js`, `lights.js`, `squeaks.js`, `stairs.js` | See [interactive objects](../gameplay/interactive-objects.md) and [house mechanics](../gameplay/house-mechanics.md). |
 | Input and feedback | `input.js`, `touch.js`, `gamepad.js`, `gamepad-menu.js`, `camera.js`, `fading.js`, `signs.js`, `tutorial.js`, `audio.js`, `music.js` | |
 | Drawing helpers | `blocks.js`, `textures.js` | See [rendering](rendering.md). |
 | Menu background | `menu-scene.js` | A second, independent three.js scene. |

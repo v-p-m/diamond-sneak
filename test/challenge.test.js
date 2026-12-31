@@ -40,7 +40,7 @@ test('the same date gives the same challenge in every time zone', () => {
 test('the challenge of a date never changes by accident', () => {
   // Update these only when a new house changes the order on purpose.
   const { level, twist } = getChallenge(new Date(2027, 0, 1));
-  assert.deepEqual({ level, twist }, { level: 6, twist: 'messes' });
+  assert.deepEqual({ level, twist }, { level: 1, twist: 'messes' });
 });
 
 test('two days in a row have a different house and a different twist', () => {

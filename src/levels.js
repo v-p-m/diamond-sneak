@@ -31,6 +31,15 @@
 // - `secondHomeowner` (optional) is one more person like `homeowner`, with a
 //   `patrol` of their own. Keep the two rounds mostly apart, so that there is
 //   always a part of the house where nobody is.
+// - `upstairs` (optional) is a second storey inside the same outer walls, with
+//   `floors`, `rugs`, `walls`, `blocks`, `furniture`, `hidingSpots`, `messes` and
+//   `diamonds` of its own. Heights are measured from its floor. `stairs` leads
+//   there: `x` and `z` are the middle, the size is 1.4 x 3.8 metres, and the lowest
+//   step faces the way that `turn` says. The same area is an opening upstairs.
+//   Keep one metre free in front of the lowest step, and beyond the highest one
+//   upstairs. Points of the `patrol` with `storey: 1` are upstairs. The ceiling
+//   keeps the player from climbing on a box of 1.5 metres downstairs. Locks,
+//   robots, light switches and squeaky tiles only work downstairs.
 // - `needsHiding` (optional) keeps the daily challenge from closing the hiding spots
 //   of a house that is too hard without them. The tests tell when it is needed.
 //
@@ -1040,6 +1049,141 @@ export const LEVELS = [
       { x: 3.8, z: -3.2 },
       { x: -3.3, z: -6.2 },
       { x: -9.2, z: 1.1 },
+    ],
+  },
+
+  // House 11: two storeys, with the stairs at the back of the hall.
+  {
+    intro: 'stairs',
+    difficulty: 3,
+    targetSeconds: 130,
+    ground: 0x8fd460,
+    wallColor: 0xfdf0c8,
+    homeowner: { patrolSpeed: 1.8, clothes: 0x4d96ff, hat: 0xff8a3d },
+    spawn: { x: -6.5, z: 4 },
+    floors: [
+      { x: -4.5, z: 3, w: 9, d: 6, colors: [0xffd9a0, 0xffcb85] },
+      { x: -4.5, z: -3, w: 9, d: 6, colors: [0xc9f2d0, 0xb0e8ba] },
+      { x: 4.5, z: 0, w: 9, d: 12, colors: [0xffffff, 0xffd1d1] },
+    ],
+    rugs: [
+      { x: -6, z: 2.6, w: 3, d: 2, color: 0x4dabf7 },
+      { x: -3.6, z: -2.4, w: 3, d: 1.8, color: 0xff9f1c },
+      { x: 4.4, z: 2.6, w: 3, d: 2.4, color: 0x9b7bff },
+    ],
+    walls: [
+      { x: 0, z: -6.15, w: 18.6, d: 0.3 },
+      { x: 0, z: 6.15, w: 18.6, d: 0.3 },
+      { x: -9.15, z: 0, w: 0.3, d: 12 },
+      { x: 9.15, z: 0, w: 0.3, d: 12 },
+      // Between the living room and the hall, with a doorway.
+      { x: -7.25, z: 0, w: 3.5, d: 0.3 },
+      { x: -1.825, z: 0, w: 3.35, d: 0.3 },
+      // The kitchen on the right, with two doorways.
+      { x: 0, z: -4.75, w: 0.3, d: 2.5 },
+      { x: 0, z: 0.5, w: 0.3, d: 4 },
+      { x: 0, z: 5.25, w: 0.3, d: 1.5 },
+    ],
+    blocks: [
+      // Fridge and kitchen counter.
+      { x: 8.4, z: -5, w: 1.2, h: 2, d: 1.2, color: 0x63d2c6 },
+      { x: 8.4, z: -2.6, w: 1.2, h: 0.9, d: 3.6, color: 0xff9f6b },
+    ],
+    exit: { x: -6.5, z: 6.15, turn: 2 },
+    stairs: { x: -4.5, z: -5.3, turn: 1 },
+    furniture: [
+      { type: 'table', x: -3, z: 4.8 },
+      { type: 'table', x: 4.4, z: -2.2 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -8.45, z: 1.6, turn: 1 },
+      { type: 'wardrobe', x: -0.6, z: 1.4, turn: 3 },
+      { type: 'wardrobe', x: -8.55, z: -1.4, turn: 1 },
+      { type: 'wardrobe', x: 0.6, z: 0.8, turn: 1 },
+      { type: 'sofa', x: 4, z: 5.45, turn: 2 },
+      { type: 'wardrobe', x: 3, z: -5.55 },
+    ],
+    messes: [
+      { type: 'juice', x: -3, y: 0.8, z: 4.6, spill: { x: -3, z: 3.3 } },
+      { type: 'books', x: 4.4, y: 0.8, z: -2, spill: { x: 4.4, z: -0.6 } },
+    ],
+    diamonds: [
+      { x: -1, z: 5.2 },
+      { x: -7.9, z: -5 },
+      { x: 8.4, y: 0.9, z: -2 },
+      { x: 7.6, z: 4.8 },
+    ],
+    upstairs: {
+      floors: [
+        { x: -5, z: -3, w: 8, d: 6, colors: [0xe2d4ff, 0xd2bfff] },
+        { x: -5, z: 3, w: 8, d: 6, colors: [0xbfeaff, 0xa3dcf7] },
+        { x: 4, z: 3, w: 10, d: 6, colors: [0xffffff, 0xcfd8ff] },
+        { x: 4, z: -3, w: 10, d: 6, colors: [0xffd9a0, 0xffcb85] },
+      ],
+      rugs: [
+        { x: -4, z: -2.4, w: 3, d: 1.8, color: 0xffd43b },
+        { x: -4.6, z: 2.4, w: 3, d: 2, color: 0xff7eb6 },
+        { x: 4.4, z: 2.8, w: 3.4, d: 2.2, color: 0x58d64a },
+        { x: 5, z: -2.4, w: 3, d: 2, color: 0x4dabf7 },
+      ],
+      walls: [
+        { x: 0, z: -6.15, w: 18.6, d: 0.3 },
+        { x: 0, z: 6.15, w: 18.6, d: 0.3 },
+        { x: -9.15, z: 0, w: 0.3, d: 12 },
+        { x: 9.15, z: 0, w: 0.3, d: 12 },
+        // Between the landing and the bedroom, with a doorway.
+        { x: -8.5, z: 0, w: 1, d: 0.3 },
+        { x: -3.575, z: 0, w: 4.85, d: 0.3 },
+        // Left and right side, with two doorways.
+        { x: -1, z: -4.75, w: 0.3, d: 2.5 },
+        { x: -1, z: 0.75, w: 0.3, d: 4.5 },
+        { x: -1, z: 5.5, w: 0.3, d: 1 },
+        // Between the playroom and the study, with a doorway.
+        { x: 2.075, z: 0, w: 5.85, d: 0.3 },
+        { x: 8, z: 0, w: 2, d: 0.3 },
+      ],
+      blocks: [
+        // Steps to climb in the study.
+        { x: 7.1, z: -5.4, w: 1.2, h: 0.8, d: 1.2, color: 0x58d64a },
+        { x: 8.4, z: -5.4, w: 1.2, h: 1.5, d: 1.2, color: 0xff7eb6 },
+      ],
+      furniture: [
+        { type: 'table', x: -3.6, z: 5.1 },
+        { type: 'table', x: 0.6, z: -5.2 },
+      ],
+      hidingSpots: [
+        { type: 'wardrobe', x: -2.2, z: -0.6, turn: 2 },
+        { type: 'bed', x: -7.7, z: 4.7, turn: 2 },
+        { type: 'wardrobe', x: -1.6, z: 1.2, turn: 3 },
+        { type: 'wardrobe', x: 0.6, z: 0.6 },
+        { type: 'sofa', x: 3, z: 5.45, turn: 2 },
+        { type: 'wardrobe', x: 8.55, z: 1.6, turn: 3 },
+        { type: 'bed', x: 4, z: -4.7 },
+        { type: 'wardrobe', x: 8.55, z: -2.4, turn: 3 },
+      ],
+      messes: [
+        { type: 'books', x: -3.6, y: 0.8, z: 4.9, spill: { x: -3.6, z: 3.6 } },
+        { type: 'juice', x: 0.6, y: 0.8, z: -5, spill: { x: 0.8, z: -3.7 } },
+      ],
+      diamonds: [
+        { x: -5.8, z: 5.3 },
+        { x: -1.8, z: -5.2 },
+        { x: 8.2, z: 5.2 },
+        { x: 8.4, y: 1.5, z: -5.4 },
+      ],
+    },
+    // Once round the kitchen and the hall, and then once round upstairs.
+    patrol: [
+      { x: 5, z: 2.4 },
+      { x: 2.4, z: -2.6 },
+      { x: -3.6, z: -2.4 },
+      { x: -5.6, z: -2.2, storey: 1 },
+      { x: -5, z: 2.2, storey: 1 },
+      { x: 3, z: 3, storey: 1 },
+      { x: 6, z: -2, storey: 1 },
+      { x: 0.8, z: -2.6, storey: 1 },
+      { x: -3.6, z: -2.6 },
+      { x: 2.6, z: -0.8 },
     ],
   },
 ];

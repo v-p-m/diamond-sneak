@@ -57,6 +57,8 @@ const state = {
   diamondsTotal: 0,
   // Null in a house without a key.
   hasKey: null,
+  // Where the homeowner is when that is on the other storey, or null.
+  homeowner: null,
   prompt: null,
   hint: null,
   cameraHint: true,

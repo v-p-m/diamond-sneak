@@ -26,10 +26,10 @@ const CLEAR_DEPTH = 0.6;
 const CLEAR_GAP = 0.12;
 
 /** The box that a wall from src/levels.js fills. */
-export function getWallBounds({ x, z, w, d }) {
+export function getWallBounds({ x, z, w, d, floorY = 0 }) {
   return new THREE.Box3(
-    new THREE.Vector3(x - w / 2, 0, z - d / 2),
-    new THREE.Vector3(x + w / 2, WALL_HEIGHT, z + d / 2),
+    new THREE.Vector3(x - w / 2, floorY, z - d / 2),
+    new THREE.Vector3(x + w / 2, floorY + WALL_HEIGHT, z + d / 2),
   );
 }
 
@@ -175,7 +175,7 @@ function createWall(wall, color, decorations) {
     model.add(painting);
   }
 
-  model.position.set(wall.x, 0, wall.z);
+  model.position.set(wall.x, wall.floorY ?? 0, wall.z);
   if (wall.d > wall.w) model.rotation.y = Math.PI / 2;
   return mergeBlocks(model);
 }
@@ -183,11 +183,12 @@ function createWall(wall, color, decorations) {
 /**
  * Build all the walls, in the same order as in the layout. `house` is the area
  * of the whole house. `furniture` lists the bounds of things to keep clear of.
+ * `firstPainting` is where to start in the list of paintings.
  */
-export function createWalls({ walls, wallColor }, house, furniture) {
+export function createWalls({ walls, wallColor }, house, furniture, firstPainting = 0) {
   const wallRects = walls.map((wall) => toRect(getWallBounds(wall)));
   const furnitureRects = furniture.map((bounds) => toRect(bounds));
-  let paintingIndex = 0;
+  let paintingIndex = firstPainting;
   return walls.map((wall, wallIndex) => {
     const obstacles = [...furnitureRects, ...wallRects.filter((_, index) => index !== wallIndex)];
     const decorations = planDecorations(wall, house, obstacles, paintingIndex);

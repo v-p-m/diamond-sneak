@@ -15,6 +15,7 @@ import { createNoise } from './noise.js';
 import { createPlayer } from './player.js';
 import { createRobots } from './robots.js';
 import { createSqueakyTiles } from './squeaks.js';
+import { getStorey } from './storeys.js';
 import { createTouchControls } from './touch.js';
 import { createTutorial } from './tutorial.js';
 
@@ -40,9 +41,10 @@ const NO_CONTROLS = {
 /**
  * Create the game inside `container`. Throws if the browser has no WebGL.
  * `gamepad` comes from src/gamepad.js. `onStatus` gets { diamondsFound,
- * diamondsTotal, hasKey, prompt, hint, cameraHint, seconds, noticed } when any of
+ * diamondsTotal, hasKey, homeowner, prompt, hint, cameraHint, seconds, noticed } when any of
  * them changes. `hint` is a text key or null. `hasKey` is null in a house without
- * a key. `cameraHint` is false once the camera needs no explaining. `onEscape`
+ * a key. `homeowner` tells about the other storey, see getElsewhere() in
+ * src/homeowners.js. `cameraHint` is false once the camera needs no explaining. `onEscape`
  * gets { seconds, noticed } when the player leaves with all the diamonds, and
  * `onCaught` is called when a homeowner has caught the player.
  */
@@ -95,11 +97,17 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
     homeowners = createHomeowners(house);
     squeakyTiles = createSqueakyTiles(house.squeakySpots, noise);
     robots = createRobots(house.robots, noise);
-    interactions = createInteractions({ house, player, diamonds, onEscape: () => onEscape(runResult()) });
+    interactions = createInteractions({
+      house,
+      player,
+      diamonds,
+      onEscape: () => onEscape(runResult()),
+      isStairsBusy: () => homeowners.isOnStairs,
+    });
     levelGroup = new THREE.Group();
     levelGroup.add(house.group, diamonds.group, homeowners.group, squeakyTiles.group, robots.group);
     scene.add(levelGroup);
-    lighting.fitShadows(house.yardArea);
+    lighting.fitShadows(house.yardArea, house.height);
   }
 
   function resize() {
@@ -136,6 +144,14 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
     return without === 'running' ? { ...controls, sneak: true } : controls;
   }
 
+  /** Draw what is on the storey of the player, and warn about the stairs. */
+  function showStoreys() {
+    diamonds.showUpstairs(house.showStoreys(player));
+    const here = getStorey(player.position);
+    const isComing = homeowners.arrivalStoreys.includes(here);
+    house.stairs?.ends.forEach((end) => end.setWarning(isComing && end.storey === here));
+  }
+
   function reportStatus() {
     const action = caughtTime === null ? interactions.current() : null;
     house.highlight(action?.target ?? null);
@@ -143,6 +159,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       diamondsFound: diamonds.found,
       diamondsTotal: diamonds.total,
       hasKey: house.lock?.hasKey ?? null,
+      homeowner: homeowners.getElsewhere(player),
       prompt: action && { key: action.key, enabled: action.run !== null },
       hint: currentHint(),
       cameraHint: !rig.used && elapsed < CAMERA_HINT_SECONDS,
@@ -194,6 +211,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onCaught })
       }
     }
     house.exit.setOpen(diamonds.allFound);
+    showStoreys();
     house.animate(delta);
     diamonds.animate(delta);
     squeakyTiles.animate(delta);

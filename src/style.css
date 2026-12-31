@@ -726,6 +726,10 @@ p {
   filter: grayscale(1);
 }
 
+.hud-homeowner-coming {
+  background: #c92a2a;
+}
+
 .hud-time {
   /* Keeps the pill the same width while the numbers change. */
   font-variant-numeric: tabular-nums;

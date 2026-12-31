@@ -1,7 +1,7 @@
 ---
 type: Game System
 title: "House mechanics: locks, robots, lights and squeaky floors"
-description: "The optional mechanics that make houses 4 to 10 special, and the rules a level must follow for each."
+description: "The optional mechanics that make houses 4 to 11 special, and the rules a level must follow for each."
 tags: [gameplay, levels, mechanics]
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
@@ -58,3 +58,17 @@ One more person like `homeowner`, with a `patrol` of their own. How they share t
 - Keep the two rounds mostly apart, so that some part of the house is always empty.
 - Neither may see the spawn point. The house checks cover both.
 - Give them different `clothes` and `hat` colours.
+
+# Two storeys (`upstairs` and `stairs`)
+
+Everything stands at its real height: upstairs is `STOREY_HEIGHT` (3.2 m) up. `getStorey()` in `src/storeys.js` tells the storey of a place from its `y`, so nothing stores a storey of its own. A place without `y` is downstairs.
+
+- **Ceiling:** a solid slab at 3.1 m stops jumps downstairs, also over the opening. It keeps the player from getting upstairs without the stairs, and from climbing a 1.5 m block downstairs.
+- **Solids:** `house.solids` has everything, for the player. `house.storeys[n].solids` has one storey without the slab, for sight and path finding. Those two are flat, so never give them the solids of both storeys.
+- **Drawing:** `house.showStoreys(player)` hides upstairs while the player is downstairs, and fades it on the stairs. Homeowners and diamonds on a storey that cannot be seen are hidden too.
+- **Player:** E starts `player.climb()`, which ignores the controls until the other end. `player.safe` is true on the stairs and for `SAFE_SECONDS` (1) after them: no sight, no touch.
+- **Homeowner:** `createRouteFinder()` in `src/routes.js` joins the paths of the two storeys with a point that has `climb: true`. On the stairs they neither see nor catch, and always finish the climb. Only one side uses the stairs at a time: the player gets `stairsBusy`, and the homeowner waits.
+- **Warning:** footprints at the stairs and in the HUD, from 3 m before the homeowner starts to climb.
+- **Noise** goes through the floor with its full radius.
+- Locks, robots, light switches and squeaky tiles only work downstairs. The house builder has one storey.
+- The outer walls must be the same on both storeys. Leave a metre free at both ends of the stairs.

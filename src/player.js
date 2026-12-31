@@ -21,6 +21,9 @@ const RUN_NOISE_RADIUS = 3;
 const LAND_NOISE_RADIUS = 4.5;
 const LAND_NOISE_SECONDS = 0.3;
 
+// After the stairs, a moment to see who is there.
+const SAFE_SECONDS = 1;
+
 const SKIN = 0xffd23f;
 
 /**
@@ -68,6 +71,36 @@ export function createPlayer(noise) {
   let verticalSpeed = 0;
   let grounded = true;
   let sneaking = false;
+  // The points that are left on the stairs.
+  let climb = [];
+  let safeSeconds = 0;
+
+  /** Turn towards a direction, the short way round. */
+  function turnTo(directionX, directionZ, delta) {
+    const turn = Math.atan2(directionX, directionZ) - model.root.rotation.y;
+    const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
+    model.root.rotation.y += shortest * (1 - Math.exp(-TURN_RATE * delta));
+  }
+
+  /** Walk the stairs, without stopping at anything. */
+  function climbOn(delta) {
+    const [{ point, getHeight }] = climb;
+    const [dx, dz] = [point.x - position.x, point.z - position.z];
+    const distance = Math.hypot(dx, dz);
+    const step = Math.min(WALK_SPEED * delta, distance);
+    if (distance > 0) {
+      turnTo(dx, dz, delta);
+      position.x += (dx / distance) * step;
+      position.z += (dz / distance) * step;
+    }
+    position.y = getHeight(position);
+    if (distance - step < 1e-6) {
+      position.set(point.x, point.y, point.z);
+      climb.shift();
+      if (climb.length === 0) safeSeconds = SAFE_SECONDS;
+    }
+    model.animate(delta, delta > 0 ? step / delta : 0);
+  }
 
   return {
     object: model.root,
@@ -75,6 +108,14 @@ export function createPlayer(noise) {
     position,
     get sneaking() {
       return sneaking;
+    },
+    /** True on the way up or down the stairs. */
+    get climbing() {
+      return climb.length > 0;
+    },
+    /** Nobody notices the player on the stairs, or for a moment after them. */
+    get safe() {
+      return climb.length > 0 || safeSeconds > 0;
     },
     /** True while the player is inside a hiding spot. */
     get hidden() {
@@ -86,7 +127,21 @@ export function createPlayer(noise) {
       model.root.visible = !hidden;
     },
 
+    /** Take the stairs from src/stairs.js, starting from one of their `ends`. */
+    climb({ ends, getHeight }, from) {
+      const to = ends[1 - from.storey];
+      climb = [
+        { point: from.entry, getHeight: () => from.entry.y },
+        { point: to.landing, getHeight },
+      ];
+      verticalSpeed = 0;
+      grounded = true;
+      sneaking = false;
+    },
+
     spawn({ x, z }) {
+      climb = [];
+      safeSeconds = 0;
       position.set(x, 0, z);
       model.root.rotation.y = Math.PI;
       model.root.visible = true;
@@ -98,6 +153,11 @@ export function createPlayer(noise) {
 
     /** Advance one frame. `cameraYaw` decides which way "forward" is. */
     update(delta, controls, cameraYaw, solids) {
+      if (climb.length > 0) {
+        climbOn(delta);
+        return;
+      }
+      safeSeconds = Math.max(safeSeconds - delta, 0);
       sneaking = controls.sneak;
 
       const { right, forward } = controls;
@@ -131,10 +191,7 @@ export function createPlayer(noise) {
       if (grounded || result.bumpedHead) verticalSpeed = 0;
 
       if (right !== 0 || forward !== 0) {
-        const turn = Math.atan2(directionX, directionZ) - model.root.rotation.y;
-        // Take the short way round.
-        const shortest = Math.atan2(Math.sin(turn), Math.cos(turn));
-        model.root.rotation.y += shortest * (1 - Math.exp(-TURN_RATE * delta));
+        turnTo(directionX, directionZ, delta);
       }
 
       // Use the distance really covered, so legs stop when a wall is in the way.

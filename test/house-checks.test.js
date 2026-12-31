@@ -32,6 +32,19 @@ describe('the house checks notice a mistake', () => {
     }, /diamond at .* cannot be reached/);
   });
 
+  test('stairs that are blocked upstairs', () => {
+    expectProblem(11, (house) => {
+      house.upstairs.blocks.push({ x: -7.7, z: -4.6, w: 2.4, h: 2.5, d: 2.7, color: 0xffffff });
+    }, /patrol cannot walk/);
+  });
+
+  test('a diamond upstairs without a way to it', () => {
+    expectProblem(11, (house) => {
+      house.upstairs.blocks.push({ x: 6, z: 0, w: 2, h: 2.5, d: 1, color: 0xffffff });
+      house.upstairs.blocks.push({ x: -1, z: -2.5, w: 1, h: 2.5, d: 2, color: 0xffffff });
+    }, /diamond at .* cannot be reached/);
+  });
+
   test('a key behind its own door', () => {
     expectProblem(5, (house) => {
       house.lock.key = { x: 2, z: -1 };

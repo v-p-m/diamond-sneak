@@ -10,8 +10,9 @@ import { createHomeowners } from '../../src/homeowners.js';
 import { DIRECTIONS, jump, JUMP_LENGTHS, SAME_PLACE, STEP, walk } from '../../src/house-check.js';
 import { buildHouse } from '../../src/house.js';
 import { createInteractions } from '../../src/interactions.js';
-import { GRAVITY, JUMP_SPEED, SNEAK_SPEED } from '../../src/player.js';
+import { GRAVITY, JUMP_SPEED, SNEAK_SPEED, WALK_SPEED } from '../../src/player.js';
 import { createRobots } from '../../src/robots.js';
+import { getStorey, isSameStorey } from '../../src/storeys.js';
 import { createVision } from '../../src/vision.js';
 
 // The time to sneak one step. Everything here is counted in these.
@@ -32,6 +33,10 @@ const NEARBY = 2.5;
 const NOBODY = { position: { x: 100, y: 0, z: 100 }, hidden: true, sneaking: true };
 const SILENT = { reaches: () => false, make() {} };
 
+/** The time it takes to climb the stairs from a place, whatever happens around. */
+const countClimbTicks = (place, { entry }, { landing }) =>
+  Math.ceil((distanceBetween(place, entry) + distanceBetween(entry, landing)) / WALK_SPEED / TICK);
+
 const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Where everybody is at every tick, as long as nobody notices the player. */
@@ -47,9 +52,12 @@ function createTimeline(house, mode) {
       // The model comes first in the group of a homeowner, see src/ai.js.
       homeowners: homeowners.group.children.map(({ children: [{ position, rotation }] }) => ({
         x: position.x,
+        y: position.y,
         z: position.z,
         heading: rotation.y,
       })),
+      // Somebody is on the stairs, or about to be.
+      stairsBusy: homeowners.isOnStairs || homeowners.arrivalStoreys.length > 0,
       robots: robots.group.children.map(({ position: { x, z } }) => ({ x, z })),
     });
   }
@@ -68,8 +76,8 @@ function createTimeline(house, mode) {
 }
 
 /** Every place the player can sneak to without a sound, and the ways between. */
-function createMap(house) {
-  const { spawn, solids, squeakySpots } = house;
+function createMap(house, getAction) {
+  const { spawn, solids, squeakySpots, stairs } = house;
   const places = [];
   const known = new Map();
 
@@ -110,6 +118,16 @@ function createMap(house) {
         if (!squeaks(landing)) place.ways.push({ to: getPlace(landing), ticks: JUMP_TICKS });
       }
     }
+    const action = stairs && getAction(place);
+    if (action === 'goUp' || action === 'goDown') {
+      const from = stairs.ends[getStorey(place)];
+      const to = stairs.ends[1 - from.storey];
+      place.ways.push({
+        to: getPlace(to.landing),
+        ticks: countClimbTicks(place, from, to),
+        climb: true,
+      });
+    }
     return place.ways;
   }
 
@@ -126,8 +144,8 @@ export function sneakThrough(layout, mode, twist = null) {
   const house = buildHouse(layout);
   house.reset();
   const timeline = createTimeline(house, mode);
-  const vision = createVision(house.solids);
-  vision.setReach(MODES[mode].reach);
+  const visions = house.storeys.map(({ solids }) => createVision(solids));
+  visions.forEach((vision) => vision.setReach(MODES[mode].reach));
 
   const player = { position: new THREE.Vector3(), setHidden() {} };
   const interactions = createInteractions({ house, player, diamonds: { allFound: false } });
@@ -162,14 +180,15 @@ export function sneakThrough(layout, mode, twist = null) {
     return (
       homeowners.every(
         (homeowner) =>
-          distanceBetween(homeowner, place) > HOMEOWNER_DISTANCE &&
-          !vision.canSee(homeowner, homeowner.heading, place),
+          !isSameStorey(homeowner, place) ||
+          (distanceBetween(homeowner, place) > HOMEOWNER_DISTANCE &&
+            !visions[getStorey(place)].canSee(homeowner, homeowner.heading, place)),
       ) &&
       (place.y > ROBOT_HEIGHT || robots.every((robot) => distanceBetween(robot, place) > ROBOT_DISTANCE))
     );
   }
 
-  let map = createMap(house);
+  let map = createMap(house, getAction);
   let place = map.start;
   let tick = 0;
 
@@ -205,11 +224,18 @@ export function sneakThrough(layout, mode, twist = null) {
           return true;
         }
         arrive(now + 1, candidate);
-        for (const { to, ticks } of map.getWays(candidate)) {
+        for (const { to, ticks, climb } of map.getWays(candidate)) {
           // Another way led there already.
           if (here.has(to)) continue;
           // In the air, the player is seen between the two places.
           let safe = true;
+          if (climb) {
+            // Nobody sees the player on the stairs, but they must be free. The
+            // homeowner would also wait for the player, which the timeline does not know.
+            for (let step = 0; step <= ticks && safe; step += 1) safe = !timeline(now + step).stairsBusy;
+            if (safe) arrive(now + ticks, to);
+            continue;
+          }
           for (let step = 1; step < ticks && safe; step += 1) {
             safe = isSafe(step * 2 < ticks ? candidate : to, now + step);
           }
@@ -232,8 +258,8 @@ export function sneakThrough(layout, mode, twist = null) {
     }
     lock.unlock();
     // There are new ways now.
-    map = createMap(house);
     actions = new Map();
+    map = createMap(house, getAction);
     place = map.getPlace(place);
   }
 

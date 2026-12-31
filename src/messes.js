@@ -164,14 +164,14 @@ const KINDS = {
 };
 
 /**
- * `y` is the height of the table top. `spill` is the place on the floor where
+ * `y` is the height of the table top above the floor at `floorY`. `spill` is the place on the floor where
  * the mess lands, and where the homeowner comes to clean it up.
  */
-export function createMess({ type, x, y, z, spill }) {
+export function createMess({ type, x, y, z, spill, floorY = 0 }) {
   const tidy = mergeBlocks(KINDS[type].createTidy());
-  tidy.position.set(x, y, z);
+  tidy.position.set(x, floorY + y, z);
   const messy = mergeBlocks(KINDS[type].createMessy());
-  messy.position.set(spill.x, 0, spill.z);
+  messy.position.set(spill.x, floorY, spill.z);
   const bounds = new THREE.Box3().setFromObject(tidy);
   const highlight = createHighlight(tidy, bounds, 'mess');
   const group = new THREE.Group();
@@ -186,7 +186,7 @@ export function createMess({ type, x, y, z, spill }) {
     bounds,
     /** Stops the player while the object stands. The camera never fades it. */
     solid: { box, bounds, materials: [] },
-    spill,
+    spill: floorY === 0 ? spill : { ...spill, y: floorY },
     setHighlighted: highlight.setActive,
     get used() {
       return used;

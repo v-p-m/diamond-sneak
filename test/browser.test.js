@@ -41,12 +41,13 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
-  LEVELS.forEach(({ diamonds }, index) => {
+  LEVELS.forEach(({ diamonds, upstairs }, index) => {
+    const total = diamonds.length + (upstairs?.diamonds.length ?? 0);
     test(`house ${index + 1} starts and runs`, async () => {
       await click(index === 0 ? '#btn-play' : '#btn-next');
       // The clock only moves when frames are drawn without errors.
       await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
-      assert.match(await getText('hud-diamonds'), new RegExp(`0/${diamonds.length}$`));
+      assert.match(await getText('hud-diamonds'), new RegExp(`0/${total}$`));
       assert.match(await getText('hud-house'), new RegExp(`${index + 1}$`));
       await click('#btn-debug-complete');
       await game.waitFor(`document.getElementById('dialog-complete').open`);

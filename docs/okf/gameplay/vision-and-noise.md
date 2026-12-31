@@ -20,7 +20,7 @@ sources:
 
 `createVision()` in `src/vision.js`: `RANGE` 4.5 m, `HALF_ANGLE` 32°.
 
-- The check is flat. Height does not matter, so climbing or jumping does not hide the player.
+- The check is flat, within one storey. Height does not matter, so climbing or jumping does not hide the player.
 - Only the centre point of the player is tested.
 - Solids whose `bounds` reach `BLOCKING_HEIGHT` (1.4 m) block sight: walls, doors, wardrobes, fridges and 1.5 m blocks. Tables, beds, sofas and counters do not.
 - An open locked door no longer blocks.
@@ -31,7 +31,7 @@ The colour goes from blue (calm) through yellow (curious) to red (spotting the p
 
 # Noise
 
-`createNoise()` in `src/noise.js` holds a single circular noise, always centred on the player. It passes through walls.
+`createNoise()` in `src/noise.js` holds a single circular noise, always centred on the player. It passes through walls, and through the floor to the other storey.
 
 | Source | Radius | Lasts |
 | --- | --- | --- |

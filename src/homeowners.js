@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { createHomeowner } from './ai.js';
+import { getStorey, isSameStorey } from './storeys.js';
 
 // Two people closer together than this step aside, at this speed.
 const PERSONAL_SPACE = 0.9;
@@ -10,7 +11,11 @@ const STEP_ASIDE_SPEED = 1.5;
 
 const SILENCE = { reaches: () => false };
 
-const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// About as long as the way by the stairs.
+const OTHER_STOREY_DISTANCE = 15;
+
+const distanceBetween = (a, b) =>
+  Math.hypot(a.x - b.x, a.z - b.z) + (isSameStorey(a, b) ? 0 : OTHER_STOREY_DISTANCE);
 
 /** `house` comes from src/house.js. */
 export function createHomeowners(house) {
@@ -73,6 +78,32 @@ export function createHomeowners(house) {
     /** True once anybody has seen the player, even for a moment. */
     get hasNoticed() {
       return people.some(({ hasNoticed }) => hasNoticed);
+    },
+
+    /** Whether somebody is on the stairs. */
+    get isOnStairs() {
+      return people.some(({ isClimbing }) => isClimbing);
+    },
+    /** The storeys that somebody is about to come to by the stairs. */
+    get arrivalStoreys() {
+      return people.map(({ arrivalStorey }) => arrivalStorey).filter((storey) => storey !== null);
+    },
+
+    /**
+     * What to tell about the people on the other storey, as { place, curious }, or
+     * null if there are none. `place` is 'up', 'down' or 'stairs'.
+     */
+    getElsewhere(player) {
+      const others = people.filter(
+        ({ position, isClimbing }) => isClimbing || !isSameStorey(position, player.position),
+      );
+      if (others.length === 0) return null;
+      const here = getStorey(player.position);
+      const isComing = others.some(({ arrivalStorey }) => arrivalStorey === here);
+      return {
+        place: isComing ? 'stairs' : here === 0 ? 'up' : 'down',
+        curious: others.some(({ isCurious }) => isCurious),
+      };
     },
 
     /** How close the player is to being spotted, from 0 to 1, for the music. */

@@ -50,6 +50,7 @@ function createLightTexture() {
   });
 }
 
+/** `solids` are those of one storey. Nobody sees through the floor. */
 export function createVision(solids) {
   const tallSolids = solids
     .filter(({ bounds }) => bounds.max.y >= BLOCKING_HEIGHT)
@@ -86,7 +87,7 @@ export function createVision(solids) {
     points.setXYZ(
       index,
       eye.x + Math.sin(heading + angle) * length,
-      FLOOR_OFFSET,
+      (eye.y ?? 0) + FLOOR_OFFSET,
       eye.z + Math.cos(heading + angle) * length,
     );
     textureSpots.setXY(

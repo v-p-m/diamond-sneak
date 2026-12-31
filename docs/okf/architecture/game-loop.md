@@ -20,7 +20,7 @@ sources:
 4. Robots move and may make a noise.
 5. `noise.update()` grows or shrinks the noise ring.
 6. The tutorial measures progress, then `homeowners.update()` senses and acts. It returns `true` when the player is caught.
-7. Door arrow, animations, camera, `renderer.render()`, and finally `reportStatus()`.
+7. Door arrow, `showStoreys()`, animations, camera, `renderer.render()`, and finally `reportStatus()`.
 
 The order matters: every noise source must call `noise.make()` before step 5 so that the homeowner hears it in the same frame. Running noise is requested again each frame and lasts for one frame only.
 

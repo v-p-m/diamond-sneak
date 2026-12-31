@@ -4,8 +4,8 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Ten houses, each unlocked by finishing the one before it. The first seven add
-  new ideas, and the last three mix them
+- Eleven houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
+  the ideas of the earlier ones, and house 11 has two floors
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it
@@ -41,6 +41,10 @@ sleepy homeowner spots you. Nothing scary, no violence.
      half as far while standing in that room.
    - **Two homeowners:** each has their own round and their own light. The nearest
      one checks a noise or cleans up a mess, and the other one carries on.
+   - **Two floors:** press E at the stairs to go up or down. Nobody notices you on
+     the stairs, or for a second after them. You see only the floor you are on, and
+     👤 at the top of the screen tells where the homeowner is. Footprints at the
+     stairs mean that the homeowner is coming. Noise is also heard through the floor.
 7. When you have every diamond, escape through the front door.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
@@ -56,7 +60,7 @@ looks for you or begins to see you, and calms down when you are safe.
 
 The first house shows short hints, one at a time. They continue where they left
 off after being caught, and start again when the page is reloaded. Houses 5 to
-10 start with one hint about what is special in them.
+11 start with one hint about what is special in them.
 
 The **Daily challenge** in the menu is one house with a twist, and it is the same
 for everybody on the same date. It can be a house that you have not opened yet.
@@ -98,7 +102,7 @@ three modes. They all earn the same stars.
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump | Space | **Jump** button | A / ✕ |
-| Hide, mess up, unlock, switch off a light, escape | E, or click the yellow button | Tap the yellow button | X or Y / □ or △ |
+| Hide, mess up, unlock, switch off a light, take the stairs, escape | E, or click the yellow button | Tap the yellow button | X or Y / □ or △ |
 | Look around | Drag | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
@@ -149,7 +153,7 @@ into the build. Nothing is loaded from a CDN.
 - **Daily challenge:** the same date gives the same challenge, every house gets
   every fair twist, and there is one badge a day.
 - **House builder:** the rules for building, the checks before playing, and saving.
-- **Logic:** collision, sight, noise, two homeowners, touch controls, game controllers, the camera, settings, texts, and saving only
+- **Logic:** collision, sight, noise, two homeowners, stairs, touch controls, game controllers, the camera, settings, texts, and saving only
   after the player agrees.
 - **Browser:** the built game is opened in headless Chromium, every house is
   started, a new house is built with the mouse, and a house is played with many fingers and a
@@ -213,6 +217,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/squeaks.js` | Floor tiles that squeak |
 | `src/locks.js` | The key and the locked door |
 | `src/robots.js` | Robot vacuums |
+| `src/storeys.js`, `src/stairs.js`, `src/routes.js` | Two floors: their heights, the stairs, and ways through the whole house |
 | `src/lights.js` | Room lights and their switches |
 | `src/homeowners.js` | Everybody in the house: who takes care of which mess or noise |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
@@ -224,7 +229,8 @@ saved, but the volumes are. Nothing is sent to a server.
 Add an entry to `LEVELS` in `src/levels.js`. The comment at the top of the file
 explains the units and the rules for a fair house, including the target time and
 the difficulty shown in the menu. It also lists the optional extras: squeaky
-tiles, a locked room, robot vacuums, night-time and a second homeowner. The menu and the progression
+tiles, a locked room, robot vacuums, night-time, a second homeowner and a second
+floor. The menu and the progression
 pick up the new house automatically, and windows, paintings and the yard are
 placed around whatever the house contains. Run `npm test` to check that the house
 can be finished. If only the tests without hiding fail, give the house

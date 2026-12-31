@@ -43,7 +43,7 @@ A **solid**, made by `createSolid()` in `src/house.js`, has two boxes:
 They differ on purpose:
 
 - Beds and sofas set `userData.standHeight`, so the player stands on the mattress and not level with the headboard.
-- `makeUnclimbable()` gives walls and doors an infinitely high `box`.
+- `makeUnclimbable()` gives walls and doors an infinitely high `box`, or one up to the ceiling below a second storey.
 - An opened door or a used mess empties its `box` with `makeEmpty()`, which never overlaps the player. `reset()` restores it.
 
 # Hidden state
