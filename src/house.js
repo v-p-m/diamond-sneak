@@ -3,8 +3,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { addBlock, createArrow } from './blocks.js';
+import { addBlock } from './blocks.js';
 import { toRect } from './floorplan.js';
+import { createFrontDoor, cutDoorway } from './front-door.js';
 import { createFurniture } from './furniture.js';
 import { createHidingSpot } from './hiding.js';
 import { createRoomLight, createSwitchModel } from './lights.js';
@@ -96,36 +97,6 @@ function createBlock({ x, z, w, h, d, color, floorY = 0 }) {
 function makeUnclimbable(solid, ceiling = Infinity) {
   solid.box.max.y = ceiling;
   return solid;
-}
-
-function createExit(layout, ceiling) {
-  const solid = makeUnclimbable(createSolid(createFurniture({ ...layout, type: 'door' })), ceiling);
-  const { object, bounds } = solid;
-  const inwards = new THREE.Vector3(0, 0, 1).applyQuaternion(object.quaternion);
-
-  const mat = createFlat({ x: 0, z: 0, w: 1.4, d: 0.8 }, 0, { color: 0x58d64a });
-  mat.position.copy(object.position).addScaledVector(inwards, 0.75).setY(0.02);
-  // Turn the mat with the door, keeping it flat on the floor.
-  mat.rotation.set(-Math.PI / 2, 0, object.rotation.y);
-
-  const arrow = createArrow(0x58d64a);
-  arrow.position.copy(object.position).addScaledVector(inwards, 0.6);
-  let time = 0;
-
-  return {
-    solid,
-    bounds,
-    parts: [mat, arrow],
-    /** The arrow shows the way out once the door can be used. */
-    setOpen(open) {
-      arrow.visible = open;
-    },
-    animate(delta) {
-      time += delta;
-      arrow.position.y = 2.1 + Math.abs(Math.sin(time * 4)) * 0.3;
-      arrow.rotation.y = time * 2;
-    },
-  };
 }
 
 /** The locked door and its key, or null for a house without them. */
@@ -277,11 +248,12 @@ export function buildHouse(layout) {
   const ceiling = upstairs ? CEILING_HEIGHT : Infinity;
 
   const switches = layout.floors.map(({ lightSwitch }) => lightSwitch && createSwitchModel(lightSwitch));
-  const exit = createExit(layout.exit, ceiling);
+  const exit = createFrontDoor(layout.exit, { wallColor: layout.wallColor, ceiling });
+  const { walls: groundWalls, front } = cutDoorway(layout.walls, layout.exit);
   const doorWithLock = createHouseLock(layout.lock, ceiling);
   const lock = doorWithLock?.lock ?? null;
   let hasPower = true;
-  const ground = buildStorey(layout, {
+  const ground = buildStorey({ ...layout, walls: groundWalls }, {
     area,
     wallColor: layout.wallColor,
     floorY: 0,
@@ -324,7 +296,18 @@ export function buildHouse(layout) {
     { solids: [...ground.solids, ...extraSolids] },
     ...(upstairs ? [{ solids: [...upstairs.storey.solids, upstairs.railing] }] : []),
   ];
-  const groundFadeable = [...ground.visibleSolids, ...extraSolids, ...yard.trees];
+  // The wall around the front door fades in one piece with it, so that the camera
+  // can look through the whole wall when the player walks in.
+  const frontSolids = [...front.map((wall) => ground.walls[groundWalls.indexOf(wall)]), exit.solid];
+  const frontWall = {
+    materials: frontSolids.flatMap(({ materials }) => materials),
+    bounds: frontSolids.reduce((bounds, solid) => bounds.union(solid.bounds), new THREE.Box3()),
+  };
+  const groundFadeable = [
+    ...[...ground.visibleSolids, ...extraSolids].filter((solid) => !frontSolids.includes(solid)),
+    frontWall,
+    ...yard.trees,
+  ];
   const allFadeable = upstairs
     ? [...groundFadeable, ...upstairs.storey.visibleSolids, upstairs.railing]
     : groundFadeable;
@@ -336,10 +319,18 @@ export function buildHouse(layout) {
     storey === 0 ? point : { ...point, y: storey * STOREY_HEIGHT };
   const placePatrol = (person) => ({ ...person, patrol: person.patrol.map(toFloor) });
 
+  const solids = [
+    ...storeys.flatMap(({ solids }) => solids),
+    exit.lintel,
+    ...(upstairs ? [upstairs.slab.solid] : []),
+  ];
+
   return {
     group,
     /** Everything that stops the player, in the whole house. */
-    solids: [...storeys.flatMap(({ solids }) => solids), ...(upstairs ? [upstairs.slab.solid] : [])],
+    solids,
+    /** The same with the yard, for a player who is not in the house yet. */
+    outdoorSolids: [...solids, ...yard.solids],
     /** The solids of each storey, for walking and looking around on it. */
     storeys,
     /** From src/stairs.js, or null. */
@@ -368,7 +359,10 @@ export function buildHouse(layout) {
     isDarkAt: (position) =>
       !hasPower ||
       (getStorey(position) === 0 && lights.some((light) => !light.isOn && light.contains(position))),
+    /** The place in front of the door inside, where the player must be safe. */
     spawn: layout.spawn,
+    /** Where the player starts, on the path between the gate and the door. */
+    yardSpawn: yard.spawn,
     /** Everybody who lives here, as { patrolSpeed, clothes, hat, patrol }. */
     homeowners: [
       { ...layout.homeowner, patrol: layout.patrol },
@@ -389,12 +383,12 @@ export function buildHouse(layout) {
       lights.forEach((light) => light.reset(power));
       ends.forEach((end) => end.reset());
       lock?.reset();
-      exit.setOpen(false);
+      exit.reset();
       upstairs?.curtain.set(0);
     },
     /** Mark the object that E would use, or none with null. */
     highlight(target) {
-      [...hidingSpots, ...messes, ...lights, ...ends].forEach((item) => item.setHighlighted(item === target));
+      [...hidingSpots, ...messes, ...lights, ...ends, exit].forEach((item) => item.setHighlighted(item === target));
       lock?.setHighlighted(lock === target);
     },
     /**

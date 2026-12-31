@@ -20,9 +20,13 @@ sources:
 4. Robots move and may make a noise.
 5. `noise.update()` grows or shrinks the noise ring.
 6. The tutorial measures progress, then `homeowners.update()` senses and acts. It returns `true` when the player is caught.
-7. Door arrow, `showStoreys()`, animations, camera, `renderer.render()`, and finally `reportStatus()`.
+7. `useFrontDoor()`, `showStoreys()`, animations, camera, `renderer.render()`, and finally `reportStatus()`.
 
 The order matters: every noise source must call `noise.make()` before step 5 so that the homeowner hears it in the same frame. Running noise is requested again each frame and lasts for one frame only.
+
+# In the yard
+
+`outdoors` is true from `start()` until the player has walked in through the [front door](../gameplay/interactive-objects.md). The player moves and makes a noise ring, but homeowners, robots, squeaky tiles, pickups, `elapsed` and the search help all wait. Collisions use `house.outdoorSolids`, which adds the fence, trees and bushes. `house.spawn` is the place inside that the house checks use, and `house.yardSpawn` is where the player starts.
 
 # Being caught
 

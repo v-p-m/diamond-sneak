@@ -8,9 +8,10 @@ const SHORTEST_SECONDS = 1.5;
 
 // In showing order. `goal` is how much of the measured thing counts as done.
 // Hints without one only tell something. `seconds` is the longest time to show.
+// Those with `outdoors` come already in the yard.
 const STEPS = [
-  { key: 'move', measure: 'walked', goal: 2, seconds: 20 },
-  { key: 'look', measure: 'turned', goal: 0.5, seconds: 10 },
+  { key: 'move', measure: 'walked', goal: 2, seconds: 20, outdoors: true },
+  { key: 'look', measure: 'turned', goal: 0.5, seconds: 10, outdoors: true },
   { key: 'diamonds', measure: 'diamonds', goal: 1, seconds: 12 },
   { key: 'light', seconds: 7 },
   { key: 'sneak', measure: 'sneaked', goal: 1, seconds: 12 },
@@ -50,6 +51,11 @@ export function createTutorial() {
     /** The key of the hint to show now, or null after the last one. */
     get hint() {
       return STEPS[index]?.key ?? null;
+    },
+
+    /** Whether the hint to show now is one for the yard. */
+    get isOutdoors() {
+      return STEPS[index]?.outdoors ?? false;
     },
 
     /** Start a new try. Jumping back to the start is not walking. */

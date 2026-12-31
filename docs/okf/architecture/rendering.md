@@ -52,7 +52,8 @@ Floor, rugs, tiles, the vision cone and the noise ring lie almost on top of each
 # Automatic decoration
 
 - `createWalls()` places windows and paintings where nothing tall stands in front. Outer walls alternate windows and paintings, inner walls get paintings only.
-- `createYard()` adds lawn, fence, path, trees and flowers around any house. Its random numbers use a fixed seed, so a house always looks the same.
+- `createYard()` adds lawn, fence, path, trees and flowers around any house. Its random numbers use a fixed seed, so a house always looks the same. It also returns what stops the player there.
+- The wall around the front door fades in one piece with the door, see `frontWall` in `src/house.js`.
 
 # Menu scene
 

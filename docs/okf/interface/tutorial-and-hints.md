@@ -22,6 +22,10 @@ In a [daily challenge](../progression/progression-and-modes.md), the text of the
 
 If a level had both fields, only the tutorial would show. Both disappear when the player is caught or has all the diamonds.
 
+# In the yard
+
+Only the steps with `outdoors: true` (`move` and `look`) run before the player walks in. After them, `hint-enter` tells to open the door. In other houses the first hint of the house shows in the yard for as long as the player stays there, or `hint-enter` if there is none.
+
 # Tutorial steps
 
 `STEPS` in `src/tutorial.js` runs in order: `move`, `look`, `diamonds`, `light`, `sneak`, `jump`, `hide`, `mess`. A step ends when the player has done the thing (`measure` reaches `goal`) or after `seconds`, so nobody gets stuck. Steps already done are skipped.

@@ -27,12 +27,12 @@ Required fields. The arrays may be empty unless noted, but must exist.
 | `targetSeconds` | number | Time for the "fast" star. |
 | `ground`, `wallColor` | colour | The wall colour also colours the menu icon. |
 | `homeowner` | `{ patrolSpeed, clothes, hat }` | Speed in m/s before the mode multiplier. `hat` is also the roof colour in the menu icon. |
-| `spawn` | `{ x, z }` | In front of the front door. |
+| `spawn` | `{ x, z }` | Inside, straight in front of the front door. The player walks in here from the yard. |
 | `floors` | `{ x, z, w, d, colors: [a, b], lightSwitch?, tileSize? }` | The menu shows the number of entries as "rooms", hallways included. |
 | `rugs` | `{ x, z, w, d, color }` | Decoration only. |
 | `walls` | `{ x, z, w, d }` | At least the outer walls: they define the house area, the yard and the path grid. Doorways are gaps. |
 | `blocks` | `{ x, z, w, h, d, color }` | Solid boxes: steps, counters, fridges. |
-| `exit` | `{ x, z, turn: 2 }` | The front door, in the +z wall. |
+| `exit` | `{ x, z, turn: 2 }` | The front door, in the +z wall. The gap in the wall is made automatically. |
 | `furniture` | `{ type, x, z, turn? }` | A key of `MODELS` in `src/furniture.js`. |
 | `hidingSpots` | same as `furniture` | Existing houses use `wardrobe`, `bed` and `sofa`. |
 | `messes` | `{ type: 'juice' or 'books', x, y, z, spill: { x, z } }` | `y` is the table top (0.8). `spill` must be reachable floor. |

@@ -62,6 +62,8 @@ const state = {
   homeowner: null,
   prompt: null,
   hint: null,
+  // In the yard, where the clock stands still.
+  outdoors: true,
   cameraHint: true,
   seconds: 0,
   noticed: false,

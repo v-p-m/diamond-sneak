@@ -7,7 +7,7 @@ import { toRect } from './floorplan.js';
 import { createPainting, PAINTING_WIDTH } from './paintings.js';
 
 export const WALL_HEIGHT = 2.6;
-const CAP_COLOR = 0x5b4257;
+export const CAP_COLOR = 0x5b4257;
 const BASEBOARD_COLOR = 0xffffff;
 const PAINTING_Y = 1.62;
 /** Furniture that is lower than this fits under the decorations. */

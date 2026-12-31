@@ -16,7 +16,7 @@ phase is finished, move it to **Done**.
 | 20 | Two people, new layouts | Done |
 | 21 | Two people in a night house | Done |
 | 22 | Two people on two floors | Done |
-| 23 | Walk in through the front door | Planned |
+| 23 | Walk in through the front door | Done |
 | 24 | Kicked out | Planned |
 | 25 | Street and car | Planned |
 | 26 | One connected journey | Planned |
@@ -24,9 +24,8 @@ phase is finished, move it to **Done**.
 
 ## Planned
 
-Phases 23 to 27 come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
+Phases 24 to 27, and phase 23 before them, come from an idea by a 7-year-old: open the door and walk into the house, leave with all the diamonds or get kicked out by the homeowner, and drive a car from house to house. The next house opens only after the one before it. Each phase can be played on its own.
 
-- **Phase 23, walk in through the front door:** The player starts in the yard, opens the door and walks in. The door shuts behind them, and opens again when all the diamonds are found. Walking out completes the house. The clock and the homeowner start when the player steps inside, so the stars stay fair. The yard needs collisions, and the camera has to work through the doorway.
 - **Phase 24, kicked out:** A caught player lands on the lawn with a funny animation, never a scary one, instead of seeing the "Caught!" dialog. The diamonds go back to their places, and the player can walk straight in again. In easy mode the player could keep the diamonds found so far.
 - **Phase 25, street and car:** A street with simple fronts of all the houses, and a car to get into, drive and park. The real house is loaded on arrival, one at a time, which keeps phones fast. The car goes where the player pushes, with keyboard, touch and game controller. No traffic and no damage, only a soft bounce at the edges. Split the street and the car into two phases if this grows too large.
 - **Phase 26, one connected journey:** "Play" starts on the street. Finishing a house opens the gate of the next one, with a small celebration and an arrow to it. Locked houses have a closed gate and a friendly sign. Saved progress carries over, and the house list stays in the menu for replays.
@@ -64,3 +63,4 @@ Ideas for later:
 20. **Phase 20:** Two more houses with two homeowners. House 12, neighbours: two halves joined by two doorways, with one person in each. They keep meeting at the doorway at the back, and while they chat the one at the front is free. House 13, follow the leader: both walk the same ring round the room in the middle, on opposite sides, and the player moves in the gap between them. New tests check that the neighbours meet and that the two on the ring stay apart in every mode.
 21. **Phase 21:** House 14, two people in a night house. Every room has a light switch, and the rounds of the two share the big room in the middle, where they meet and chat. With the light off there, the player can slip past both of them. New tests check in every mode that they chat in that room, and that the dark hides the player from both.
 22. **Phase 22:** House 15, two people on two floors. One lives downstairs and the other upstairs, and now and then each of them visits the other floor. They take turns on the stairs (`src/stairs-turns.js`): one waits a little way off while the other comes, and sometimes they chat there. The HUD shows one person for everybody on the other floor. New tests check in every mode that they pass at the stairs without getting stuck, and that the footprints and the HUD are right when both of them move between the floors.
+23. **Phase 23:** Walk in through the front door (`src/front-door.js`). The player starts in the yard, opens the door with E and walks in, and the door shuts behind them. The clock, the homeowners and the robots wait until then. With all the diamonds the door opens again, and walking out completes the house, so the "Escape!" action is gone. The fence, trees and bushes stop the player, the gate is shut, and the whole front wall fades with the door. New tests walk through the door of every house, and check that nobody sees a player who has just come in.

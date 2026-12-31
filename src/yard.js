@@ -1,5 +1,5 @@
 // The yard around the house: lawn, stepping stones, picket fence and plants.
-// Nobody can walk here, so none of it stops the player.
+// The player starts here. The fence, trees and bushes keep them on the lawn.
 
 import * as THREE from 'three';
 import { addBlock, mergeBlocks } from './blocks.js';
@@ -10,6 +10,11 @@ const MARGIN = { side: 3.6, back: 3.6, front: 4.6 };
 const MEADOW_SIZE = 260;
 const GATE_WIDTH = 1.9;
 const PATH_CLEARANCE = 1.4;
+// How far from the house the player starts.
+const SPAWN_DISTANCE = 2.9;
+// Half the width of what stops the player. The leaves are wider.
+const TREE_RADIUS = 0.45;
+const BUSH_RADIUS = 0.35;
 
 const PICKET = { width: 0.2, height: 0.72, depth: 0.06, spacing: 0.36 };
 const FENCE_COLOR = 0xffe9c7;
@@ -36,6 +41,12 @@ function createLawn(width, depth, y, materialOptions) {
   lawn.position.y = y;
   lawn.receiveShadow = true;
   return lawn;
+}
+
+/** Something that stops the player, however high they jump. */
+function createObstacle(minX, maxX, minZ, maxZ) {
+  const box = new THREE.Box3(new THREE.Vector3(minX, 0, minZ), new THREE.Vector3(maxX, Infinity, maxZ));
+  return { box };
 }
 
 /** Many copies of one shape, drawn together. `items` have { matrix, color }. */
@@ -98,6 +109,8 @@ function createFence({ minX, maxX, minZ, maxZ }, gateX) {
   addPiece(maxX, minZ, maxX, maxZ);
   addPiece(minX, maxZ, gate[0], maxZ);
   addPiece(gate[1], maxZ, maxX, maxZ);
+  // The gate is shut.
+  addPiece(gate[0], maxZ, gate[1], maxZ);
   fence.add(createCopies(createPicketGeometry(), pickets));
 
   const posts = [[minX, minZ], [maxX, minZ], [minX, maxZ], [maxX, maxZ], [gate[0], maxZ], [gate[1], maxZ]];
@@ -176,7 +189,8 @@ function scatter(from, to, spacing, random) {
 /**
  * `house` is the area of the house as { minX, maxX, minZ, maxZ }, and `door` is
  * the front door in its +z wall. Returns the area inside the fence as `area`,
- * and `trees` for the camera, which fades them like walls.
+ * `spawn` for the player, `solids` that stop the player, and `trees` for the camera,
+ * which fades them like walls.
  */
 export function createYard(house, door, groundColor) {
   const random = createRandom(4242);
@@ -203,6 +217,16 @@ export function createYard(house, door, groundColor) {
   const scenery = new THREE.Group();
   scenery.add(createFence(area, door.x), createPath(door.x, house.maxZ, area.maxZ, random));
 
+  const half = 0.1;
+  const solids = [
+    createObstacle(area.minX - half, area.maxX + half, area.minZ - half, area.minZ + half),
+    createObstacle(area.minX - half, area.maxX + half, area.maxZ - half, area.maxZ + half),
+    createObstacle(area.minX - half, area.minX + half, area.minZ, area.maxZ),
+    createObstacle(area.maxX - half, area.maxX + half, area.minZ, area.maxZ),
+  ];
+  const addObstacle = (x, z, radius) =>
+    solids.push(createObstacle(x - radius, x + radius, z - radius, z + radius));
+
   const trees = [];
   function addTree(x, z) {
     const object = createTree(random);
@@ -212,12 +236,15 @@ export function createYard(house, door, groundColor) {
     const materials = [];
     object.traverse(({ material }) => material && materials.push(material));
     trees.push({ materials, bounds: new THREE.Box3().setFromObject(object) });
+    // Nobody gets to the trees in the meadow.
+    if (x > area.minX && x < area.maxX && z > area.minZ && z < area.maxZ) addObstacle(x, z, TREE_RADIUS);
   }
   function addBush(x, z) {
     const bush = createBush(random);
     bush.position.set(x, 0, z);
     bush.rotation.y = random() * Math.PI * 2;
     scenery.add(bush);
+    addObstacle(x, z, BUSH_RADIUS);
   }
   const isOnPath = (x) => Math.abs(x - door.x) < PATH_CLEARANCE;
 
@@ -269,5 +296,5 @@ export function createYard(house, door, groundColor) {
     createCopies(new THREE.BoxGeometry(0.05, 0.2, 0.05).translate(0, -0.03, 0), stems),
   );
 
-  return { group, area, trees };
+  return { group, area, trees, solids, spawn: { x: door.x, z: house.maxZ + SPAWN_DISTANCE } };
 }

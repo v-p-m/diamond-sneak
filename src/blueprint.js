@@ -17,7 +17,7 @@ export const BOX_SIZE = 1.2;
 
 const BOX_HEIGHT = 0.8;
 const TABLE_HEIGHT = 0.8;
-// The front door never moves. The player starts one cell away from it.
+// The front door never moves. The player walks in through the cells in front of it.
 const DOOR_COLUMN = 2;
 const MAX_DIAMONDS = 10;
 const MAX_ROUTE = 8;

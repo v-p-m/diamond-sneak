@@ -39,7 +39,7 @@ Required wording:
 | [E] Hide | [E] Piiloudu |
 | [E] Leave Hiding | [E] Poistu piilosta |
 | [E] Mess up | [E] Sotke |
-| [E] Escape! | [E] Pakene! |
+| [E] Open the door | [E] Avaa ovi |
 | Caught! | Jäit kiinni! |
 | Level Complete! | Taso läpäisty! |
 | Try Again | Yritä uudelleen |

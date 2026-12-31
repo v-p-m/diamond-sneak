@@ -1,5 +1,5 @@
 // Decides what the E key does right now: hide, leave, mess up,
-// open a lock, switch off a light, take the stairs or escape.
+// open a lock, switch off a light, take the stairs or open the front door.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -10,7 +10,7 @@ const REACH = 1.1;
 const CHEST_HEIGHT = 1;
 
 /** `isStairsBusy` tells whether somebody else is on the stairs. */
-export function createInteractions({ house, player, diamonds, onEscape, isStairsBusy = () => false }) {
+export function createInteractions({ house, player, diamonds, isStairsBusy = () => false }) {
   const ray = new THREE.Ray();
   const nearest = new THREE.Vector3();
   const hit = new THREE.Vector3();
@@ -79,9 +79,14 @@ export function createInteractions({ house, player, diamonds, onEscape, isStairs
             target: end,
           };
     }
-    yield diamonds.allFound
-      ? { key: 'escape', bounds: house.exit.bounds, run: onEscape }
-      : { key: 'needDiamonds', bounds: house.exit.bounds, run: null };
+    // With all the diamonds the door is open, and walking out needs no key.
+    if (!diamonds.allFound) yield { key: 'needDiamonds', bounds: house.exit.bounds, run: null };
+  }
+
+  /** In the yard there is only the front door. */
+  function* outdoorOptions() {
+    const { exit } = house;
+    if (!exit.isOpen) yield { key: 'openDoor', bounds: exit.bounds, run: () => exit.open(), target: exit };
   }
 
   return {
@@ -94,21 +99,22 @@ export function createInteractions({ house, player, diamonds, onEscape, isStairs
     /**
      * What the player can do here: a text key, and `run` to do it. `run` is
      * null when there is only something to tell. `target` is the object
-     * that would be used, if any. Returns null if nothing is near.
+     * that would be used, if any. Returns null if nothing is near. `outdoors` is
+     * true until the player has walked in.
      */
-    current() {
+    current({ outdoors = false } = {}) {
       if (player.climbing) return null;
       if (hidingSpot) return { key: 'leaveHiding', run: leave };
       let best = null;
       let bestDistance = REACH;
-      for (const option of options()) {
+      for (const option of outdoors ? outdoorOptions() : options()) {
         const distance = distanceTo(option.bounds);
         if (distance < bestDistance) {
           best = option;
           bestDistance = distance;
         }
       }
-      return best ?? (diamonds.allFound ? { key: 'goToDoor', run: null } : null);
+      return best ?? (diamonds.allFound && !outdoors ? { key: 'goToDoor', run: null } : null);
     },
   };
 }

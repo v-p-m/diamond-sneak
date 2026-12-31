@@ -263,6 +263,7 @@ export function render(state) {
   elements.hudKey.setAttribute('aria-label', t(state.hasKey ? 'keyFound' : 'keyMissing'));
   renderHomeowner(state);
   setContent(elements.hudTime, { icon: 'timer' }, ` ${formatTime(state.seconds)}`);
+  elements.hudTime.classList.toggle('hud-time-waiting', state.outdoors);
   elements.pauseButton.setAttribute('aria-label', t('pause'));
   // Without a picture there is nothing to pause, only a way out.
   elements.pauseButton.hidden = state.webglFailed;
@@ -312,7 +313,7 @@ export function render(state) {
   elements.updateButton.disabled = state.updating;
 }
 
-const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', escape: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown' };
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown' };
 
 /** The round button next to the sneak and jump buttons. */
 function renderTouchAction({ prompt }, touch) {

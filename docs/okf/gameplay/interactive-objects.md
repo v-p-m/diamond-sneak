@@ -29,7 +29,7 @@ To add a new kind, follow [add an interactive object](../guides/add-an-interacti
 
 # Diamonds
 
-Picked up by touching, without E. A diamond floats 0.6 m above its `y`, and must be within 0.6 m sideways and between the player's feet and head. That is why one on a 1.5 m block cannot be taken from the floor. When the last is found, the door sound plays and the `escape` action replaces `needDiamonds`.
+Picked up by touching, without E. A diamond floats 0.6 m above its `y`, and must be within 0.6 m sideways and between the player's feet and head. That is why one on a 1.5 m block cannot be taken from the floor. When the last is found, the door sound plays and the front door opens.
 
 # Hiding spots
 
@@ -52,4 +52,9 @@ The kind name doubles as the sound name in [audio](../interface/audio.md).
 
 # Exit
 
-The front door offers `escape` only when every diamond is found. It calls `onEscape`, which ends the level.
+`createFrontDoor()` in `src/front-door.js` makes the door, and `cutDoorway()` the gap in the wall of the layout.
+
+- In the yard, `current({ outdoors: true })` offers only `openDoor`. The leaf swings into the house, away from the player.
+- `isInside()` is true 1.6 m from the door, where the leaf can shut without touching the player. `src/game.js` then shuts it and starts the house.
+- Until every diamond is found, the door says `needDiamonds`. After that it opens by itself, and `isOutside()` ends the level through `onEscape`.
+- An open door has an empty `box` and `isOpen`, so the player and the light of the homeowner pass. The homeowner never walks out: path finding still treats it as a wall.

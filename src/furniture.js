@@ -57,21 +57,11 @@ function createTable() {
   return model;
 }
 
-function createDoor() {
-  const model = new THREE.Group();
-  addBlock(model, WHITE, [1.5, 2.25, 0.36], [0, 1.125, 0]);
-  addBlock(model, 0xff5d5d, [1.2, 2.05, 0.42], [0, 1.025, 0]);
-  addBlock(model, 0xbfeaff, [0.7, 0.45, 0.44], [0, 1.55, 0]);
-  addBlock(model, GOLD, [0.12, 0.12, 0.52], [0.45, 1, 0]);
-  return model;
-}
-
 const MODELS = {
   wardrobe: createWardrobe,
   bed: createBed,
   sofa: createSofa,
   table: createTable,
-  door: createDoor,
 };
 
 /**

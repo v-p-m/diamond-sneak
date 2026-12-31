@@ -6,8 +6,9 @@
 // 1 faces +x, 2 faces -z and 3 faces -x.
 //
 // Rules for a fair house:
-// - The front door is in the +z wall with the spawn point in front of it,
-//   because the player and the camera start out looking towards -z.
+// - The front door is in the +z wall with the spawn point straight in front of it,
+//   because the player and the camera start out in the yard, looking towards -z.
+//   Keep the floor free between them. The gap in the wall is made automatically.
 // - The patrol never looks at the spawn point, also in hard mode, where the light
 //   reaches 5.8 metres.
 // - A house of up to 20 x 14 metres keeps the shadows sharp.
@@ -78,7 +79,7 @@ export const LEVELS = [
       { x: -6.8, z: -4.8, w: 1.2, h: 0.8, d: 1.2, color: 0xff5d5d },
       { x: -5.6, z: -4.8, w: 1.2, h: 1.5, d: 1.2, color: 0xffd43b },
     ],
-    // The front door sits inside the wall behind the starting point.
+    // The front door sits inside the wall behind the spawn point.
     exit: { x: -5, z: 6.15, turn: 2 },
     furniture: [
       { type: 'table', x: -1.5, z: -4.2 },

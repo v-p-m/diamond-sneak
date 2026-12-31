@@ -110,6 +110,7 @@ describe('in the browser', { skip }, () => {
 
   test('the daily challenge gives a badge, but no stars and no next house', async () => {
     await click('#btn-challenge');
+    await walkIn();
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
     assert.equal(await getIcon('#hud-house'), 'medal');
     assert.equal(await game.evaluate(`document.querySelectorAll('#controls-hint kbd').length`), 5);
@@ -124,10 +125,33 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  const press = (type, ...codes) =>
+    game.evaluate(`for (const code of ${JSON.stringify(codes)}) {
+      window.dispatchEvent(new KeyboardEvent('${type}', { code, bubbles: true, cancelable: true }));
+    }`);
+  const isInYard = `document.getElementById('hud-time').classList.contains('hud-time-waiting')`;
+  const isDoorPrompt = `(() => {
+    const { hidden, disabled } = document.getElementById('btn-prompt');
+    return !hidden && !disabled;
+  })()`;
+
+  /** From the yard through the front door, with the keyboard. */
+  async function walkIn() {
+    await game.waitFor(isInYard);
+    await press('keydown', 'KeyW');
+    await game.waitFor(isDoorPrompt);
+    assert.match(await getText('hud-time'), /0:00/);
+    await press('keydown', 'KeyE');
+    await press('keyup', 'KeyE');
+    await game.waitFor(`!${isInYard}`);
+    await press('keyup', 'KeyW');
+  }
+
   LEVELS.forEach(({ diamonds, upstairs }, index) => {
     const total = diamonds.length + (upstairs?.diamonds.length ?? 0);
     test(`house ${index + 1} starts and runs`, async () => {
       await click(index === 0 ? '#btn-play' : '#btn-next');
+      await walkIn();
       // The clock only moves when frames are drawn without errors.
       await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
       assert.match(await getText('hud-diamonds'), new RegExp(`0/${total}$`));
@@ -174,6 +198,7 @@ describe('in the browser', { skip }, () => {
     await build('wall', [6, 5]);
     await game.resize();
     await click('#btn-builder-play');
+    await walkIn();
     await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
     assert.equal(await getIcon('#hud-house'), 'hammer');
     assert.match(await getText('hud-house'), / 1$/);
@@ -184,6 +209,26 @@ describe('in the browser', { skip }, () => {
     await click('#btn-complete-menu');
     assert.equal(await countDiamonds(), 1);
     assert.equal(await countSaves(), 0);
+    assert.deepEqual(game.errors, []);
+  });
+
+  test('walking out with all the diamonds finishes the house', async () => {
+    // One diamond, straight ahead of the front door.
+    await game.resize({ width: 800, height: 900 });
+    await build('diamond', [5, 2]);
+    await build('diamond', [2, 7]);
+    assert.equal(await countDiamonds(), 1);
+    await game.resize();
+    await click('#btn-builder-play');
+    await walkIn();
+    await press('keydown', 'KeyW');
+    await game.waitFor(`document.getElementById('hud-diamonds').textContent.includes('1/1')`);
+    await press('keyup', 'KeyW');
+    assert.equal(await game.evaluate(`document.getElementById('dialog-complete').open`), false);
+    await press('keydown', 'KeyS');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    await press('keyup', 'KeyS');
+    await click('#btn-complete-menu');
     await click('#btn-builder-menu');
     assert.deepEqual(game.errors, []);
   });
@@ -210,7 +255,7 @@ describe('in the browser', { skip }, () => {
     await click('#btn-play');
     // The first touch shows the controls.
     await tap({ x: 420, y: 200, id: 9 });
-    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    await game.waitFor(`!document.getElementById('touch-controls').hidden`);
     assert.equal(await isHidden('touch-controls'), false);
     assert.equal(await isHidden('consent-banner'), true);
 
@@ -256,10 +301,14 @@ describe('in the browser', { skip }, () => {
     await click('#btn-pause');
     await click('#btn-pause-menu');
     await click('#house-list button');
-    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:00')`);
+    await walkIn();
+    // Back from the keyboard to the touch controls.
+    await touch('touchStart', { x: 420, y: 150, id: 9 });
+    await touch('touchEnd');
+    await game.waitFor(`!document.getElementById('touch-controls').hidden`);
     assert.equal(await game.evaluate(isShown('.touch-action')), false);
 
-    // The wardrobe is straight to the right of the start.
+    // The wardrobe is straight to the right of the front door.
     const stick = await getBox('.stick');
     const walking = { x: stick.x + stick.width - 5, y: stick.y + stick.height / 2, id: 1 };
     const looking = { x: 420, y: 150, id: 2 };
@@ -413,7 +462,7 @@ describe('in the browser', { skip }, () => {
     await press(LEFT);
     assert.equal(await getFocus(), 'btn-play');
     await press(A);
-    await game.waitFor(`document.getElementById('hud-time').textContent.includes('0:01')`);
+    await game.waitFor(isInYard);
     assert.equal(await isHidden('touch-controls'), true);
     await press(START);
     assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), true);

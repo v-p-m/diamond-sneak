@@ -1289,6 +1289,11 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* In the yard the clock has not started yet. */
+.hud-time-waiting {
+  opacity: 0.6;
+}
+
 /* A key of the keyboard, or a button of a game controller. */
 kbd {
   display: inline-grid;

@@ -20,7 +20,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
 
 ## How to play
 
-1. Collect all the diamonds in the house.
+1. You start in the yard. Open the front door and walk in. It shuts behind you, and
+   only then do the clock and the homeowner start. Collect all the diamonds in the
+   house.
 2. Stay out of the light on the floor: that is what the homeowner can see. It
    is blue when all is calm, yellow when the homeowner is off to check a mess
    or a noise, and turns red when you are spotted. Sneaking gives you more time
@@ -50,7 +52,8 @@ sleepy homeowner spots you. Nothing scary, no violence.
      stairs mean that the homeowner is coming. Noise is also heard through the floor.
      In the house where two people live on two floors, there is one person at the top
      of the screen for everybody who is on the other floor.
-7. When you have every diamond, escape through the front door.
+7. When you have every diamond, the front door opens again. Walk out to finish the
+   house.
 
 Every house has three stars: one for escaping, one if the homeowner never sees
 you, not even for a moment, and one for beating the target time. The menu shows
@@ -111,7 +114,7 @@ three modes. They all earn the same stars.
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump | Space | **Jump** button | A / ✕ |
-| Hide, mess up, unlock, switch off a light, take the stairs, escape | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
+| Open the front door, hide, mess up, unlock, switch off a light, take the stairs | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
 | Look around | Drag | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
@@ -158,6 +161,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
   collision code. The test fails if a diamond, key, door, hiding spot, mess or
   light switch is out of reach, if a route goes through furniture, or if the
   homeowner sees the starting point.
+- **Front door:** it leads into every house and out again, nobody sees a player who has
+  just walked in, and the fence keeps the player in the yard.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.
@@ -167,7 +172,7 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
 - **Logic:** collision, sight, noise, two homeowners, stairs, touch controls, game controllers, the camera, settings, texts, and saving only
   after the player agrees.
 - **Browser:** the built game is opened in headless Chromium, every house is
-  started, a new house is built with the mouse, and a house is played with many fingers and a
+  entered through its front door, a new house is built with the mouse, and a house is played with many fingers and a
   game controller. This is skipped if there is no `chromium` command. Set `CHROMIUM` to
   use another one. Port 4173 must be free, so stop `npm run preview` first.
 
@@ -217,6 +222,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/game.js` | 3D scene and frame loop |
 | `src/levels.js` | The houses, as plain data |
 | `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
+| `src/front-door.js` | The front door, and the gap for it in the wall |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |

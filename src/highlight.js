@@ -58,6 +58,23 @@ const DRAWINGS = {
     context.closePath();
     context.fill();
   },
+  /** An open door. */
+  door(context) {
+    context.fillStyle = INK;
+    context.fillRect(42, 30, 44, 66);
+    context.fillStyle = '#ff5d5d';
+    context.beginPath();
+    context.moveTo(42, 30);
+    context.lineTo(70, 42);
+    context.lineTo(70, 104);
+    context.lineTo(42, 96);
+    context.closePath();
+    context.fill();
+    context.fillStyle = '#ffd43b';
+    context.beginPath();
+    context.arc(62, 72, 4.5, 0, Math.PI * 2);
+    context.fill();
+  },
   /** A moon: make it dark. */
   light(context) {
     context.fillStyle = '#5b4bc4';

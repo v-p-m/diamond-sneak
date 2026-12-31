@@ -25,7 +25,7 @@ Diamond Sneak is a static single-page game: vanilla JavaScript modules, bundled 
 | Persistence | `storage.js`, `progress.js`, `challenge.js`, `wardrobe.js`, `settings.js`, `updater.js` | Do not touch page elements or three.js. |
 | 3D game | `game.js` | Owns the renderer, the scene and the frame loop. Reports to `main.js` through callbacks only. |
 | Level data | `levels.js` | Plain data, no three.js import. |
-| House building | `house.js`, `walls.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
+| House building | `house.js`, `walls.js`, `front-door.js`, `furniture.js`, `yard.js`, `paintings.js`, `lighting.js` | Turn one level into 3D objects and collision boxes. |
 | Actors | `player.js`, `ai.js`, `meetings.js`, `stairs-turns.js`, `chat.js`, `robots.js`, with `character.js`, `faces.js`, `outfits.js` | Move and animate. |
 | Senses and space | `vision.js`, `noise.js`, `floorplan.js`, `routes.js`, `storeys.js`, `physics.js` | Sight, hearing, path finding, storeys, collision. |
 | Things to use | `interactions.js`, `highlight.js`, `diamonds.js`, `hiding.js`, `outline.js`, `peek.js`, `messes.js`, `locks.js`, `lights.js`, `squeaks.js`, `stairs.js` | See [interactive objects](../gameplay/interactive-objects.md) and [house mechanics](../gameplay/house-mechanics.md). |

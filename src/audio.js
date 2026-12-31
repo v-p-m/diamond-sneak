@@ -132,6 +132,11 @@ const SOUNDS = {
     }
     tone({ wave: 'triangle', from: 220, to: 420, at: 0.22, duration: 0.35, volume: 0.3 * volume });
   },
+  // A soft thump and a click.
+  doorClose: ({ volume }) => {
+    tone({ from: 150, to: 60, duration: 0.16, volume: 0.6 * volume });
+    noise({ from: 2200, to: 900, q: 3, at: 0.1, duration: 0.05, volume: 0.45 * volume });
+  },
   lightSwitch: ({ volume }) => {
     noise({ from: 3000, to: 1200, q: 2, duration: 0.05, volume: 0.6 * volume });
     tone({ from: 520, to: 180, at: 0.03, duration: 0.25, volume: 0.3 * volume });
