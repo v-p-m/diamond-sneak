@@ -21,10 +21,26 @@ phase is finished, move it to **Done**.
 | 25 | Street and car | Done |
 | 26 | One connected journey | Done |
 | 27 | Car extras | Done |
+| 28 | Town streets | Planned |
+| 29 | Town buildings | Planned |
+| 30 | Café and park | Planned |
+| 31 | Townspeople | Planned |
+| 32 | Traffic | Planned |
 
 ## Planned
 
-All the planned phases are done.
+Phases 28-32 turn the street into a small, colourful town. These rules hold for all of them:
+
+- Only one real house is in memory at a time. The town has simple fronts, as now.
+- Everything is made in code, with no outside assets. Signs use pictures instead of words, so that they work in both languages.
+- Nobody chases the player outdoors, so there are no hiding spots there.
+- The town has to run smoothly with software WebGL too. Measure it in each phase.
+
+1. **Phase 28: Town streets.** A grid of streets replaces the one long road: three streets with five houses each, the street of the player's own houses, and cross streets between them. Crossings get zebra stripes and simple traffic signs. All the houses face the same way, because the camera looks over a low near side. Lots are left free for phases 29 and 30. The arrows find the way through the grid, and the celebration at the gate, the shadows and the check for being at the next house work on every street, not only on the main road. Tests drive from each house to the next one and to every own house, and check that the car and the player stay on the streets. Measure the speed before and after, because a compact town has more in view than one long road.
+2. **Phase 29: Town buildings.** Colourful buildings that cannot be entered fill the free lots: townhouses, a small block of flats, a bakery and a flower shop. They are light to draw, they stop the player, and they fade when they are in front of the camera. They have no gate, number or arrow, so that they are easy to tell from the houses to visit.
+3. **Phase 30: Café and park.** A café on a corner that the player can walk into, with patio tables, striped umbrellas and a pastry counter, and a small park with a fountain, benches and trees. Both are landmarks that help to find the way, and the car stays out of them.
+4. **Phase 31: Townspeople.** A few friendly people stroll on the pavements or sit at the café, and wave at the player. They never chase anybody, and they never block the way of the player or the car.
+5. **Phase 32: Traffic.** One or two slow cars drive round the blocks, and stop politely for the player, on foot or in the car. The car of the player bounces softly off them, which is new, because until now it only knows the edges of the roads. Tests check that nobody gets stuck.
 
 New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
