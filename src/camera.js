@@ -1,9 +1,11 @@
-// Third-person camera: drag to look around, scroll or pinch to zoom. A game
-// controller turns it through steer().
+// Third-person camera: drag to look around, with a finger or any mouse button, or
+// just move a mouse that is locked, see src/mouse-lock.js. Scroll or pinch to zoom.
+// A game controller turns it through steer().
 // Anything that blocks the view of the player turns see-through.
 
 import * as THREE from 'three';
 import { createFader } from './fading.js';
+import { isLockedTo } from './mouse-lock.js';
 import { getCameraSpeed } from './settings.js';
 import { onRelease } from './touch.js';
 
@@ -12,6 +14,8 @@ const START = { yaw: 0, pitch: 0.65, distance: 7.5 };
 const PITCH_RANGE = [0.15, 1.35];
 const DISTANCE_RANGE = [3.5, 12];
 const DRAG_SPEED = 0.006;
+// Slower, because a locked mouse turns the camera all the time.
+const LOCKED_SPEED = 0.003;
 const ZOOM_SPEED = 0.0012;
 // For a stick that is pushed all the way, per second.
 const STICK_YAW_SPEED = 2.6;
@@ -47,18 +51,33 @@ export function createCameraRig(canvas) {
     glideGoal = null;
     distance = THREE.MathUtils.clamp(distance * factor, ...DISTANCE_RANGE);
   };
+  /** Turn by a movement in pixels. */
+  const look = (x, y, pixelSpeed) => {
+    dragged += Math.hypot(x, y);
+    if (dragged > TAP_WOBBLE) used = true;
+    const speed = pixelSpeed * getCameraSpeed();
+    turn(x * speed, y * speed);
+  };
+  const isLockedMouse = (event) => event.pointerType === 'mouse' && isLockedTo(canvas);
   const fingerGap = () => {
     const [a, b] = pointers.values();
     return Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
   };
 
   canvas.addEventListener('pointerdown', (event) => {
-    if (pointers.size === 2) return;
+    if (pointers.size === 2 || isLockedMouse(event)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     // Keeps the drag going when the pointer leaves the canvas.
-    canvas.setPointerCapture(event.pointerId);
+    // Browsers refuse it while the mouse is locked.
+    if (!isLockedTo(canvas)) canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
+    if (isLockedMouse(event)) {
+      // The place of a locked mouse stays the same. An older drag is over.
+      pointers.delete(event.pointerId);
+      look(event.movementX, event.movementY, LOCKED_SPEED);
+      return;
+    }
     const last = pointers.get(event.pointerId);
     if (!last) return;
     const next = { x: event.clientX, y: event.clientY };
@@ -69,11 +88,7 @@ export function createCameraRig(canvas) {
       return;
     }
     pointers.set(event.pointerId, next);
-    const [x, y] = [next.x - last.x, next.y - last.y];
-    dragged += Math.hypot(x, y);
-    if (dragged > TAP_WOBBLE) used = true;
-    const speed = DRAG_SPEED * getCameraSpeed();
-    turn(x * speed, y * speed);
+    look(next.x - last.x, next.y - last.y, DRAG_SPEED);
   });
   onRelease(canvas, (pointerId) => {
     if (pointerId === null) pointers.clear();

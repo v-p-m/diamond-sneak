@@ -1,5 +1,9 @@
 # Update log
 
+## 2027-01-01
+
+* **Update**: A click [locks the mouse](interface/input.md) to the picture, `src/mouse-lock.js`, and the settings have a camera mode, `cameraMode`.
+
 ## 2026-12-31
 
 * **Update**: The [car](gameplay/player-movement.md) steers with its front wheels and drives in curves, instead of turning on the spot.

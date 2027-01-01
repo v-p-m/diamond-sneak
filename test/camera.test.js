@@ -11,6 +11,7 @@ let controls;
 let rig;
 beforeEach(() => {
   globalThis.window = new EventTarget();
+  globalThis.document = { pointerLockElement: null };
   setSetting('camera', 5);
   parts = Object.fromEntries(['stick', 'knob', 'sneak', 'jump'].map((name) => [name, new FakeElement()]));
   const root = new FakeElement();
@@ -35,6 +36,34 @@ test('the camera speed changes how far a drag turns', () => {
   const usual = drag(1, 100);
   setSetting('camera', 10);
   assert.ok(Math.abs(drag(1, 100) - 2 * usual) < 1e-9);
+});
+
+test('a locked mouse turns the camera without a button, and a finger still drags', () => {
+  const move = (movementX) =>
+    send(canvas, 'pointermove', { pointerId: 1, pointerType: 'mouse', clientX: 0, clientY: 0, movementX, movementY: 0 });
+  const start = rig.yaw;
+  move(100);
+  assert.equal(rig.yaw, start);
+  document.pointerLockElement = canvas;
+  move(100);
+  assert.ok(rig.yaw < start);
+  assert.equal(rig.used, true);
+  assert.ok(drag(2, 100) > 0);
+});
+
+test('the right mouse button drags the camera when the mouse is not locked', () => {
+  const mouse = { pointerId: 1, pointerType: 'mouse', button: 2, clientY: 0 };
+  const start = rig.yaw;
+  send(canvas, 'pointerdown', { ...mouse, clientX: 0 });
+  send(canvas, 'pointermove', { ...mouse, clientX: 100 });
+  const turned = rig.yaw;
+  assert.ok(turned < start);
+  send(window, 'pointerup', mouse);
+  send(canvas, 'pointermove', { ...mouse, clientX: 200 });
+  assert.equal(rig.yaw, turned);
+  const menu = new Event('contextmenu', { cancelable: true });
+  canvas.dispatchEvent(menu);
+  assert.equal(menu.defaultPrevented, true);
 });
 
 test('a tap does not count as using the camera, but a drag and a pinch do', () => {

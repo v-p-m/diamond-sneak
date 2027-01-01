@@ -7,6 +7,7 @@ generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T18:56:30Z" }
 sources:
   - { resource: "repository file src/input.js", last_modified: "2026-12-30T17:24:43Z" }
   - { resource: "repository file src/touch.js", last_modified: "2026-12-30T17:24:43Z" }
+  - { resource: "repository file src/mouse-lock.js" }
   - { resource: "repository file src/camera.js", last_modified: "2026-12-30T18:16:34Z" }
   - { resource: "repository file src/ui.js", last_modified: "2026-12-30T18:47:26Z" }
   - { resource: "git commit d72dee5" }
@@ -17,6 +18,16 @@ sources:
 # Keyboard
 
 `BINDINGS` in `src/input.js` uses physical key codes, so WASD stays in place on every keyboard layout. Quick taps on jump and interact are remembered until the next frame. Interact fires once per press, so holding E does not hide and leave in turns. Pause keys are handled in `src/ui.js`, not here.
+
+# Mouse
+
+`src/mouse-lock.js` locks the mouse when the canvas is clicked, and `src/camera.js` turns by `movementX` and `movementY` while it is locked. Dragging with any button works when it is not, also in lock mode: the browser refuses a new lock for a moment after Escape.
+
+- `canLockMouse()` in `src/main.js` is the only rule for when the lock is allowed: while playing, not with touch, and only if the `cameraMode` setting is `lock`. Every `render()` frees the mouse when it is not allowed, so a new dialog needs no code for it, only a state that the rule knows.
+- The lock stays on from the street into a house, and while a caught player is thrown out, because no dialog opens there.
+- The browser takes the Escape that frees the mouse, so that one does not pause.
+- `getMouseLook()` in `src/ui.js` gives `drag`, `lock` or `locked`, which picks the texts `look-<state>` and `hint-look-<state>`.
+- `setPointerCapture()` throws while the mouse is locked.
 
 # Touch
 

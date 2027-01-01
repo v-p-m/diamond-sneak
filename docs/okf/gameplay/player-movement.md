@@ -56,4 +56,4 @@ They differ on purpose:
 
 # Camera
 
-`createCameraRig()` in `src/camera.js` orbits the player: drag to turn, wheel or pinch to zoom (3.5 to 12 m). Upright phones get a wider view. `reset()` returns to yaw 0, looking towards -z. The player also spawns facing -z, which is why every front door belongs in the +z wall. Objects between camera and player [fade](../architecture/rendering.md).
+`createCameraRig()` in `src/camera.js` orbits the player: drag or move a [locked mouse](../interface/input.md) to turn, wheel or pinch to zoom (3.5 to 12 m). Upright phones get a wider view. `reset()` returns to yaw 0, looking towards -z. The player also spawns facing -z, which is why every front door belongs in the +z wall. Objects between camera and player [fade](../architecture/rendering.md).

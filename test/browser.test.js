@@ -394,6 +394,65 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
+  test('a click locks the mouse to the picture, and every dialog frees it', async () => {
+    const isLocked = `document.pointerLockElement?.matches('.game-view canvas') ?? false`;
+    const mouse = (type, button) =>
+      game.send('Input.dispatchMouseEvent', { type, x: 240, y: 100, button, clickCount: 1 });
+    const clickPicture = async (button = 'left') => {
+      await mouse('mousePressed', button);
+      await mouse('mouseReleased', button);
+    };
+    const waitABit = () => new Promise((resolve) => setTimeout(resolve, 300));
+    const hintHas = (text) => `/${text}/.test(document.getElementById('controls-hint').textContent)`;
+
+    await click('#house-list button');
+    await game.waitFor(hintHas('Lock Camera|Lukitse kamera'));
+    await clickPicture('right');
+    await waitABit();
+    assert.equal(await game.evaluate(isLocked), false);
+    await clickPicture();
+    await game.waitFor(isLocked);
+    await game.waitFor(hintHas('Free Cursor|Vapauta hiiri'));
+
+    await press('keydown', 'KeyP');
+    await game.waitFor(`document.getElementById('dialog-pause').open && !document.pointerLockElement`);
+    await click('#btn-resume');
+    await clickPicture();
+    await game.waitFor(isLocked);
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open && !document.pointerLockElement`);
+    await click('#btn-play-again');
+
+    // Drag mode never locks.
+    await click('#btn-pause');
+    await click('#btn-pause-settings');
+    await click('#btn-camera-mode');
+    assert.match(await getText('btn-camera-mode'), /Drag|Raahaus/);
+    await click('#btn-settings-done');
+    await click('#btn-resume');
+    await game.waitFor(hintHas('Look|Katso'));
+    await clickPicture();
+    await waitABit();
+    assert.equal(await game.evaluate(isLocked), false);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+
+    // The dialog also fits on a low screen with this button in it.
+    await game.resize({ width: 568, height: 320 });
+    await click('#btn-settings');
+    for (const language of [1, 2]) {
+      const extra = await game.evaluate(`(() => {
+        const dialog = document.getElementById('dialog-settings');
+        return [dialog.scrollHeight - dialog.clientHeight, dialog.scrollWidth - dialog.clientWidth];
+      })()`);
+      assert.deepEqual(extra, [0, 0], `language ${language}`);
+      await click('#screen-menu [data-action="toggle-language"]');
+    }
+    await click('#btn-settings-done');
+    await game.resize();
+    assert.deepEqual(game.errors, []);
+  });
+
   test('the pause dialog needs no scrolling on phones', async () => {
     await click('#house-list button');
     await click('#btn-pause');
@@ -499,6 +558,7 @@ describe('in the browser', { skip }, () => {
     assert.equal(await getKnob(), knob);
     await touch('touchEnd', walking);
     assert.equal(await getKnob(), 'translate(0%, 0%)');
+    assert.equal(await game.evaluate('document.pointerLockElement'), null);
     await click('.hud .btn-round');
     assert.deepEqual(game.errors, []);
   });
@@ -648,7 +708,11 @@ describe('in the browser', { skip }, () => {
     assert.equal(await isHidden('btn-settings-update'), false);
     assert.equal(await isHidden('update-notice'), false);
 
-    // Everything fits on a small phone on its side, also with the longest answer.
+    // Everything fits on a small phone on its side, also with the longest answer and
+    // the button that only players with a mouse see.
+    await press('keydown', 'ShiftLeft');
+    await press('keyup', 'ShiftLeft');
+    assert.equal(await isHidden('btn-camera-mode'), false);
     for (const language of [1, 2]) {
       await click('#screen-menu [data-action="toggle-language"]');
       const extra = await game.evaluate(`(() => {
@@ -723,6 +787,7 @@ describe('in the browser', { skip }, () => {
     assert.equal(await countOpenHouses(), LEVELS.length);
     assert.equal(await getText('challenge-badges'), ' 1');
     assert.equal(await game.evaluate(`document.getElementById('setting-music').value`), '3');
+    assert.equal(await game.evaluate(`document.getElementById('btn-camera-mode').dataset.mode`), 'drag');
     assert.equal(await game.evaluate(`document.querySelector('[data-kind="car"] .item:nth-child(2)').ariaPressed`), 'true');
     // The house that the player built.
     await click('#btn-builder');

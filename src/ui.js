@@ -4,7 +4,7 @@ import { bindBuilder, renderBuilder } from './builder-ui.js';
 import { applyTranslations, getLanguage, hasText, t } from './i18n.js';
 import { createIcon, fillIcons, setContent, splitKeys } from './icons.js';
 import { LEVELS } from './levels.js';
-import { SETTINGS } from './settings.js';
+import { CAMERA_MODES, SETTINGS } from './settings.js';
 import { onPress } from './touch.js';
 import { WARDROBE } from './wardrobe.js';
 
@@ -51,6 +51,7 @@ const elements = {
   outfits: byId('dialog-outfits'),
   outfitsHint: byId('outfits-hint'),
   settings: byId('dialog-settings'),
+  cameraModeButton: byId('btn-camera-mode'),
   settingsButton: byId('btn-settings'),
   settingsVersion: byId('settings-version'),
   checkUpdateButton: byId('btn-check-update'),
@@ -130,6 +131,10 @@ export function bindActions(actions) {
     // Lets the player hear the new volume.
     if (name === 'effects') input.addEventListener('change', () => actions.clickSound());
   });
+  elements.cameraModeButton.addEventListener('click', () => {
+    const { mode } = elements.cameraModeButton.dataset;
+    actions.changeSetting('cameraMode', CAMERA_MODES.find((other) => other !== mode));
+  });
   onClick('btn-update', actions.update);
   onClick('btn-settings-update', actions.update);
   onClick('btn-check-update', actions.checkForUpdate);
@@ -169,6 +174,8 @@ export function bindActions(actions) {
   });
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    // This Escape only frees the mouse. Most browsers do not even report it.
+    if (event.code === 'Escape' && document.pointerLockElement) return;
     if (event.code === 'KeyP' && elements.pause.open && !elements.settings.open) {
       actions.resume();
     } else if ((event.code === 'KeyP' || event.code === 'Escape') && !document.querySelector('dialog[open]')) {
@@ -210,6 +217,7 @@ export function render(state) {
   applyTranslations();
   const touch = state.controls === 'touch';
   document.documentElement.dataset.controls = state.controls;
+  document.documentElement.dataset.look = getMouseLook(state);
 
   document.querySelectorAll('[data-action="toggle-language"]').forEach((button) => {
     // The button names the language it switches to, in that language.
@@ -334,10 +342,17 @@ function renderTouchAction({ prompt }, touch) {
 
 const CONTROLS_HINTS = { keyboard: 'controls', touch: 'controlsTouch', gamepad: 'controlsGamepad' };
 
+/** How the mouse turns the camera now: 'drag', 'lock' (after a click) or 'locked'. */
+function getMouseLook({ settings, mouseLocked }) {
+  if (mouseLocked) return 'locked';
+  return settings.cameraMode;
+}
+
 /** The keys and what they do, each pair in an element that stays on one line. */
-function renderControlsHint({ controls, padLabels, driving }) {
+function renderControlsHint(state) {
+  const { controls, padLabels, driving } = state;
   const key = CONTROLS_HINTS[controls];
-  const pairs = t(driving ? `${key}Car` : key, padLabels).split(' · ');
+  const pairs = t(driving ? `${key}Car` : key, { ...padLabels, look: t(`look-${getMouseLook(state)}`) }).split(' · ');
   while (elements.controlsHint.children.length > pairs.length) elements.controlsHint.lastChild.remove();
   while (elements.controlsHint.children.length < pairs.length) elements.controlsHint.append(createSpan('control'));
   pairs.forEach((pair, index) => setContent(elements.controlsHint.children[index], ...splitKeys(pair)));
@@ -376,6 +391,10 @@ function renderSettings(state) {
     input.style.setProperty('--filled', (settings[name] - min) / (max - min));
     output.textContent = settings[name];
   });
+  // Fingers always drag.
+  elements.cameraModeButton.hidden = state.controls === 'touch';
+  elements.cameraModeButton.dataset.mode = settings.cameraMode;
+  elements.cameraModeButton.textContent = t(`cameraMode-${settings.cameraMode}`);
   setDialogOpen(elements.settings, settingsOpen);
 }
 
@@ -448,12 +467,14 @@ function renderHomeowner({ homeowner, onStreet }) {
   elements.hudHomeowner.setAttribute('aria-label', t(`homeowner-${place}${count > 1 ? '-both' : ''}`));
 }
 
-function renderTutorialHint({ hint, controls, padLabels, webglFailed }) {
+function renderTutorialHint(state) {
+  const { hint, controls, padLabels, webglFailed } = state;
   const shown = hint !== null && !webglFailed;
   elements.tutorialHint.hidden = !shown;
   if (!shown) return;
-  // Such as hint-move-touch. The plain text is for the keyboard.
-  const ownKey = `${hint}-${controls}`;
+  // Such as hint-move-touch or hint-look-locked. The plain text is for the keyboard
+  // and a mouse that drags.
+  const ownKey = `${hint}-${controls === 'keyboard' ? getMouseLook(state) : controls}`;
   const text = t(hasText(ownKey) ? ownKey : hint, padLabels);
   setContent(elements.tutorialHint, { icon: 'bulb' }, ` ${text}`);
 }

@@ -18,7 +18,7 @@ sources:
 One `localStorage` entry, `diamond-sneak:save`, written by `save()` in `src/main.js`:
 
 ```json
-{ "language": "en", "unlockedLevel": 2, "stars": [3, 0, 0, 0, 0, 0, 0], "look": { "hat": "cap", "outfit": "classic", "car": "red" }, "mode": "normal", "challenge": { "badges": 3, "lastBadgeDay": 20818 }, "myHouses": [null, null, null], "settings": { "music": 10, "effects": 10, "camera": 5 } }
+{ "language": "en", "unlockedLevel": 2, "stars": [3, 0, 0, 0, 0, 0, 0], "look": { "hat": "cap", "outfit": "classic", "car": "red" }, "mode": "normal", "challenge": { "badges": 3, "lastBadgeDay": 20818 }, "myHouses": [null, null, null], "settings": { "music": 10, "effects": 10, "camera": 5, "cameraMode": "lock" } }
 ```
 
 Older saves may have `easyMode: true` instead of `mode`; `main.js` still reads it. Saves without `look`, or with an item that is unknown or still locked, get the first hat, outfit and car colour. Saves without a valid `challenge` start with no badges. `lastBadgeDay` counts days since 1970. `myHouses` holds a [blueprint](../levels/house-builder.md) for each house that the player has changed, and null for the others. `settings` is checked value by value in `src/settings.js`; what is wrong or missing keeps its start value.

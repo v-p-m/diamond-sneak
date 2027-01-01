@@ -10,6 +10,7 @@ import { bindGamepadMenu } from './gamepad-menu.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import { createMenuScene } from './menu-scene.js';
+import { createMouseLock } from './mouse-lock.js';
 import { startMusic, stopMusic } from './music.js';
 import * as myHouses from './my-houses.js';
 import * as progress from './progress.js';
@@ -82,6 +83,8 @@ const state = {
   webglFailed: false,
   // What the player uses: 'keyboard', 'touch' or 'gamepad'.
   controls: 'keyboard',
+  // Whether the mouse turns the camera without a button, see src/mouse-lock.js.
+  mouseLocked: false,
   // Open the game with ?debug in the address to get the debug button.
   debug: new URLSearchParams(window.location.search).has('debug'),
   outfitsOpen: false,
@@ -97,6 +100,13 @@ const state = {
 };
 
 const gamepad = createGamepad();
+const mouseLock = createMouseLock(ui.gameContainer, {
+  canLock: canLockMouse,
+  onChange: (locked) => {
+    state.mouseLocked = locked;
+    render();
+  },
+});
 // The house being played, as in src/levels.js.
 let layout = null;
 // Created when the first level starts, so the menu also works without WebGL.
@@ -105,6 +115,15 @@ let game = null;
 let menuScene = null;
 // Created when the outfits are opened. Stays null without WebGL.
 let wardrobeScene = null;
+
+/**
+ * Only while playing, so that the cursor is there for every dialog and menu. It may
+ * stay locked from the street into a house, and while a caught player is thrown out.
+ */
+function canLockMouse() {
+  const playing = state.screen === 'game' && !state.paused && !state.levelComplete && !state.webglFailed;
+  return playing && state.controls !== 'touch' && settings.usesMouseLock();
+}
 
 /** Whether the results have a button to the next house. */
 const hasNextLevel = () => !state.challenge && state.myHouse === null && progress.hasNextLevel(state.level);
@@ -118,6 +137,7 @@ function getWayOut() {
 }
 
 function render() {
+  if (!canLockMouse()) mouseLock.release();
   ui.render({
     ...state,
     version: CURRENT_VERSION,

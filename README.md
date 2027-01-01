@@ -141,7 +141,7 @@ modes, also in the middle of a house. They all earn the same stars.
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump, or sound the horn in the car | Space | **Jump** or **Horn** button | A / ✕ |
 | Open the front door, hide, mess up, unlock, switch off a light, take the stairs, get in and out of the car, go to a house, start the daily challenge at its flag | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
-| Look around | Drag | Drag the picture | Right stick |
+| Look around | Click the picture to lock the mouse, and move it. Or drag, also with the right button | Drag the picture | Right stick |
 | Zoom | Scroll | Pinch | LB and RB / L1 and R1 |
 | Pause | P or Escape, or the pause button | Pause button | Menu / Options |
 
@@ -151,7 +151,14 @@ four seconds, or as soon as the camera is moved. The speaker button turns the
 sound and the music off and on.
 
 **Settings** (the gear in the main menu, and in the pause dialog) has the volumes of the
-music and the sound effects, and the speed of the camera.
+music and the sound effects, the speed of the camera, and the camera mode of the mouse:
+
+- **Mouse Lock** (the usual one): a click on the picture locks the mouse, and then moving
+  it turns the camera. Escape frees the cursor, and so does every dialog and menu. While
+  the mouse is locked, pause with P. After Escape, a second Escape pauses.
+- **Drag:** the camera turns only while a mouse button is held down.
+
+The camera mode is hidden while touch is used, because fingers always drag.
 
 A controller also works in the menus: move with the left stick or the cross,
 choose with A / ✕ and go back with B / ○. Left and right move a slider. On the
@@ -258,7 +265,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
-| `src/camera.js`, `src/fading.js` | Third-person camera, and fading of things that block the view |
+| `src/camera.js`, `src/mouse-lock.js`, `src/fading.js` | Third-person camera, locking the mouse to the picture, and fading of things that block the view |
 | `src/menu-scene.js` | The living 3D picture behind the main menu, on tablets and computers |
 | `src/viewport.js` | Tells phones from bigger screens. Phones get a CSS background in the menu |
 | `src/settings.js` | Volumes and camera speed |

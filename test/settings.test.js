@@ -13,6 +13,7 @@ test('the game starts at full volume and the usual camera speed', () => {
   assert.equal(settings.getVolume('music'), 1);
   assert.equal(settings.getVolume('effects'), 1);
   assert.equal(settings.getCameraSpeed(), 1);
+  assert.equal(settings.usesMouseLock(), true);
 });
 
 test('music and effects have separate volumes, down to silence', () => {
@@ -22,14 +23,16 @@ test('music and effects have separate volumes, down to silence', () => {
 });
 
 test('saved settings are found again', () => {
-  settings.restoreSettings({ music: 3, effects: 0, camera: 10 });
-  assert.deepEqual(settings.getSettings(), { music: 3, effects: 0, camera: 10 });
+  const saved = { music: 3, effects: 0, camera: 10, cameraMode: 'drag' };
+  settings.restoreSettings(saved);
+  assert.deepEqual(settings.getSettings(), saved);
+  assert.equal(settings.usesMouseLock(), false);
   assert.equal(settings.getCameraSpeed(), 2);
 });
 
 test('wrong values in a save are ignored', () => {
   const start = settings.getSettings();
-  for (const wrong of [undefined, null, 'loud', { music: 11, effects: '5', camera: 0 }, { music: 2.5, other: 1 }]) {
+  for (const wrong of [undefined, null, 'loud', { music: 11, effects: '5', camera: 0 }, { music: 2.5, other: 1 }, { cameraMode: 'spin' }]) {
     settings.restoreSettings(wrong);
     assert.deepEqual(settings.getSettings(), start);
   }
