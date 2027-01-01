@@ -1,5 +1,6 @@
 // The car on the street. It goes where the player pushes, like the character on
-// foot, so nobody has to learn how to steer. It bounces softly off the edges of the
+// foot, so nobody has to learn how to steer. The front wheels turn first, and the car
+// follows them in a curve, like a real one. It bounces softly off the edges of the
 // road, and nothing ever breaks.
 
 import * as THREE from 'three';
@@ -10,12 +11,17 @@ export const CAR_SIZE = { length: 3.4, width: 1.9 };
 export const MAX_SPEED = 11;
 const ACCELERATION = 9;
 const BRAKING = 15;
-const TURN_RATE = 4;
-// Turning needs some speed, but a parked car also gets going in any direction.
-const FULL_TURN_SPEED = 3;
-const SLOWEST_TURN = 0.4;
+// How eagerly the car turns towards the push, and the fastest turn in radians a second.
+const TURN_EAGERNESS = 5;
+const FASTEST_TURN = 2.8;
+// The car turns as if it had at least this speed, so that it never gets stuck against
+// an edge.
+const SLOWEST_TURN_SPEED = 3.5;
 // How much of the speed is left on the way round a sharp bend.
-const BEND_SPEED = 0.3;
+const BEND_SPEED = 0.5;
+// A push farther behind than this is a U-turn, which goes round on the roomier side.
+const U_TURN = 2.5;
+const U_TURN_ROOM = 5;
 
 // A slower touch is not a bounce.
 const BOUNCE_SPEED = 1.5;
@@ -23,11 +29,20 @@ const BOUNCINESS = 0.5;
 // Lost in a bounce straight against an edge. A slanting one takes less.
 const BOUNCE_LOSS = 0.85;
 const BOUNCE_FADE_RATE = 5;
-// The car starts to turn along an edge from this far.
-const EDGE_DISTANCE = 0.5;
+// The car turns along an edge little by little from this far.
+const EDGE_DISTANCE = 1.2;
 
 const WHEEL_RADIUS = 0.38;
-const MOST_STEERING = 0.5;
+// Between the front and the back wheels.
+const WHEELBASE = 2.1;
+// How far the front wheels turn, and how fast, in radians.
+const MOST_STEERING = 0.75;
+const STEERING_RATE = 5;
+// The room for a turned wheel in the sides of the car, along its length.
+const WHEEL_ARCH = 0.9;
+// The body leans outwards in a bend, by this much in the fastest one.
+const MOST_LEAN = 0.06;
+const LEAN_RATE = 8;
 // The motor goes "putt" once for this many metres.
 const PUTT_DISTANCE = 1.6;
 const SEAT = { height: 0.42, back: 0.3 };
@@ -54,14 +69,19 @@ export function createCarModel() {
   const body = new THREE.Group();
   // White here, and coloured by its material.
   const paint = new THREE.Group();
-  addBlock(paint, WHITE, [width, 0.42, length], [0, 0.52, 0]);
+  // The lower part is narrow at the wheels, so that they are seen to turn.
+  addBlock(paint, WHITE, [0.96, 0.42, length], [0, 0.52, 0]);
+  addBlock(paint, WHITE, [width, 0.42, WHEELBASE - WHEEL_ARCH], [0, 0.52, 0]);
+  const bumper = (length - WHEELBASE - WHEEL_ARCH) / 2;
+  for (const end of [-1, 1]) addBlock(paint, WHITE, [width, 0.42, bumper], [0, 0.52, (end * (length - bumper)) / 2]);
   // The bonnet, the boot and the doors leave room for the player in the middle.
-  addBlock(paint, WHITE, [width, 0.3, 1.1], [0, 0.86, length / 2 - 0.55]);
-  addBlock(paint, WHITE, [width, 0.3, 0.7], [0, 0.86, -length / 2 + 0.35]);
+  // From above, the front wheels are seen beside the narrow bonnet.
+  addBlock(paint, WHITE, [1.2, 0.22, 1.1], [0, 0.9, length / 2 - 0.55]);
+  addBlock(paint, WHITE, [width, 0.22, 0.9], [0, 0.9, -length / 2 + 0.45]);
   for (const side of [-1, 1]) {
     addBlock(paint, WHITE, [0.16, 0.3, 1.6], [side * (width / 2 - 0.08), 0.86, 0]);
-    addBlock(body, WHITE, [0.04, 0.12, length - 0.3], [side * (width / 2 + 0.01), 0.62, 0]);
-    addBlock(body, YELLOW, [0.36, 0.24, 0.08], [side * 0.62, 0.82, length / 2 + 0.02]);
+    addBlock(body, WHITE, [0.04, 0.12, WHEELBASE - WHEEL_ARCH], [side * (width / 2 + 0.01), 0.62, 0]);
+    addBlock(body, YELLOW, [0.3, 0.24, 0.08], [side * 0.43, 0.82, length / 2 + 0.02]);
     addBlock(body, 0xd63a4a, [0.36, 0.2, 0.08], [side * 0.62, 0.82, -length / 2 - 0.02]);
     // The frame of the windscreen.
     addBlock(body, WHITE, [0.08, 0.5, 0.08], [side * 0.82, 1.24, 0.66]);
@@ -82,7 +102,7 @@ export function createCarModel() {
   const wheels = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([side, end]) => {
     // The outer group steers, and the inner one rolls.
     const mount = new THREE.Group();
-    mount.position.set(side * (width / 2 - 0.08), WHEEL_RADIUS, end * 1.05);
+    mount.position.set(side * (width / 2 - 0.08), WHEEL_RADIUS, (end * WHEELBASE) / 2);
     const wheel = new THREE.Group();
     const tyre = new THREE.Mesh(
       new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.3, 14).rotateZ(Math.PI / 2),
@@ -120,7 +140,9 @@ export function createCar(areas) {
   const { position } = object;
   let heading = 0;
   let speed = 0;
+  // The angle of the front wheels, to the left when positive.
   let steering = 0;
+  let lean = 0;
   let rolled = 0;
   // Seconds left of the hop.
   let hop = 0;
@@ -153,13 +175,38 @@ export function createCar(areas) {
     return best;
   }
 
-  /** Whether an edge is close in the direction of a push along one axis. */
-  function isAtEdge(axis, push) {
-    if (push === 0) return false;
+  /** How much of a push along one axis is left near an edge: 1 is all, and 0 none. */
+  function getFreeShare(axis, push) {
+    if (push === 0) return 0;
     const ahead = { x: position.x, z: position.z };
     ahead[axis] += Math.sign(push) * EDGE_DISTANCE;
     const road = findRoad(ahead);
-    return Math.hypot(road.x - ahead.x, road.z - ahead.z) > 1e-6;
+    const missing = Math.hypot(road.x - ahead.x, road.z - ahead.z);
+    return 1 - Math.min(missing / EDGE_DISTANCE, 1);
+  }
+
+  /** How far the car could move sideways, to its left (1) or right (-1). */
+  function getRoom(side) {
+    const x = position.x + Math.cos(heading) * side * U_TURN_ROOM;
+    const z = position.z - Math.sin(heading) * side * U_TURN_ROOM;
+    const road = findRoad({ x, z });
+    return U_TURN_ROOM - Math.hypot(road.x - x, road.z - z);
+  }
+
+  /** The turn that is left to the direction { x, z }, to the left when positive. */
+  function getTurnTo({ x, z }) {
+    const turn = shortestTurn(Math.atan2(x, z) - heading);
+    if (Math.abs(turn) < U_TURN) return turn;
+    // Go on to the same side once the wheels have turned.
+    const side = Math.abs(steering) > 0.1 ? Math.sign(steering) : Math.sign(getRoom(1) - getRoom(-1));
+    return side === 0 || side === Math.sign(turn) ? turn : turn + side * 2 * Math.PI;
+  }
+
+  function placeWheels() {
+    wheels.forEach(({ mount, wheel, steers }) => {
+      wheel.rotation.x = rolled / WHEEL_RADIUS;
+      if (steers) mount.rotation.y = steering;
+    });
   }
 
   function place() {
@@ -199,6 +246,10 @@ export function createCar(areas) {
     get speed() {
       return speed;
     },
+    /** The angle of the front wheels in radians, to the left when positive. */
+    get steering() {
+      return steering;
+    },
     /** Where the player sits. */
     get seat() {
       return {
@@ -214,11 +265,14 @@ export function createCar(areas) {
       heading = turn;
       speed = 0;
       steering = 0;
+      lean = 0;
+      body.rotation.z = 0;
       bounce.x = 0;
       bounce.z = 0;
       hop = 0;
       body.position.y = 0;
       place();
+      placeWheels();
     },
 
     honk() {
@@ -229,22 +283,35 @@ export function createCar(areas) {
     /** Drive for one frame. `push` is a direction of the world, at most 1 long. */
     update(delta, push) {
       // Along an edge the car turns with the road instead of pushing against it.
-      const x = isAtEdge('x', push.x) ? 0 : push.x;
-      const z = isAtEdge('z', push.z) ? 0 : push.z;
+      const x = push.x * getFreeShare('x', push.x);
+      const z = push.z * getFreeShare('z', push.z);
       const strength = Math.hypot(x, z);
+      const turnSpeed = Math.max(speed, SLOWEST_TURN_SPEED);
       let goalSpeed = 0;
-      let left = 0;
+      let goalSteering = 0;
       if (strength > 0.05) {
-        left = shortestTurn(Math.atan2(x, z) - heading);
-        const rate = TURN_RATE * THREE.MathUtils.clamp(speed / FULL_TURN_SPEED, SLOWEST_TURN, 1);
-        heading += THREE.MathUtils.clamp(left, -rate * delta, rate * delta);
+        const left = getTurnTo({ x, z });
+        const goalRate = THREE.MathUtils.clamp(left * TURN_EAGERNESS, -FASTEST_TURN, FASTEST_TURN);
+        goalSteering = THREE.MathUtils.clamp(
+          Math.atan((goalRate * WHEELBASE) / turnSpeed),
+          -MOST_STEERING,
+          MOST_STEERING,
+        );
         goalSpeed = MAX_SPEED * strength * Math.max(Math.cos(left), BEND_SPEED);
       }
       speed = approach(speed, goalSpeed, (goalSpeed > speed ? ACCELERATION : BRAKING) * delta);
+      steering = approach(steering, goalSteering, STEERING_RATE * delta);
 
+      // The car follows its front wheels. It does not turn when it stands still.
+      const turnRate = speed > 0
+        ? THREE.MathUtils.clamp((Math.tan(steering) * turnSpeed) / WHEELBASE, -FASTEST_TURN, FASTEST_TURN)
+        : 0;
+      heading = shortestTurn(heading + turnRate * delta);
+      // The back wheels only roll forwards, so the middle of the car also moves sideways.
+      const sideways = (turnRate * WHEELBASE) / 2;
       const velocity = {
-        x: Math.sin(heading) * speed + bounce.x,
-        z: Math.cos(heading) * speed + bounce.z,
+        x: Math.sin(heading) * speed + Math.cos(heading) * sideways + bounce.x,
+        z: Math.cos(heading) * speed - Math.sin(heading) * sideways + bounce.z,
       };
       position.x += velocity.x * delta;
       position.z += velocity.z * delta;
@@ -259,12 +326,10 @@ export function createCar(areas) {
       const puttsBefore = Math.floor(rolled / PUTT_DISTANCE);
       rolled += speed * delta;
       if (Math.floor(rolled / PUTT_DISTANCE) !== puttsBefore) playSound('putt', { speed: speed / MAX_SPEED });
-      const goalSteering = THREE.MathUtils.clamp(left, -MOST_STEERING, MOST_STEERING);
-      steering += (goalSteering - steering) * (1 - Math.exp(-10 * delta));
-      wheels.forEach(({ mount, wheel, steers }) => {
-        wheel.rotation.x = rolled / WHEEL_RADIUS;
-        if (steers) mount.rotation.y = steering;
-      });
+      const goalLean = MOST_LEAN * (turnRate / FASTEST_TURN) * Math.min(speed / (MAX_SPEED * BEND_SPEED), 1);
+      lean += (goalLean - lean) * (1 - Math.exp(-LEAN_RATE * delta));
+      body.rotation.z = -lean;
+      placeWheels();
     },
   };
 }

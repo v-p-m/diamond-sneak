@@ -29,7 +29,7 @@ Jump height is why climbing works in two steps: the houses use a 0.8 m block nex
 
 # The car
 
-`src/car.js` uses the same push as the player on foot, from `getPushDirection()` in `src/physics.js`: the car turns towards it and drives, up to `MAX_SPEED` (11 m/s). It is only kept inside a list of rectangles, the roads, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where roads meet. The jump control sounds the horn, once for each press. A fast hit bounces, and within `EDGE_DISTANCE` (0.5 m) of an edge the push against it is ignored, which makes the car turn along the road. `player.ride()` seats the player, and `player.spawn()` ends it.
+`src/car.js` uses the same push as the player on foot, from `getPushDirection()` in `src/physics.js`: the car turns towards it and drives, up to `MAX_SPEED` (11 m/s). The front wheels turn first, up to `MOST_STEERING`, and the car follows them in a curve, so it never turns on the spot. A U-turn goes round on the roomier side of the road. It is only kept inside a list of rectangles, the roads, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where roads meet. The jump control sounds the horn, once for each press. A fast hit bounces, and within `EDGE_DISTANCE` (1.2 m) of an edge the push against it fades away, which makes the car turn along the road. `player.ride()` seats the player, and `player.spawn()` ends it.
 
 # Collision
 

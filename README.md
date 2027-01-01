@@ -92,8 +92,8 @@ twists are:
 **Play** starts on the street, in front of the newest open house. Walk in through its
 open gate, or press E there. When you finish a house, **Next House** takes you back to the
 street, where the gate of the next house swings open. Walk to the car and get in, push in
-the direction where you want to go, and follow the arrow. Stop in front of the house, get
-out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
+the direction where you want to go, and follow the arrow. The front wheels turn, and the
+car follows them in a curve. Stop in front of the house, get out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
 locked. The car bounces softly off the edges of the road, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 

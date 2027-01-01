@@ -34,8 +34,8 @@ const ARROW_COLOR = 0xff8a1f;
 const GUIDE = { height: 2.7, scale: 2.2 };
 // Behind the fence, on the way to the house.
 const INSIDE = { near: -0.15, far: -3 };
-// How close to the middle of the side street the car can turn there.
-const CORNER_REACH = 2.5;
+// This close to its middle, the car is on the side street, or can turn there.
+const CORNER_REACH = 3.7;
 // Moments of the celebration in seconds: the camera has reached the gate, the gate is
 // open, the camera turns back, and the player can go.
 const PARTY = { arrive: 0.9, open: 1.8, leave: 3.4, end: 4.2 };

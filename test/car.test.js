@@ -76,7 +76,8 @@ test('the car never leaves the road or gets stuck, wherever it is pushed', () =>
   for (const [push, axis, sign] of [[RIGHT, 'x', 1], [LEFT, 'x', -1]]) {
     drive(car, UP, 2, () => assertOnRoad(car));
     const before = car.position[axis];
-    drive(car, push, 2, () => assertOnRoad(car));
+    // Long enough for a U-turn first.
+    drive(car, push, 3, () => assertOnRoad(car));
     assert.ok((car.position[axis] - before) * sign > 5 || Math.min(before, 100 - before) < 8);
   }
 });
@@ -85,4 +86,53 @@ test('pushing slantwise against an edge drives along it', () => {
   const car = parkCar(20, 1.5);
   drive(car, { x: Math.SQRT1_2, z: -Math.SQRT1_2 }, 4);
   assert.ok(car.position.x > 35, `${car.position.x}`);
+});
+
+test('the front wheels turn first, and the car follows them in a curve', () => {
+  const car = parkCar(50, 7);
+  const before = car.heading;
+  car.update(STEP, UP);
+  assert.ok(car.steering > 0.1, 'the wheels turn at once');
+  assert.ok(Math.abs(car.heading - before) < 0.1, 'the car does not');
+  const { x } = car.position;
+  drive(car, UP, 0.7);
+  assert.ok(car.heading > before + 0.5);
+  assert.ok(car.position.x > x + 0.5, 'it goes forwards on the way round');
+});
+
+test('the wheels are straight again after a bend, without swinging from side to side', () => {
+  for (const fps of [20, 60]) {
+    const car = parkCar(10, 7);
+    const push = { x: 0.9, z: -0.3 };
+    let swings = 0;
+    let side = 0;
+    for (let frame = 0; frame < fps * 4; frame += 1) {
+      car.update(1 / fps, push);
+      const next = Math.abs(car.steering) > 0.03 ? Math.sign(car.steering) : side;
+      if (side !== 0 && next !== side) swings += 1;
+      side = next;
+    }
+    assert.ok(swings <= 1, `${swings} swings at ${fps} fps`);
+    assert.ok(Math.abs(car.steering) < 0.05);
+  }
+});
+
+test('a U-turn goes round on the roomier side of the road and fits on it', () => {
+  for (const z of [1.2, 7.8]) {
+    const car = parkCar(50, z);
+    drive(car, RIGHT, 1);
+    drive(car, LEFT, 0.4);
+    assert.equal(Math.sign(car.position.z - z), z < 4.5 ? 1 : -1);
+    drive(car, LEFT, 2, () => assertOnRoad(car));
+    assert.ok(Math.abs(Math.sin(car.heading) + 1) < 0.05, `${car.heading}`);
+  }
+});
+
+test('a car with its nose against the edge gets away in every direction', () => {
+  for (const push of [RIGHT, LEFT, { x: 0, z: 1 }]) {
+    const car = parkCar(50, 1.7, Math.PI);
+    drive(car, push, 2.5, () => assertOnRoad(car));
+    const moved = (car.position.x - 50) * push.x + (car.position.z - 1.7) * push.z;
+    assert.ok(moved > 3, `${moved} m`);
+  }
 });
