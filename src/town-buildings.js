@@ -81,6 +81,21 @@ function addSideWindows(parent, { width, depth, heights }) {
   }
 }
 
+/** Striped cloth over the windows of a wall at z = 0. */
+export function addAwning(parent, color, width) {
+  const stripe = width / AWNING.stripes;
+  const cloth = new THREE.Group();
+  cloth.position.set(0, AWNING.height, 0);
+  cloth.rotation.x = AWNING.tilt;
+  for (let index = 0; index < AWNING.stripes; index += 1) {
+    const x = -width / 2 + (index + 0.5) * stripe;
+    const shade = index % 2 === 0 ? color : WHITE;
+    addBlock(cloth, shade, [stripe, 0.08, AWNING.depth], [x, 0, AWNING.depth / 2]);
+    addBlock(cloth, shade, [stripe, 0.26, 0.07], [x, -0.12, AWNING.depth]);
+  }
+  parent.add(cloth);
+}
+
 /** What both shops have. The front wall is at z = 0, and the door is in the middle. */
 function createShop({ wall, height, awning, draw, signY }) {
   const shop = new THREE.Group();
@@ -94,17 +109,7 @@ function createShop({ wall, height, awning, draw, signY }) {
     addBlock(shop, GLASS.day, [3.2, 1.6, 0.12], [x, 1.45, 0.05]);
     addBlock(shop, WOOD, [3.5, 0.14, 0.4], [x, 0.5, 0.16]);
   }
-  const stripe = width / AWNING.stripes;
-  const cloth = new THREE.Group();
-  cloth.position.set(0, AWNING.height, 0);
-  cloth.rotation.x = AWNING.tilt;
-  for (let index = 0; index < AWNING.stripes; index += 1) {
-    const x = -width / 2 + (index + 0.5) * stripe;
-    const color = index % 2 === 0 ? awning : WHITE;
-    addBlock(cloth, color, [stripe, 0.08, AWNING.depth], [x, 0, AWNING.depth / 2]);
-    addBlock(cloth, color, [stripe, 0.26, 0.07], [x, -0.12, AWNING.depth]);
-  }
-  shop.add(cloth);
+  addAwning(shop, awning, width);
   addBlock(shop, STONE, [width, 0.08, -SHOP.z - EDGE.depth], [0, 0, (-SHOP.z - EDGE.depth) / 2]);
   addBlock(shop, STONE, [door, 0.14, 0.5], [0, 0.07, 0.25]);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), createPicture(192, 192, draw));
@@ -229,15 +234,15 @@ const KINDS = {
   [FLOWER_SHOP]: { create: createFlowerShop, z: SHOP.z, isShop: true },
 };
 
-/** Low boxes with flowers in front of a shop. */
-function createFlowerBoxes() {
+/** Low boxes with flowers along the pavement. */
+export function createFlowerBoxes(width = PLOT_WIDTH) {
   const boxes = new THREE.Group();
   const z = -EDGE.depth / 2;
-  addBlock(boxes, WOOD, [PLOT_WIDTH, EDGE.box, EDGE.depth], [0, EDGE.box / 2, z]);
-  addBlock(boxes, LEAVES, [PLOT_WIDTH - 0.2, 0.2, EDGE.depth - 0.16], [0, EDGE.box + 0.06, z]);
-  const count = 20;
+  addBlock(boxes, WOOD, [width, EDGE.box, EDGE.depth], [0, EDGE.box / 2, z]);
+  addBlock(boxes, LEAVES, [width - 0.2, 0.2, EDGE.depth - 0.16], [0, EDGE.box + 0.06, z]);
+  const count = Math.round((width / PLOT_WIDTH) * 20);
   for (let index = 0; index < count; index += 1) {
-    const x = ((index + 0.5) / count - 0.5) * (PLOT_WIDTH - 0.4);
+    const x = ((index + 0.5) / count - 0.5) * (width - 0.4);
     const color = FLOWER_COLORS[index % FLOWER_COLORS.length];
     addBlock(boxes, color, [0.2, 0.18, 0.2], [x, EDGE.box + 0.22, z + (index % 2 === 0 ? 0.1 : -0.1)]);
   }

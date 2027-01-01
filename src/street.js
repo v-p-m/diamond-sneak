@@ -9,6 +9,7 @@ import { createStreetGate, GATE_WIDTH } from './street-gate.js';
 import { createStreetHouse, FRONT_SIZE } from './street-house.js';
 import { createTownSigns } from './street-signs.js';
 import { createBakery, createTownBuilding } from './town-buildings.js';
+import { createTownPlace } from './town-places.js';
 import { PAVEMENT, PLOT_WIDTH, ROAD, TOWN } from './town.js';
 import { createBush, createLawn, createObstacle, createRandom, createTree, FENCE } from './yard.js';
 
@@ -106,12 +107,14 @@ function getMaterials(object) {
   return materials;
 }
 
-/** What lies on the ground, the hedges, the signs at the corners and the town buildings. */
+/** What lies on the ground, the hedges, the signs at the corners, the town buildings and the places. */
 function createStreets(random) {
   const group = new THREE.Group();
   const solids = [];
   const fadeable = [];
-  const { area, streets, crossStreets, blocks, freeLots, buildings } = TOWN;
+  const placeAreas = [];
+  const animations = [];
+  const { area, streets, crossStreets, blocks, buildings, places } = TOWN;
 
   function addStrip(color, { minX, maxX, minZ, maxZ }, y) {
     const strip = createLawn(maxX - minX, maxZ - minZ, y, { color });
@@ -225,14 +228,18 @@ function createStreets(random) {
     });
   });
 
-  // A free lot has a hedge without a gate, and a few low plants.
-  for (const { x, z } of freeLots) {
-    addHedge(x - PLOT_WIDTH / 2, x + PLOT_WIDTH / 2, z - depth, z);
-    for (const shift of [-4.6, -1.5, 1.7, 4.8]) {
-      const bush = createBush(random);
-      bush.position.set(x + shift + (random() - 0.5) * 1.5, 0, z - 2.5 - random() * 5);
-      roadside.add(bush);
+  for (const lot of places) {
+    const place = createTownPlace(lot, random);
+    roadside.add(place.scenery);
+    group.add(place.extra);
+    for (const part of place.parts) {
+      const bounds = new THREE.Box3().setFromObject(part);
+      group.add(mergeBlocks(part));
+      fadeable.push({ materials: getMaterials(part), bounds, faded: part.userData.faded });
     }
+    solids.push(...place.solids);
+    placeAreas.push(place.area);
+    animations.push(place.animate);
   }
   // The player cannot get past the front edge of a building that nobody can enter.
   for (const { kind, x, z } of buildings) {
@@ -268,7 +275,7 @@ function createStreets(random) {
     });
   });
   group.add(createTownSigns(signs));
-  return { group, solids, fadeable };
+  return { group, solids, fadeable, placeAreas, animations };
 }
 
 /**
@@ -276,8 +283,9 @@ function createStreets(random) {
  * the same colours and shapes. Returns the `group` to draw, `plots` with the `lot` of
  * src/town.js, the `gate`, its `gateSolid` while it is shut, the parking place `bay` and
  * the place of the `flag` of every house, the same as `myPlots` for the own houses,
- * `walkAreas` for the player and `driveAreas` for the car, `solids` that stop the player
- * on foot, and `fadeable` for the camera. The fence in `solids` has a gap at every gate.
+ * `walkAreas` of the streets and `placeAreas` of the café and the park for the player,
+ * `driveAreas` for the car, `solids` that stop the player on foot, and `fadeable` for the
+ * camera. The fence in `solids` has a gap at every gate.
  */
 export function buildStreet(levels, myLevels) {
   const { area, streets, crossStreets, houseLots, shopLots, myHouseLots } = TOWN;
@@ -289,7 +297,7 @@ export function buildStreet(levels, myLevels) {
   const group = new THREE.Group();
   const ground = createStreets(random);
   group.add(ground.group);
-  const { solids, fadeable } = ground;
+  const { solids, fadeable, placeAreas, animations } = ground;
 
   /** One house with its garden, gate, lamp and parking place. The fence is at `z`. */
   function addPlot(level, lot, { number, plateColor }) {
@@ -388,6 +396,7 @@ export function buildStreet(levels, myLevels) {
   return {
     group,
     walkAreas: [...streets, ...crossStreets],
+    placeAreas,
     // They cross each other, so the car fits from one to the next. It can be on the road
     // and on both pavements.
     driveAreas: [...streets, ...crossStreets].map(({ minX, maxX, minZ, maxZ }) => ({
@@ -400,6 +409,10 @@ export function buildStreet(levels, myLevels) {
     myPlots,
     solids,
     fadeable,
+    /** Move the water of the fountain. `time` in seconds. */
+    animate(time) {
+      animations.forEach((animate) => animate(time));
+    },
     /** Open the gates of the first houses, and shut the others. */
     setUnlocked(unlockedLevel) {
       plots.forEach(({ setOpen }, index) => setOpen(index < unlockedLevel ? 1 : 0));

@@ -14,11 +14,10 @@ const STREET_DISTANCE = 30;
 
 // Each street from left to right, and from the back to the front. A gap is a cross
 // street. Lots are for the next house of src/levels.js, for the next one that the player
-// has built, for a shop of src/levels.js, for a building that nobody can enter, or free.
-// The free ones are for a café and a park.
+// has built, for a shop of src/levels.js, for a building that nobody can enter, or for a
+// place to walk into from the street.
 const HOUSE = 'house';
 const MY_HOUSE = 'myHouse';
-const FREE = 'free';
 /** The same as `shop` of a level. */
 const BAKERY = 'bakery';
 /** The buildings of src/town-buildings.js. */
@@ -27,9 +26,12 @@ export const TOWN_BUILDINGS = {
   FLATS: 'flats',
   FLOWER_SHOP: 'flowerShop',
 };
+/** The places of src/town-places.js. The hedge between the two has a gap. */
+export const TOWN_PLACES = { CAFE: 'cafe', PARK: 'park' };
 const { TOWNHOUSES, FLATS, FLOWER_SHOP } = TOWN_BUILDINGS;
+const { CAFE, PARK } = TOWN_PLACES;
 const STREETS = [
-  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [FREE, FREE, FLATS]],
+  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [CAFE, PARK, FLATS]],
   [[HOUSE, HOUSE, HOUSE], [HOUSE, HOUSE, FLOWER_SHOP]],
   [[BAKERY, HOUSE, HOUSE], [HOUSE, HOUSE, HOUSE]],
   [[HOUSE, HOUSE, TOWNHOUSES], [HOUSE, HOUSE, HOUSE]],
@@ -48,7 +50,7 @@ const CORNER_REACH = 5.7;
  * and the fence of a street is at its `minZ`. `blocks` are between the cross streets, as
  * { minX, maxX }. Lots are { x, z }, the middle of their gate, or of their edge along the
  * street. `shopLots` has one for each `shop` of the levels. `buildings` are lots too, with
- * the `kind`.
+ * the `kind`, and so are `places`.
  */
 function createMap() {
   const blocks = STREETS[0].map((_, index) => {
@@ -68,15 +70,17 @@ function createMap() {
     minZ,
     maxZ,
   }));
-  const lots = { [HOUSE]: [], [MY_HOUSE]: [], [FREE]: [] };
+  const lots = { [HOUSE]: [], [MY_HOUSE]: [] };
   const shopLots = { [BAKERY]: null };
   const buildings = [];
+  const places = [];
   STREETS.forEach((street, row) =>
     street.forEach((block, column) =>
       block.forEach((use, index) => {
         const lot = { x: blocks[column].minX + (index + 0.5) * PLOT_WIDTH, z: streets[row].minZ };
         if (lots[use]) lots[use].push(lot);
         else if (use in shopLots) shopLots[use] = lot;
+        else if (Object.values(TOWN_PLACES).includes(use)) places.push({ ...lot, kind: use });
         else buildings.push({ ...lot, kind: use });
       }),
     ),
@@ -89,8 +93,8 @@ function createMap() {
     houseLots: lots[HOUSE],
     shopLots,
     myHouseLots: lots[MY_HOUSE],
-    freeLots: lots[FREE],
     buildings,
+    places,
   };
 }
 

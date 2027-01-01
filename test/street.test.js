@@ -23,7 +23,7 @@ const IDLE = { right: 0, forward: 0, sneak: false, jump: false, interact: false 
 const createRig = () => ({ yaw: 0, used: false, reset() {}, glideTo() {}, follow() {}, update() {} });
 
 describe('the street', () => {
-  const { driveAreas, walkAreas, plots, myPlots, solids, fadeable, group } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
+  const { driveAreas, walkAreas, placeAreas, plots, myPlots, solids, fadeable, group } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
   let player;
   let street;
   beforeEach(() => {
@@ -354,7 +354,7 @@ describe('the street', () => {
     assert.equal(visited.size, driveAreas.length);
   });
 
-  test('the player cannot walk off any street', () => {
+  test('the player cannot walk off any street, except into the café and the park', () => {
     // A step into an open gate, before the street notices it.
     const gateways = [...plots, ...myPlots].map(({ gate }) => (
       { minX: gate.min.x, maxX: gate.max.x, minZ: gate.min.z - 0.2, maxZ: gate.max.z }
@@ -368,7 +368,7 @@ describe('the street', () => {
         for (const controls of [{ forward: -1 }, towards, { ...towards, forward: -1, jump: true }, { ...towards, forward: 1 }]) {
           for (let count = 0; count < 400; count += 1) {
             if (press(controls) !== null) break;
-            assert.ok(isInAreas([...walkAreas, ...gateways], player.position), `${player.position.x}, ${player.position.z}`);
+            assert.ok(isInAreas([...walkAreas, ...placeAreas, ...gateways], player.position), `${player.position.x}, ${player.position.z}`);
           }
         }
       }
@@ -415,6 +415,108 @@ describe('the street', () => {
       assert.ok(look(z - 2, z - 12).every((opacity) => opacity < 0.5), kind);
       assert.ok(look(z + 8, z + 2).every((opacity) => opacity === 1), kind);
     }
+  });
+
+  describe('the café and the park', () => {
+    const [cafe, park] = TOWN.places;
+    /** Walk straight to { x, z }, seen from the gate of a place. */
+    function walkTo(place, x, z) {
+      const goal = { x: place.x + x, z: place.z + z };
+      const getWay = () => ({ x: goal.x - player.position.x, z: goal.z - player.position.z });
+      for (let time = 0; time < 12; time += STEP) {
+        const way = getWay();
+        const length = Math.hypot(way.x, way.z);
+        if (length < 0.2) return;
+        assert.equal(press({ right: way.x / length, forward: -way.z / length }), null);
+      }
+      assert.fail(`stuck at ${player.position.x - place.x}, ${player.position.z - place.z}, on the way to ${x}, ${z}`);
+    }
+
+    test('the player walks into the café, over to the park, round the fountain and out', () => {
+      start(1, 1);
+      player.spawn({ x: cafe.x, z: cafe.z + 1.3 });
+      walkTo(cafe, 0, -3);
+      walkTo(cafe, 0, -8.3);
+      for (const x of [-2.6, 2.6, 0]) walkTo(cafe, x, -8.4);
+      walkTo(cafe, 0, -5.2);
+      walkTo(cafe, 5.3, -5.2);
+      walkTo(cafe, 5.6, -4);
+      walkTo(cafe, 7.5, -3.1);
+      for (const [x, z] of [[-2.5, -3.3], [-2.5, -8.4], [2.5, -8.4], [2.5, -3.3], [0, -3.3], [0, 1.3]]) walkTo(park, x, z);
+      assert.ok(isInAreas(walkAreas, player.position));
+      assert.equal(getPrompt(), null);
+    });
+
+    test('a car parked in front of an entrance leaves room to walk in', () => {
+      for (const place of [cafe, park]) {
+        start(1, 1);
+        street.car.park({ x: place.x, z: place.z + 1.2, turn: Math.PI / 2 });
+        player.spawn({ x: place.x + 2.15, z: place.z + 2.8 });
+        walkTo(place, 2.15, -1);
+      }
+    });
+
+    test('the player gets nowhere else from there, and never gets stuck', () => {
+      let seed = 11;
+      const random = () => {
+        seed = (seed * 16807) % 2147483647;
+        return seed / 2147483647;
+      };
+      for (const place of [cafe, park]) {
+        start(1, 1);
+        // Visits every corner and jumps on the benches.
+        for (let turn = 0; turn < 500; turn += 1) {
+          if (turn % 10 === 0) player.spawn({ x: place.x, z: place.z - 1.5 });
+          const angle = random() * Math.PI * 2;
+          const from = player.position.clone();
+          const controls = { right: Math.cos(angle), forward: Math.sin(angle), jump: turn % 2 === 0 };
+          for (let count = 0; count < 45; count += 1) {
+            assert.equal(press(controls), null);
+            const { x, y, z } = player.position;
+            assert.ok(isInAreas([...walkAreas, ...placeAreas], { x, z }), `${x - place.x}, ${z - place.z}`);
+            assert.ok(y < 2.3, `${y} high`);
+          }
+          if (player.position.distanceTo(from) > 0.1) continue;
+          const around = [{ right: 1 }, { right: -1 }, { forward: 1 }, { forward: -1 }].some((way) => {
+            for (let count = 0; count < 10; count += 1) press(way);
+            return player.position.distanceTo(from) > 0.3;
+          });
+          assert.ok(around, `stuck at ${from.x - place.x}, ${from.z - place.z}`);
+        }
+      }
+    });
+
+    test('what hides the player in the café fades, and comes back outside', () => {
+      const camera = new THREE.PerspectiveCamera();
+      const fader = createFader(camera);
+      const roof = fadeable.find(({ bounds }) => bounds.containsPoint(new THREE.Vector3(cafe.x, 4, cafe.z - 8)));
+      const look = (z) => {
+        // As src/camera.js does on foot.
+        camera.position.set(cafe.x, 5.7, cafe.z + z + 6);
+        for (let count = 0; count < 60; count += 1) fader.update(STEP, [new THREE.Vector3(cafe.x, 0, cafe.z + z)], fadeable);
+        return roof.materials.map(({ opacity }) => opacity);
+      };
+      assert.ok(look(-8.3).every((opacity) => opacity < 0.5));
+      assert.ok(look(1.3).every((opacity) => opacity === 1));
+    });
+
+    test('the water of the fountain moves, and stays in the pool', () => {
+      const getDrops = () => {
+        const drops = street.scene.getObjectByName('drops');
+        const matrix = new THREE.Matrix4();
+        return Array.from({ length: drops.count }, (_, index) => {
+          drops.getMatrixAt(index, matrix);
+          return new THREE.Vector3().setFromMatrixPosition(matrix);
+        });
+      };
+      start(1, 1);
+      const before = getDrops();
+      for (let count = 0; count < 100; count += 1) {
+        press({});
+        for (const { x, y, z } of getDrops()) assert.ok(Math.hypot(x, z) < 1.5 && y > 0.3 && y < 2.6);
+      }
+      assert.ok(getDrops().some((drop, index) => drop.distanceTo(before[index]) > 0.1));
+    });
   });
 
   test('the flag starts the daily challenge, also at a locked house', () => {

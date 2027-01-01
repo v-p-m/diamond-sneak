@@ -13,7 +13,7 @@ const PATH_CLEARANCE = 1.4;
 // How far from the house the player starts.
 const SPAWN_DISTANCE = 2.9;
 // Half the width of what stops the player. The leaves are wider.
-const TREE_RADIUS = 0.45;
+export const TREE_RADIUS = 0.45;
 const BUSH_RADIUS = 0.35;
 
 const PICKET = { width: 0.2, height: 0.72, depth: 0.06, spacing: 0.36 };

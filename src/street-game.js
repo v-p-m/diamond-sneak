@@ -294,6 +294,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       seconds += delta;
       confetti.update(delta);
       flag.wave(time);
+      street.animate(time);
       if (partyTime !== null) {
         celebrate(delta, controls.right !== 0 || controls.forward !== 0 || controls.jump || controls.interact);
         player.update(delta, STAND_STILL, rig.yaw, walkSolids);
