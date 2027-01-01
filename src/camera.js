@@ -26,6 +26,8 @@ const TAP_WOBBLE = 8;
 const TARGET_HEIGHT = 1.2;
 // How quickly glideTo() gets there.
 const GLIDE_RATE = 3;
+// follow() waits for this long after the player has looked around, and then starts gently.
+const FOLLOW = { wait: 1.2, rate: 3, easeIn: 0.8 };
 
 export function createCameraRig(canvas) {
   const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 150);
@@ -39,16 +41,22 @@ export function createCameraRig(canvas) {
   // found out how to move the camera.
   let dragged = 0;
   let used = false;
-  // The distance to move to, or null.
-  let glideGoal = null;
+  // What to move to, some of { yaw, pitch, distance }.
+  let glide = {};
+  // Seconds since the player turned the camera, or null if not since glideTo().
+  let lookedAgo = null;
+  // How hard follow() pulls, from 0 to 1.
+  let pull = 0;
 
   const turn = (right, down) => {
+    lookedAgo = 0;
+    glide = { distance: glide.distance };
     yaw -= right;
     pitch = THREE.MathUtils.clamp(pitch + down, ...PITCH_RANGE);
   };
   const zoom = (factor) => {
     used = true;
-    glideGoal = null;
+    glide = { ...glide, distance: undefined };
     distance = THREE.MathUtils.clamp(distance * factor, ...DISTANCE_RANGE);
   };
   /** Turn by a movement in pixels. */
@@ -57,6 +65,10 @@ export function createCameraRig(canvas) {
     if (dragged > TAP_WOBBLE) used = true;
     const speed = pixelSpeed * getCameraSpeed();
     turn(x * speed, y * speed);
+  };
+  /** Turn a share of the shortest way to `goal`. */
+  const turnTowards = (goal, share) => {
+    yaw += Math.atan2(Math.sin(goal - yaw), Math.cos(goal - yaw)) * share;
   };
   const isLockedMouse = (event) => event.pointerType === 'mouse' && isLockedTo(canvas);
   const fingerGap = () => {
@@ -129,12 +141,31 @@ export function createCameraRig(canvas) {
 
     reset() {
       ({ yaw, pitch, distance } = START);
-      glideGoal = null;
+      glide = {};
+      lookedAgo = null;
+      pull = 0;
     },
 
-    /** Move closer or farther little by little, unless the player zooms. */
+    /**
+     * Move to some of { yaw, pitch, distance } little by little, unless the player turns
+     * the camera or zooms.
+     */
     glideTo(goal) {
-      glideGoal = goal;
+      glide = goal;
+      lookedAgo = null;
+      pull = 0;
+    },
+
+    /**
+     * Swing towards `goalYaw` for one frame, to stay behind a car. The player can look
+     * around freely. After that the camera comes back, but only while `isMoving`.
+     */
+    follow(delta, goalYaw, isMoving) {
+      // A finger that rests on the picture still holds the camera.
+      if (lookedAgo !== null) lookedAgo = pointers.size > 0 ? 0 : lookedAgo + delta;
+      const isFree = lookedAgo === null || (isMoving && lookedAgo >= FOLLOW.wait);
+      pull = isFree ? Math.min(pull + delta / FOLLOW.easeIn, 1) : 0;
+      turnTowards(goalYaw, 1 - Math.exp(-FOLLOW.rate * pull * delta));
     },
 
     resize(width, height) {
@@ -148,7 +179,10 @@ export function createCameraRig(canvas) {
 
     /** `fadeable` lists objects with `materials` and `bounds`. */
     update(delta, playerPosition, fadeable) {
-      if (glideGoal !== null) distance += (glideGoal - distance) * (1 - Math.exp(-GLIDE_RATE * delta));
+      const share = 1 - Math.exp(-GLIDE_RATE * delta);
+      if (glide.distance !== undefined) distance += (glide.distance - distance) * share;
+      if (glide.pitch !== undefined) pitch += (glide.pitch - pitch) * share;
+      if (glide.yaw !== undefined) turnTowards(glide.yaw, share);
       target.copy(playerPosition);
       target.y += TARGET_HEIGHT;
       direction.setFromSphericalCoords(1, Math.PI / 2 - pitch, yaw);

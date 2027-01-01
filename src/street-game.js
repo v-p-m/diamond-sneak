@@ -8,7 +8,6 @@ import { createArrow } from './blocks.js';
 import { createCar } from './car.js';
 import { createConfetti } from './confetti.js';
 import { createLighting } from './lighting.js';
-import { getPushDirection } from './physics.js';
 import { buildStreet, PLOT_WIDTH } from './street.js';
 import { createFlag } from './street-signs.js';
 
@@ -20,8 +19,11 @@ const GET_OUT_SPEED = 2;
 const GET_OUT_GAP = 0.5;
 // Where the player starts, seen from the gate.
 const START = { x: -3.2, z: 1.3 };
-// The camera sees more of the street from the car.
-const CAMERA_DISTANCE = { walking: 7.5, driving: 12 };
+// The camera sees more of the street from the car, from farther back and higher up. On
+// foot it is as in the houses, and looks at them.
+const CAMERA = { walking: { yaw: 0, pitch: 0.65, distance: 7.5 }, driving: { pitch: 0.6, distance: 12 } };
+// The camera swings back behind a car that is faster than this.
+const FOLLOW_SPEED = 0.5;
 // The area with shadows moves with the player in steps, so that they do not shimmer.
 const SHADOWS = { step: 8, reach: 32, minZ: -10, maxZ: 16, height: 7.6 };
 // Farther away than this, the player is on the street of the own houses.
@@ -40,7 +42,6 @@ const CORNER_REACH = 3.7;
 // open, the camera turns back, and the player can go.
 const PARTY = { arrive: 0.9, open: 1.8, leave: 3.4, end: 4.2 };
 
-const NOWHERE = { x: 0, z: 0 };
 const STAND_STILL = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 const { smoothstep } = THREE.MathUtils;
 
@@ -93,7 +94,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
   function getIn() {
     driving = true;
     done.drive = true;
-    rig.glideTo(CAMERA_DISTANCE.driving);
+    rig.glideTo(CAMERA.driving);
     playSound('carDoor');
   }
 
@@ -102,7 +103,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     done.park = true;
     car.park({ x: car.position.x, z: car.position.z, turn: car.heading });
     player.spawn({ x: car.position.x, z: car.solid.box.min.z - GET_OUT_GAP });
-    rig.glideTo(CAMERA_DISTANCE.walking);
+    rig.glideTo(CAMERA.walking);
     playSound('carDoor');
   }
 
@@ -115,7 +116,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
    */
   function getAction() {
     if (partyTime !== null) return null;
-    if (driving) return car.speed < GET_OUT_SPEED ? { key: 'getOut', run: getOut } : null;
+    if (driving) return Math.abs(car.speed) < GET_OUT_SPEED ? { key: 'getOut', run: getOut } : null;
     const { position } = player;
     const carDistance = car.solid.box.distanceToPoint(position);
     let best = carDistance < REACH.car ? { key: 'getIn', run: getIn } : null;
@@ -286,8 +287,10 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       if (driving) {
         // The press that opens the door does not drive yet.
         if (controls.jump && !hornHeld) car.honk();
-        car.update(delta, action ? NOWHERE : getPushDirection(controls, rig.yaw));
+        car.update(delta, action ? STAND_STILL : controls);
         player.ride(delta, car.seat, car.heading);
+        // Behind the rear bumper, also when the car backs up.
+        rig.follow(delta, car.heading + Math.PI, Math.abs(car.speed) > FOLLOW_SPEED);
       } else {
         player.update(delta, controls, rig.yaw, walkSolids);
       }

@@ -29,7 +29,15 @@ Jump height is why climbing works in two steps: the houses use a 0.8 m block nex
 
 # The car
 
-`src/car.js` uses the same push as the player on foot, from `getPushDirection()` in `src/physics.js`: the car turns towards it and drives, up to `MAX_SPEED` (11 m/s). The front wheels turn first, up to `MOST_STEERING`, and the car follows them in a curve, so it never turns on the spot. A U-turn goes round on the roomier side of the road. It is only kept inside a list of rectangles, the roads, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where roads meet. The jump control sounds the horn, once for each press. A fast hit bounces, and within `EDGE_DISTANCE` (1.2 m) of an edge the push against it fades away, which makes the car turn along the road. `player.ride()` seats the player, and `player.spawn()` ends it.
+`src/car.js` gets the same controls as the player on foot, but not the camera yaw: `forward` is the pedals and `right` the steering wheel, so the car drives along its own `heading`. It goes up to `MAX_SPEED` (11 m/s), or `MAX_REVERSE_SPEED` (4.5 m/s) backwards, when `speed` is negative. Braking is harder than `COASTING`.
+
+- The front wheels turn first, up to `MOST_STEERING`, and the car follows them in a curve, so it never turns on the spot. `FASTEST_TURN` makes the curve wider at speed, and `BEND_SPEED` slows the car down in it, so that a U-turn fits on the road.
+- Joysticks: `PEDAL_DEAD_ZONE` keeps a thumb that steers from backing up, and steering is gentle near the middle.
+- It is only kept inside a list of rectangles, the roads, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where roads meet.
+- A fast hit bounces. Within `EDGE_DISTANCE` (1.2 m) an edge slows down a car that drives against it, and turns its nose along the edge, like a guard rail. With turned wheels it still creeps (`CREEP_SPEED`), so it can always turn away. Straight against an edge it stops.
+- The jump control sounds the horn, once for each press. `player.ride()` seats the player, and `player.spawn()` ends it.
+
+`rig.follow()` keeps the camera behind the car. It waits `FOLLOW.wait` (1.2 s) after the player has turned the camera, also while a finger or button holds the picture, and comes back only while the car moves. Right after getting in it swings there at once. `rig.glideTo()` moves the camera farther back and higher up in the car. Getting out restores the view of the houses, looking towards -z. The distances are in `CAMERA` in `src/street-game.js`.
 
 # Collision
 

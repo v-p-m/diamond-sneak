@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 import './helpers/canvas-stub.js';
+import { steerTowards } from './helpers/drive.js';
 import { CAR_COLORS, createCar } from '../src/car.js';
 import { LEVELS } from '../src/levels.js';
 import { createNoise } from '../src/noise.js';
@@ -14,7 +15,7 @@ const STEP = 1 / 30;
 const IDLE = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 
 /** The camera is not needed, only the way that it looks. */
-const createRig = () => ({ yaw: 0, used: false, reset() {}, glideTo() {}, update() {} });
+const createRig = () => ({ yaw: 0, used: false, reset() {}, glideTo() {}, follow() {}, update() {} });
 
 describe('the street', () => {
   let player;
@@ -34,6 +35,14 @@ describe('the street', () => {
     }
     assert.fail(`waited too long, at ${player.position.x}, ${player.position.z}: ${getPrompt()}`);
   }
+  /** Drive towards { x, z } in the world until `isDone`. */
+  function steer(way, isDone, seconds = 40) {
+    for (let time = 0; time < seconds; time += STEP) {
+      if (isDone()) return;
+      press(steerTowards(street.car, way));
+    }
+    assert.fail(`drove too long, at ${player.position.x}, ${player.position.z}`);
+  }
   const start = (level, unlockedLevel) => street.start({ level, unlockedLevel });
 
   function getIn() {
@@ -47,7 +56,7 @@ describe('the street', () => {
     const { bay } = buildStreet(LEVELS, MY_HOUSE_FRONTS).plots[level - 1];
     const direction = Math.sign(bay.x - player.position.x);
     // Brakes in time.
-    hold({ right: direction }, () => (bay.x - player.position.x) * direction < 4);
+    steer({ x: direction, z: 0 }, () => (bay.x - player.position.x) * direction < 7);
     hold({}, () => getPrompt() === 'getOut');
     press({ interact: true });
     assert.equal(street.getStatus().driving, false);
@@ -157,13 +166,37 @@ describe('the street', () => {
     assert.equal(getPart('arrow').position.x, 0);
   });
 
+  test('the camera never turns the car, and follows it only while driving', (t) => {
+    const rig = createRig();
+    const follow = t.mock.method(rig, 'follow');
+    street = createStreetGame({ player, rig, levels: LEVELS, myLevels: MY_HOUSE_FRONTS });
+    start(1, 1);
+    press({});
+    assert.equal(follow.mock.callCount(), 0);
+    getIn();
+    const { heading } = street.car;
+    for (let count = 0; count < 60; count += 1) {
+      rig.yaw += 0.3;
+      press({ forward: 1 });
+    }
+    assert.ok(Math.abs(street.car.heading - heading) < 1e-9);
+    const [, yaw, isMoving] = follow.mock.calls.at(-1).arguments;
+    assert.ok(Math.abs(yaw - heading - Math.PI) < 1e-9);
+    assert.equal(isMoving, true);
+    hold({}, () => street.car.speed === 0);
+    press({});
+    assert.equal(follow.mock.calls.at(-1).arguments[2], false);
+  });
+
   test('nobody can get out of a car that goes fast', () => {
     start(1, 1);
     getIn();
-    for (let count = 0; count < 30; count += 1) press({ right: 1 });
-    assert.equal(getPrompt(), null);
-    press({ right: 1, interact: true });
-    assert.equal(street.getStatus().driving, true);
+    for (const forward of [1, -1]) {
+      for (let count = 0; count < 40; count += 1) press({ forward });
+      assert.equal(getPrompt(), null);
+      press({ forward, interact: true });
+      assert.equal(street.getStatus().driving, true);
+    }
   });
 
   const { side, driveAreas, walkAreas, myPlots } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
@@ -173,10 +206,10 @@ describe('the street', () => {
       street.start({ level: 1, unlockedLevel: 1, goal: 1 });
       const { bay } = myPlots[index];
       getIn();
-      hold({ right: -1 }, () => player.position.x < side.x + 3.5);
+      steer({ x: -1, z: 0 }, () => player.position.x < side.x + 8);
       hold({}, () => getPrompt() === 'getOut');
-      hold({ forward: 1 }, () => player.position.z < bay.z + 3);
-      if (index > 0) hold({ right: -1 }, () => player.position.x < bay.x + 4);
+      steer({ x: 0, z: -1 }, () => player.position.z < bay.z + 5);
+      if (index > 0) steer({ x: -1, z: 0 }, () => player.position.x < bay.x + 8);
       hold({}, () => getPrompt() === 'getOut');
       // The arrow over the car leads back to the goal by the side street.
       const { rotation } = getPart('guide');
@@ -218,7 +251,7 @@ describe('the street', () => {
       const angle = (seed / 2147483647) * Math.PI * 2;
       for (let count = 0; count < 30; count += 1) {
         const before = { ...car.position };
-        car.update(STEP, { x: Math.sin(angle), z: Math.cos(angle) });
+        car.update(STEP, steerTowards(car, { x: Math.sin(angle), z: Math.cos(angle) }));
         assert.ok(isOnRoad(), `${car.position.x}, ${car.position.z}`);
         // No jumps from one road to the other.
         assert.ok(Math.hypot(car.position.x - before.x, car.position.z - before.z) < 1);

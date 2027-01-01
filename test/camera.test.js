@@ -101,3 +101,63 @@ test('walking, looking, jumping and sneaking work at the same time', () => {
   send(window, 'touchend', { touches: [{ target: parts.stick }] });
   assert.equal(controls.forward, 1);
 });
+
+const STEP = 1 / 30;
+const BEHIND = 2;
+function follow(seconds, isMoving = true) {
+  for (let time = 0; time < seconds - 1e-9; time += STEP) rig.follow(STEP, BEHIND, isMoving);
+}
+const isBehind = () => Math.abs(Math.sin((rig.yaw - BEHIND) / 2)) < 0.02;
+
+test('the camera swings behind the car at once, and comes back a while after looking around', () => {
+  rig.glideTo({ distance: 12 });
+  follow(3, false);
+  assert.ok(isBehind(), 'also before the car moves');
+
+  drag(1, 300);
+  const looked = rig.yaw;
+  follow(1.1);
+  assert.equal(rig.yaw, looked);
+  follow(0.3);
+  const started = Math.abs(rig.yaw - looked);
+  assert.ok(started > 0 && started < 0.3, `a gentle start, ${started}`);
+  follow(3);
+  assert.ok(isBehind());
+});
+
+test('the camera stays where the player looks while the car stands still or a finger holds it', () => {
+  drag(1, 300);
+  const looked = rig.yaw;
+  follow(5, false);
+  assert.equal(rig.yaw, looked);
+  touch('pointerdown', 1, 0);
+  touch('pointermove', 1, 50);
+  const held = rig.yaw;
+  follow(5);
+  assert.equal(rig.yaw, held);
+  send(window, 'pointerup', { pointerId: 1 });
+  follow(5);
+  assert.ok(isBehind());
+});
+
+test('the camera takes the shortest way round behind the car', () => {
+  rig.glideTo({});
+  // Almost a whole turn away.
+  for (let time = 0; time < 1; time += STEP) rig.follow(STEP, rig.yaw + Math.PI * 2 - 0.5, true);
+  assert.ok(rig.yaw < 0);
+});
+
+test('getting in moves the camera back and up, and getting out restores it', () => {
+  const place = { x: 0, y: 0, z: 0 };
+  const settle = (goal) => {
+    rig.glideTo(goal);
+    for (let time = 0; time < 4; time += STEP) rig.update(STEP, place, []);
+    return rig.camera.position.clone();
+  };
+  rig.update(0, place, []);
+  const onFoot = rig.camera.position.clone();
+  const driving = settle({ pitch: 0.6, distance: 12 });
+  assert.ok(driving.y > onFoot.y + 1 && driving.z > onFoot.z + 1);
+  drag(1, 200);
+  assert.ok(settle({ yaw: 0, pitch: 0.65, distance: 7.5 }).distanceTo(onFoot) < 0.01);
+});

@@ -187,16 +187,26 @@ describe('in the browser', { skip }, () => {
     await press('keyup', 'KeyD');
     await tapE();
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
-    // The car turns to the side street by itself, and stops at the far end.
-    await press('keydown', 'KeyW', 'KeyA');
-    await game.waitFor(`document.getElementById('btn-prompt').hidden`);
+    const isDriving = `document.getElementById('btn-prompt').hidden`;
+    // Back up to the end of the road, past the side street.
+    await press('keydown', 'KeyS');
+    await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
-    await press('keyup', 'KeyW', 'KeyA');
+    await press('keyup', 'KeyS');
+    // Turn a little to the left. The edges lead up the side street to its far end.
+    await press('keydown', 'KeyW', 'KeyA');
+    await game.waitFor(isDriving);
+    await press('keyup', 'KeyA');
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    await press('keyup', 'KeyW');
+    // It may still bounce.
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await tapE();
-    await press('keydown', 'KeyW', 'KeyD');
+    await game.waitFor(isPrompt('Get in|Nouse autoon'));
+    await press('keydown', 'KeyW', 'KeyA');
     await game.waitFor(`document.querySelector('#hud-house .icon').dataset.icon === 'hammer'`);
-    await press('keyup', 'KeyW', 'KeyD');
-    assert.match(await getText('hud-house'), / 3$/);
+    await press('keyup', 'KeyW', 'KeyA');
+    assert.match(await getText('hud-house'), / 1$/);
     await walkIn();
     await click('#btn-pause');
     await click('#btn-pause-menu');
@@ -355,9 +365,9 @@ describe('in the browser', { skip }, () => {
     await press('keydown', 'Space');
     await press('keyup', 'Space');
     // Away from the parking place, and stop.
-    await press('keydown', 'KeyA');
+    await press('keydown', 'KeyS');
     await game.waitFor(`document.getElementById('btn-prompt').hidden`);
-    await press('keyup', 'KeyA');
+    await press('keyup', 'KeyS');
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await tapE();
     await game.waitFor(isPrompt('Get in|Nouse autoon'));

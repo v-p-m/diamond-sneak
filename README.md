@@ -91,9 +91,10 @@ twists are:
 
 **Play** starts on the street, in front of the newest open house. Walk in through its
 open gate, or press E there. When you finish a house, **Next House** takes you back to the
-street, where the gate of the next house swings open. Walk to the car and get in, push in
-the direction where you want to go, and follow the arrow. The front wheels turn, and the
-car follows them in a curve. Stop in front of the house, get out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
+street, where the gate of the next house swings open. Walk to the car and get in, and
+follow the arrow. W drives, S brakes and backs up, and A and D turn the front wheels, so
+the car goes in a curve. Look around as much as you like: the camera does not steer, and
+soon swings back behind the car. Stop in front of the house, get out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
 locked. The car bounces softly off the edges of the road, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 
@@ -138,6 +139,7 @@ modes, also in the middle of a house. They all earn the same stars.
 | Action | Keyboard and mouse | Touch | Game controller (Xbox / PlayStation) |
 | --- | --- | --- | --- |
 | Move | WASD or arrow keys | Joystick | Left stick or the cross |
+| Drive the car | W or ↑ to go, S or ↓ to brake and back up, A and D or ← and → to turn | Joystick up, down and to the sides | Left stick or the cross |
 | Sneak | Hold Shift | Tap **Sneak** to switch on or off | Hold RT, LT or B / R2, L2 or ○ |
 | Jump, or sound the horn in the car | Space | **Jump** or **Horn** button | A / ✕ |
 | Open the front door, hide, mess up, unlock, switch off a light, take the stairs, get in and out of the car, go to a house, start the daily challenge at its flag | E, or click the yellow button | Tap the round yellow button next to **Sneak** and **Jump** | X or Y / □ or △ |
@@ -196,7 +198,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
   homeowner sees the starting point.
 - **Front door:** it leads into every house and out again, nobody sees a player who has
   just walked in, and the fence keeps the player in the yard.
-- **Street and car:** the car stays on the road and never gets stuck, and the player can
+- **Street and car:** the car is steered along its own heading and never by the camera, it
+  stays on the road and never gets stuck, and the player can
   drive from the first house to the last one and go in. Shut gates stop the player, and
   the arrows lead to the gate that has just opened. The side street leads to every own
   house and back, and the flag starts the daily challenge.
