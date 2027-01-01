@@ -21,7 +21,7 @@ phase is finished, move it to **Done**.
 | 25 | Street and car | Done |
 | 26 | One connected journey | Done |
 | 27 | Car extras | Done |
-| 28 | Town streets | Planned |
+| 28 | Town streets | Done |
 | 29 | Town buildings | Planned |
 | 30 | Café and park | Planned |
 | 31 | Townspeople | Planned |
@@ -29,18 +29,17 @@ phase is finished, move it to **Done**.
 
 ## Planned
 
-Phases 28-32 turn the street into a small, colourful town. These rules hold for all of them:
+Phases 29-32 go on turning the street into a small, colourful town. These rules hold for all of them:
 
 - Only one real house is in memory at a time. The town has simple fronts, as now.
 - Everything is made in code, with no outside assets. Signs use pictures instead of words, so that they work in both languages.
 - Nobody chases the player outdoors, so there are no hiding spots there.
 - The town has to run smoothly with software WebGL too. Measure it in each phase.
 
-1. **Phase 28: Town streets.** A grid of streets replaces the one long road: three streets with five houses each, the street of the player's own houses, and cross streets between them. Crossings get zebra stripes and simple traffic signs. All the houses face the same way, because the camera looks over a low near side. Lots are left free for phases 29 and 30. The arrows find the way through the grid, and the celebration at the gate, the shadows and the check for being at the next house work on every street, not only on the main road. Tests drive from each house to the next one and to every own house, and check that the car and the player stay on the streets. Measure the speed before and after, because a compact town has more in view than one long road.
-2. **Phase 29: Town buildings.** Colourful buildings that cannot be entered fill the free lots: townhouses, a small block of flats, a bakery and a flower shop. They are light to draw, they stop the player, and they fade when they are in front of the camera. They have no gate, number or arrow, so that they are easy to tell from the houses to visit.
-3. **Phase 30: Café and park.** A café on a corner that the player can walk into, with patio tables, striped umbrellas and a pastry counter, and a small park with a fountain, benches and trees. Both are landmarks that help to find the way, and the car stays out of them.
-4. **Phase 31: Townspeople.** A few friendly people stroll on the pavements or sit at the café, and wave at the player. They never chase anybody, and they never block the way of the player or the car.
-5. **Phase 32: Traffic.** One or two slow cars drive round the blocks, and stop politely for the player, on foot or in the car. The car of the player bounces softly off them, which is new, because until now it only knows the edges of the roads. Tests check that nobody gets stuck.
+1. **Phase 29: Town buildings.** Colourful buildings that cannot be entered fill the free lots: townhouses, a small block of flats, a bakery and a flower shop. They are light to draw, they stop the player, and they fade when they are in front of the camera. They have no gate, number or arrow, so that they are easy to tell from the houses to visit.
+2. **Phase 30: Café and park.** A café on a corner that the player can walk into, with patio tables, striped umbrellas and a pastry counter, and a small park with a fountain, benches and trees. Both are landmarks that help to find the way, and the car stays out of them.
+3. **Phase 31: Townspeople.** A few friendly people stroll on the pavements or sit at the café, and wave at the player. They never chase anybody, and they never block the way of the player or the car.
+4. **Phase 32: Traffic.** One or two slow cars drive round the blocks, and stop politely for the player, on foot or in the car. The car of the player bounces softly off them, which is new, because until now it only knows the edges of the roads. Tests check that nobody gets stuck.
 
 New houses go to the end of `LEVELS`, because progress is saved by house number. Each one gets its own colours, a pair of homeowners who look different, and a short hint in both languages. It has to pass the house checks and the sneaking tests in every mode.
 
@@ -79,3 +78,4 @@ Ideas for later:
 25. **Phase 25:** Street and car (`src/street-game.js`). **Drive a car** in the menu opens a street with simple fronts of all the houses (`src/street.js`, `src/street-house.js`), in the shapes and colours of the house buttons, and a car (`src/car.js`). The car goes where the player pushes, with keyboard, touch and game controller, and bounces softly off the edges of the road. At the gate of an open house, E loads the real house, and only one house is in memory at a time. A locked house has a grey number and says that it is locked. Leaving a house leads back to the street. New tests drive from the first house to the last one, and check that the car stays on the road.
 26. **Phase 26:** One connected journey. **Play** starts on the street, in front of the newest open house, and replaces the **Drive a car** button. After a finished house, **Next House** leads to the street, where the camera shows the gate of the next house swinging open with confetti (`src/confetti.js`) and a fanfare. An arrow over the car points the way, and another one bounces at the gate. The player walks in through an open gate, with or without E. Locked houses have a shut gate with a smiling padlock on it (`src/street-gate.js`). Saved progress carries over, and the house list in the menu still goes straight into a house. New tests walk through open and shut gates, and follow the arrows to the next house.
 27. **Phase 27:** Car extras. **Space**, or the jump button on a touch screen, sounds the horn. Five more colours for the car open with stars, in the **Outfits** dialog (`car` in `src/wardrobe.js`), and the colour is saved with the outfit. A flag with a medal (`src/street-signs.js`) waves at the house of the daily challenge, and E there starts the challenge, also at a locked house. Left of the first house, a side street with a sign leads to the three houses that the player has built. They are checked at the gate, and one that cannot be finished opens in the builder. New tests drive to every own house and back, and check that the car stays on the roads where they meet.
+28. **Phase 28:** Town streets (`src/town.js`). Three streets with five houses each, the street of the player's own houses behind them, and three cross streets, instead of one long road. The crossings have zebra stripes, and signs for crossings, for giving way and for the way to the own houses, out of reach of the car. Six lots are free for phases 29 and 30: three in a row on the street of the own houses, and one on each of the others. They have a hedge instead of a fence. The arrow over the car finds the way along the streets and round the corners. When the next house is on another street, the camera flies over the roofs to its gate. New tests follow the arrow from each house to the next one, drive to every own house, and look for the way from everywhere to every lot. Measured with software WebGL at 960 x 540: 119 ms a frame when standing at the first house and 126 ms when driving, before it about 108 and 111 ms. There are 111 and 157 draw calls instead of 88 and 120.

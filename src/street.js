@@ -1,30 +1,20 @@
-// The street with the simple fronts of all the houses. They stand side by side behind
-// one long fence, in playing order from left to right, on the far side of the road.
-// The near side stays low, because the camera looks over it. A side street on the left
-// leads to the player's own houses, which face the same way.
+// The streets of the town with the simple fronts of all the houses, on the map of
+// src/town.js. Every house stands behind a fence on the far side of its street, and faces
+// the same way. The near side stays low, because the camera looks over it.
 
 import * as THREE from 'three';
 import { addBlock, mergeBlocks } from './blocks.js';
 import { CAR_SIZE } from './car.js';
 import { createStreetGate, GATE_WIDTH } from './street-gate.js';
 import { createStreetHouse, FRONT_SIZE } from './street-house.js';
-import { createHomeSign } from './street-signs.js';
+import { createTownSigns } from './street-signs.js';
+import { PAVEMENT, PLOT_WIDTH, ROAD, TOWN } from './town.js';
 import { createBush, createLawn, createObstacle, createRandom, createTree, FENCE } from './yard.js';
 
-// Along x, from one house to the next.
-export const PLOT_WIDTH = 15;
-// Along z, starting from the fence.
-const PAVEMENT = 2.4;
-const ROAD = { near: PAVEMENT, far: 11.6 };
-const WALK_DEPTH = 14;
-// Beyond the last house of a street.
-const END_MARGIN = 9;
 const HOUSE_DISTANCE = 5;
-// The first of the own houses: the middle of its gate.
-const SIDE = { x: -18, z: -24 };
 // The flag of the daily challenge, seen from the gate. Farther than the reach of both.
 const FLAG_PLACE = { x: 4.2, z: -0.3 };
-const MEADOW = { margin: 130, depth: 300 };
+const MEADOW_MARGIN = 130;
 
 const GRASS = 0x6fd35a;
 const ASPHALT = 0x6b7280;
@@ -36,7 +26,14 @@ const LAMP = { pole: 0x4b5b78, light: 0xffe9a0, z: 13.8, radius: 0.2 };
 // The car keeps this far from the barriers and hedges at the sides, from the fence, and
 // from the hedge with the lamps.
 const CAR_GAP = { side: 0.6, fence: 0.2, lamps: 0.5 };
+const GROVES = { width: 15, trees: 2 };
 const HEDGE = { color: 0x3fae49, height: 0.7, depth: 0.6 };
+const DASH = { length: 1.3, spacing: 2.5, width: 0.16 };
+// The lines of the streets leave room for the parking places.
+const LINE_SHIFT = 0.9;
+const ZEBRA = { stripes: 8, width: 0.62, length: 1.9 };
+// From the corner of a block to a sign there, along the street and behind the hedge.
+const SIGN_GAP = { x: 1.1, z: 0.6 };
 const PLATE = { open: 0xffffff, locked: 0x9aa3b5, frame: '#ffd43b', myFrame: '#9be3ff' };
 
 /** A round plate with the number of a house. */
@@ -108,127 +105,182 @@ function getMaterials(object) {
   return materials;
 }
 
-/** `areas` are rectangles on the ground, as { minX, maxX, minZ, maxZ }. */
-export const isInAreas = (areas, { x, z }) =>
-  areas.some(({ minX, maxX, minZ, maxZ }) => x >= minX && x <= maxX && z >= minZ && z <= maxZ);
-
-/**
- * `levels` are the houses of src/levels.js, and `myLevels` the player's own houses with
- * the same colours and shapes. Returns the `group` to draw, `plots` with the `gate`, its
- * `gateSolid` while it is shut, the parking place `bay` and the place of the `flag` of
- * every house, the same as `myPlots` for the own houses, `walkAreas` for the player and
- * `driveAreas` for the car, `solids` that stop the player on foot, `fadeable` for the
- * camera, and `side`, where the middle of the side street and of the main road are.
- * The fence in `solids` has a gap at every gate.
- */
-export function buildStreet(levels, myLevels) {
-  const random = createRandom(777);
+/** What lies on the ground and the hedges, and the signs at the corners. */
+function createStreets(random) {
   const group = new THREE.Group();
-  const roadHalf = (ROAD.far - ROAD.near) / 2;
-  const sideHalf = roadHalf + PAVEMENT;
-  const main = {
-    minX: SIDE.x - sideHalf,
-    maxX: (levels.length - 1) * PLOT_WIDTH + END_MARGIN,
-    minZ: 0,
-    maxZ: WALK_DEPTH,
-  };
-  // The street of the own houses, and the short one that leads there.
-  const home = {
-    minX: SIDE.x - (myLevels.length - 1) * PLOT_WIDTH - END_MARGIN,
-    maxX: SIDE.x + END_MARGIN,
-    minZ: SIDE.z,
-    maxZ: SIDE.z + WALK_DEPTH,
-  };
-  const side = { minX: SIDE.x - sideHalf, maxX: SIDE.x + sideHalf, minZ: home.maxZ, maxZ: 0 };
-  const sideRoad = { minX: SIDE.x - roadHalf, maxX: SIDE.x + roadHalf };
   const solids = [];
-  const fadeable = [];
+  const { area, streets, crossStreets, blocks, freeLots } = TOWN;
 
   function addStrip(color, { minX, maxX, minZ, maxZ }, y) {
     const strip = createLawn(maxX - minX, maxZ - minZ, y, { color });
     strip.position.x = (minX + maxX) / 2;
     strip.position.z = (minZ + maxZ) / 2;
+    // After everything that stands on it, and the top layer first. What is hidden is then
+    // never coloured, which is a big part of the work without a graphics card.
+    strip.renderOrder = 1 - y;
     group.add(strip);
   }
-  const roadOf = ({ minX, maxX, minZ }) => ({ minX, maxX, minZ: minZ + ROAD.near, maxZ: minZ + ROAD.far });
+  const roadsAlongX = streets.map(({ minZ }) => ({ minZ: minZ + ROAD.near, maxZ: minZ + ROAD.far }));
+  const roadsAlongZ = crossStreets.map(({ minX }) => ({ minX: minX + ROAD.near, maxX: minX + ROAD.far }));
+  const ends = {
+    minX: roadsAlongZ[0].minX,
+    maxX: roadsAlongZ.at(-1).maxX,
+    minZ: roadsAlongX[0].minZ,
+    maxZ: roadsAlongX.at(-1).maxZ,
+  };
   // The small height steps keep the flat layers from flickering.
   addStrip(GRASS, {
-    minX: home.minX - MEADOW.margin,
-    maxX: main.maxX + MEADOW.margin,
-    minZ: -MEADOW.depth / 2,
-    maxZ: MEADOW.depth / 2,
+    minX: area.minX - MEADOW_MARGIN,
+    maxX: area.maxX + MEADOW_MARGIN,
+    minZ: area.minZ - MEADOW_MARGIN,
+    maxZ: area.maxZ + MEADOW_MARGIN,
   }, -0.06);
-  for (const area of [main, side, home]) addStrip(SLAB, area, -0.03);
-  addStrip(ASPHALT, roadOf(main), 0);
-  addStrip(ASPHALT, roadOf(home), 0);
-  addStrip(ASPHALT, { ...sideRoad, minZ: home.minZ + ROAD.far, maxZ: ROAD.near }, 0);
+  for (const street of [...streets, ...crossStreets]) addStrip(SLAB, street, -0.03);
+  for (const road of roadsAlongX) addStrip(ASPHALT, { ...ends, ...road }, 0);
+  for (const road of roadsAlongZ) addStrip(ASPHALT, { ...ends, ...road }, 0);
 
-  // Kerbs, lines and hedges, all in one mesh.
+  // Kerbs and lines in one mesh, and hedges and plants in another.
+  const markings = new THREE.Group();
   const roadside = new THREE.Group();
   /** A long block on the ground, from one corner to the opposite one. */
-  function addBar(color, height, y, minX, maxX, minZ, maxZ) {
-    addBlock(roadside, color, [maxX - minX, height, maxZ - minZ], [(minX + maxX) / 2, y, (minZ + maxZ) / 2]);
+  function addBar(parent, color, height, y, minX, maxX, minZ, maxZ) {
+    addBlock(parent, color, [maxX - minX, height, maxZ - minZ], [(minX + maxX) / 2, y, (minZ + maxZ) / 2]);
   }
+  const addLine = (minX, maxX, minZ, maxZ) => addBar(markings, LINE, 0.02, 0.01, minX, maxX, minZ, maxZ);
   /** What stops the player, and the hedge there. */
   function addHedge(minX, maxX, minZ, maxZ) {
-    addBar(HEDGE.color, HEDGE.height, HEDGE.height / 2, minX, maxX, minZ, maxZ);
+    addBar(roadside, HEDGE.color, HEDGE.height, HEDGE.height / 2, minX, maxX, minZ, maxZ);
     solids.push(createObstacle(minX, maxX, minZ, maxZ));
   }
-  const kerbAlong = (minX, maxX, z) => addBar(KERB, 0.1, 0.02, minX, maxX, z - 0.08, z + 0.08);
-  for (const { minX, maxX, minZ } of [main, home]) {
-    const middleZ = minZ + (ROAD.near + ROAD.far) / 2 + 0.9;
-    for (let x = minX + 1.25; x < maxX; x += 2.5) addBar(LINE, 0.02, 0.01, x - 0.65, x + 0.65, middleZ - 0.08, middleZ + 0.08);
+  const kerbAlongX = (minX, maxX, z) => addBar(markings, KERB, 0.1, 0.02, minX, maxX, z - 0.08, z + 0.08);
+  const kerbAlongZ = (x, minZ, maxZ) => addBar(markings, KERB, 0.1, 0.02, x - 0.08, x + 0.08, minZ, maxZ);
+  /** The middle of every dash between two ends. */
+  function getDashes(from, to) {
+    const count = Math.floor((to - from) / DASH.spacing);
+    return Array.from({ length: count }, (_, index) => from + ((index + 0.5) / count) * (to - from));
   }
-  kerbAlong(main.minX, main.maxX, ROAD.far);
-  kerbAlong(home.minX, home.maxX, home.minZ + ROAD.near);
-  // Open where the side street meets the others.
-  for (const [{ minX, maxX }, z] of [[main, ROAD.near], [home, home.minZ + ROAD.far]]) {
-    kerbAlong(minX, sideRoad.minX, z);
-    kerbAlong(sideRoad.maxX, maxX, z);
-  }
-  for (const x of [sideRoad.minX, sideRoad.maxX]) {
-    addBar(KERB, 0.1, 0.02, x - 0.08, x + 0.08, home.minZ + ROAD.far, ROAD.near);
-  }
-  for (let z = side.minZ + 1.25; z < side.maxZ; z += 2.5) addBar(LINE, 0.02, 0.01, SIDE.x - 0.08, SIDE.x + 0.08, z - 0.65, z + 0.65);
-  const { depth } = HEDGE;
-  // The low near sides, both sides of the side street, and the ends.
-  addHedge(main.minX - depth, main.maxX + depth, main.maxZ, main.maxZ + depth);
-  addHedge(home.minX - depth, side.minX, home.maxZ, home.maxZ + depth);
-  addHedge(side.maxX, home.maxX + depth, home.maxZ, home.maxZ + depth);
-  addHedge(side.minX - depth, side.minX, side.minZ, main.maxZ);
-  addHedge(side.maxX, side.maxX + depth, side.minZ, 0.1);
-  addHedge(main.maxX, main.maxX + depth, 0, main.maxZ);
-  addHedge(home.minX - depth, home.minX, home.minZ, home.maxZ);
-  addHedge(home.maxX, home.maxX + depth, home.minZ, home.maxZ);
-  // From the corner to the first garden.
-  addHedge(side.maxX, -PLOT_WIDTH / 2, -depth / 2, 0);
-  // Colourful barriers where a road ends.
-  for (const [x, road] of [
-    [main.minX + 0.25, roadOf(main)],
-    [main.maxX - 0.25, roadOf(main)],
-    [home.minX + 0.25, roadOf(home)],
-    [home.maxX - 0.25, roadOf(home)],
-  ]) {
-    const count = 8;
-    const step = (road.maxZ - road.minZ) / count;
-    for (let index = 0; index < count; index += 1) {
-      const z = road.minZ + index * step;
-      addBar(index % 2 === 0 ? 0xff7a59 : 0xffffff, 0.7, 0.35, x - 0.25, x + 0.25, z, z + step);
-    }
-  }
-  group.add(mergeBlocks(roadside));
+  const halfDash = DASH.length / 2;
+  const halfLine = DASH.width / 2;
 
-  /** A fence along the houses, with a gap at each of the gates. */
-  function addFence({ minX, maxX, minZ }, gates) {
-    const ends = gates.flatMap((x) => [x - GATE_WIDTH / 2, x + GATE_WIDTH / 2]).sort((a, b) => a - b);
-    const all = [minX, ...ends, maxX];
-    for (let index = 0; index < all.length; index += 2) {
-      solids.push(createObstacle(all[index], all[index + 1], minZ - 0.1, minZ + 0.1));
+  // The streets from one cross street to the next.
+  streets.forEach((street, row) => {
+    const road = roadsAlongX[row];
+    const lineZ = (road.minZ + road.maxZ) / 2 + LINE_SHIFT;
+    blocks.forEach((block, column) => {
+      for (const z of [road.minZ, road.maxZ]) kerbAlongX(roadsAlongZ[column].maxX, roadsAlongZ[column + 1].minX, z);
+      for (const x of getDashes(block.minX, block.maxX)) addLine(x - halfDash, x + halfDash, lineZ - halfLine, lineZ + halfLine);
+      // Low, for the camera. The one along the last street is longer.
+      if (row < streets.length - 1) addHedge(block.minX, block.maxX, street.maxZ, street.maxZ + HEDGE.depth);
+    });
+  });
+  // The cross streets from one street to the next, with a hedge at the side of each block.
+  streets.slice(1).forEach((street, row) => {
+    const before = streets[row];
+    crossStreets.forEach((crossStreet, column) => {
+      const road = roadsAlongZ[column];
+      const lineX = (road.minX + road.maxX) / 2;
+      for (const x of [road.minX, road.maxX]) kerbAlongZ(x, roadsAlongX[row].maxZ, roadsAlongX[row + 1].minZ);
+      for (const z of getDashes(before.maxZ, street.minZ)) addLine(lineX - halfLine, lineX + halfLine, z - halfDash, z + halfDash);
+      if (column > 0) addHedge(crossStreet.minX - HEDGE.depth, crossStreet.minX, before.maxZ, street.minZ + 0.1);
+      if (column < blocks.length) addHedge(crossStreet.maxX, crossStreet.maxX + HEDGE.depth, before.maxZ, street.minZ + 0.1);
+    });
+  });
+  // The edges of the town. The fences of the first street leave gaps at the cross streets.
+  const { depth } = HEDGE;
+  addHedge(area.minX - depth, area.minX, area.minZ - depth, area.maxZ);
+  addHedge(area.maxX, area.maxX + depth, area.minZ - depth, area.maxZ);
+  addHedge(area.minX - depth, area.maxX + depth, area.maxZ, area.maxZ + depth);
+  for (const { minX, maxX } of crossStreets) addHedge(minX, maxX, area.minZ - depth, area.minZ + 0.1);
+
+  // Zebra crossings where a road meets another, and a kerb where it ends there.
+  streets.forEach((street, row) => {
+    crossStreets.forEach((crossStreet, column) => {
+      const alongX = roadsAlongX[row];
+      const alongZ = roadsAlongZ[column];
+      const step = (ROAD.far - ROAD.near) / ZEBRA.stripes;
+      const halfStripe = ZEBRA.width / 2;
+      const margin = (PAVEMENT - ZEBRA.length) / 2;
+      for (const [isOpen, edge, kerbZ] of [
+        [row > 0, street.minZ, alongX.minZ],
+        [row < streets.length - 1, alongX.maxZ, alongX.maxZ],
+      ]) {
+        if (!isOpen) kerbAlongX(alongZ.minX, alongZ.maxX, kerbZ);
+        for (let index = 0; isOpen && index < ZEBRA.stripes; index += 1) {
+          const x = alongZ.minX + (index + 0.5) * step;
+          addLine(x - halfStripe, x + halfStripe, edge + margin, edge + margin + ZEBRA.length);
+        }
+      }
+      for (const [isOpen, edge, kerbX] of [
+        [column > 0, crossStreet.minX, alongZ.minX],
+        [column < blocks.length, alongZ.maxX, alongZ.maxX],
+      ]) {
+        if (!isOpen) kerbAlongZ(kerbX, alongX.minZ, alongX.maxZ);
+        for (let index = 0; isOpen && index < ZEBRA.stripes; index += 1) {
+          const z = alongX.minZ + (index + 0.5) * step;
+          addLine(edge + margin, edge + margin + ZEBRA.length, z - halfStripe, z + halfStripe);
+        }
+      }
+    });
+  });
+
+  // A free lot has a hedge without a gate, and a few low plants.
+  for (const { x, z } of freeLots) {
+    addHedge(x - PLOT_WIDTH / 2, x + PLOT_WIDTH / 2, z - depth, z);
+    for (const shift of [-4.6, -1.5, 1.7, 4.8]) {
+      const bush = createBush(random);
+      bush.position.set(x + shift + (random() - 0.5) * 1.5, 0, z - 2.5 - random() * 5);
+      roadside.add(bush);
     }
   }
+  group.add(mergeBlocks(markings), mergeBlocks(roadside));
+  // Too flat for a shadow.
+  for (const mesh of markings.children) mesh.castShadow = false;
+
+  // Behind the hedges at the corners of the blocks, out of the way of the car. Traffic
+  // keeps to the right, so each sign is on the right before the crossing.
+  const signs = [];
+  streets.forEach((street, row) => {
+    const behind = street.minZ - SIGN_GAP.z;
+    const front = street.maxZ + SIGN_GAP.z / 2;
+    crossStreets.forEach(({ minX, maxX }, column) => {
+      const left = minX - SIGN_GAP.x;
+      const right = maxX + SIGN_GAP.x;
+      const hasLeft = column > 0;
+      const hasRight = column < blocks.length;
+      const hasFront = row < streets.length - 1;
+      if (hasRight && row > 0) signs.push({ kind: 'home', x: right, z: behind, turn: 0 });
+      if (hasLeft) signs.push({ kind: 'zebra', x: left, z: behind, turn: 0 });
+      if (hasRight && hasFront) signs.push({ kind: 'giveWay', x: right, z: front, turn: 0 });
+      if (hasLeft && hasFront) signs.push({ kind: 'zebra', x: left, z: front, turn: -Math.PI / 2 });
+    });
+  });
+  group.add(createTownSigns(signs));
+  return { group, solids };
+}
+
+/**
+ * `levels` are the houses of src/levels.js, and `myLevels` the player's own houses with
+ * the same colours and shapes. Returns the `group` to draw, `plots` with the `lot` of
+ * src/town.js, the `gate`, its `gateSolid` while it is shut, the parking place `bay` and
+ * the place of the `flag` of every house, the same as `myPlots` for the own houses,
+ * `walkAreas` for the player and `driveAreas` for the car, `solids` that stop the player
+ * on foot, and `fadeable` for the camera. The fence in `solids` has a gap at every gate.
+ */
+export function buildStreet(levels, myLevels) {
+  const { area, streets, crossStreets, houseLots, myHouseLots } = TOWN;
+  if (levels.length > houseLots.length || myLevels.length > myHouseLots.length) {
+    throw new Error('There are more houses than lots. Add some to STREETS in src/town.js.');
+  }
+  const random = createRandom(777);
+  const group = new THREE.Group();
+  const ground = createStreets(random);
+  group.add(ground.group);
+  const { solids } = ground;
+  const fadeable = [];
 
   /** One house with its garden, gate, lamp and parking place. The fence is at `z`. */
-  function addPlot(level, { number, x, z, plateColor, groves }) {
+  function addPlot(level, lot, { number, plateColor }) {
+    const { x, z } = lot;
     // The house and its trees fade together when the camera is behind them.
     const house = createStreetHouse(level);
     house.position.set(x, 0, z - HOUSE_DISTANCE);
@@ -275,19 +327,14 @@ export function buildStreet(levels, myLevels) {
     const { x: lampX, z: lampZ } = lamp.object.position;
     solids.push(createObstacle(lampX - radius, lampX + radius, lampZ - radius, lampZ + radius));
 
-    // Far trees, out of the way of the camera.
-    const grove = new THREE.Group();
-    for (const [near, far] of groves) {
-      for (let count = 0; count < 2; count += 1) {
-        const tree = createTree(random);
-        tree.position.set((random() - 0.5) * PLOT_WIDTH, 0, near + random() * (far - near));
-        grove.add(tree);
-      }
-    }
-    grove.position.set(x, 0, z);
-    group.add(mergeBlocks(grove));
+    // The fence, with a gap at the gate.
+    for (const [minX, maxX] of [
+      [x - PLOT_WIDTH / 2, x - GATE_WIDTH / 2],
+      [x + GATE_WIDTH / 2, x + PLOT_WIDTH / 2],
+    ]) solids.push(createObstacle(minX, maxX, z - 0.1, z + 0.1));
 
     return {
+      lot,
       /** From 0, locked with a grey number, to 1, open. */
       setOpen(share) {
         gate.setOpen(share);
@@ -304,47 +351,38 @@ export function buildStreet(levels, myLevels) {
   }
 
   const plots = levels.map((level, index) =>
-    addPlot(level, {
-      number: index + 1,
-      x: index * PLOT_WIDTH,
-      z: 0,
-      plateColor: PLATE.frame,
-      groves: [[-13, -22], [28, 42]],
-    }),
+    addPlot(level, houseLots[index], { number: index + 1, plateColor: PLATE.frame }),
   );
-  // The first one is straight ahead on the side street.
   const myPlots = myLevels.map((level, index) =>
-    addPlot(level, {
-      number: index + 1,
-      x: SIDE.x - index * PLOT_WIDTH,
-      z: SIDE.z,
-      plateColor: PLATE.myFrame,
-      // The main street is on the near side.
-      groves: [[-13, -22]],
-    }),
+    addPlot(level, myHouseLots[index], { number: index + 1, plateColor: PLATE.myFrame }),
   );
   myPlots.forEach(({ setOpen }) => setOpen(1));
-  addFence({ ...main, minX: side.maxX }, plots.map(({ bay }) => bay.x));
-  addFence(home, myPlots.map(({ bay }) => bay.x));
 
-  const sign = createHomeSign();
-  // Behind the hedge at the corner, out of the way of the car.
-  sign.position.set(side.maxX + 1.5, 0, -0.7);
-  group.add(sign);
+  // Far trees round the town, out of the way of the camera.
+  for (let x = area.minX; x < area.maxX; x += GROVES.width) {
+    for (const [near, far] of [[area.minZ - 13, area.minZ - 22], [area.maxZ + 14, area.maxZ + 28]]) {
+      const grove = new THREE.Group();
+      for (let count = 0; count < GROVES.trees; count += 1) {
+        const tree = createTree(random);
+        tree.position.set(random() * GROVES.width, 0, near + random() * (far - near));
+        grove.add(tree);
+      }
+      grove.position.x = x;
+      group.add(mergeBlocks(grove));
+    }
+  }
 
-  /** Where the car can be on a street: on the road and on both pavements. */
-  const getDriveArea = ({ minX, maxX, minZ, maxZ }) => ({
-    minX: minX + CAR_GAP.side,
-    maxX: maxX - CAR_GAP.side,
-    minZ: minZ + CAR_GAP.fence,
-    maxZ: maxZ - CAR_GAP.lamps,
-  });
   return {
     group,
-    walkAreas: [main, side, home],
-    // They overlap where the streets meet, so that the car fits from one to the next.
-    driveAreas: [main, { ...side, minZ: home.minZ, maxZ: main.maxZ }, home].map(getDriveArea),
-    side: { x: SIDE.x, mainZ: (ROAD.near + ROAD.far) / 2 },
+    walkAreas: [...streets, ...crossStreets],
+    // They cross each other, so the car fits from one to the next. It can be on the road
+    // and on both pavements.
+    driveAreas: [...streets, ...crossStreets].map(({ minX, maxX, minZ, maxZ }) => ({
+      minX: minX + CAR_GAP.side,
+      maxX: maxX - CAR_GAP.side,
+      minZ: minZ + CAR_GAP.fence,
+      maxZ: maxZ - CAR_GAP.lamps,
+    })),
     plots,
     myPlots,
     solids,

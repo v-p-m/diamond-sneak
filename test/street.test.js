@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
+import * as THREE from 'three';
 import './helpers/canvas-stub.js';
 import { steerTowards } from './helpers/drive.js';
 import { CAR_COLORS, createCar } from '../src/car.js';
@@ -7,17 +8,21 @@ import { LEVELS } from '../src/levels.js';
 import { createNoise } from '../src/noise.js';
 import { createPlayer } from '../src/player.js';
 import { MY_HOUSE_FRONTS } from '../src/my-houses.js';
-import { buildStreet, isInAreas } from '../src/street.js';
+import { buildStreet } from '../src/street.js';
 import { createStreetGame } from '../src/street-game.js';
+import { getWayPoint, isAtLot, isInAreas, TOWN } from '../src/town.js';
 import { WARDROBE } from '../src/wardrobe.js';
 
 const STEP = 1 / 30;
+// From the gate to the back of a house.
+const HOUSE_BACK = 9;
 const IDLE = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
 
 /** The camera is not needed, only the way that it looks. */
 const createRig = () => ({ yaw: 0, used: false, reset() {}, glideTo() {}, follow() {}, update() {} });
 
 describe('the street', () => {
+  const { driveAreas, walkAreas, plots, myPlots, solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
   let player;
   let street;
   beforeEach(() => {
@@ -35,14 +40,6 @@ describe('the street', () => {
     }
     assert.fail(`waited too long, at ${player.position.x}, ${player.position.z}: ${getPrompt()}`);
   }
-  /** Drive towards { x, z } in the world until `isDone`. */
-  function steer(way, isDone, seconds = 40) {
-    for (let time = 0; time < seconds; time += STEP) {
-      if (isDone()) return;
-      press(steerTowards(street.car, way));
-    }
-    assert.fail(`drove too long, at ${player.position.x}, ${player.position.z}`);
-  }
   const start = (level, unlockedLevel) => street.start({ level, unlockedLevel });
 
   function getIn() {
@@ -51,21 +48,31 @@ describe('the street', () => {
     assert.equal(street.getStatus().driving, true);
   }
 
-  /** From the car to the gate of a house, and the prompt there. */
-  function driveTo(level) {
-    const { bay } = buildStreet(LEVELS, MY_HOUSE_FRONTS).plots[level - 1];
-    const direction = Math.sign(bay.x - player.position.x);
-    // Brakes in time.
-    steer({ x: direction, z: 0 }, () => (bay.x - player.position.x) * direction < 7);
+  /** From the car to a gate, and the prompt there. `getWay` tells where to drive next. */
+  function driveToPlot({ bay, lot }, getWay = () => getWayPoint(street.car.position, lot)) {
+    const isNear = () => isAtLot(player.position, lot) || (
+      Math.abs(player.position.z - lot.z - 7) < 7 && Math.abs(bay.x - player.position.x) < 7 + Math.abs(street.car.speed) / 2
+    );
+    for (let time = 0; !isNear(); time += STEP) {
+      assert.ok(time < 60, `drove too long, at ${player.position.x}, ${player.position.z}`);
+      const { x, z } = getWay();
+      const { position } = street.car;
+      // Along the street of the house, and not towards its fence.
+      const isThere = Math.abs(position.z - lot.z - 7) < 7;
+      const way = isThere ? { x: bay.x - position.x, z: 0 } : { x: x - position.x, z: z - position.z };
+      press(steerTowards(street.car, way));
+      assert.ok(isInAreas(walkAreas, player.position), `${player.position.x}, ${player.position.z}`);
+    }
     hold({}, () => getPrompt() === 'getOut');
     press({ interact: true });
     assert.equal(street.getStatus().driving, false);
     // Walk to the fence, and along it to the gate.
     // An open gate would let the player in, so stop before it.
-    hold({ forward: 1 }, () => player.position.z < 0.7);
+    hold({ forward: 1 }, () => player.position.z < lot.z + 0.7);
     const side = Math.sign(bay.x - player.position.x);
     hold({ right: side }, () => (bay.x - player.position.x) * side < 0.2);
   }
+  const driveTo = (level) => driveToPlot(plots[level - 1]);
 
   test('drives from the first house to the last one, and goes in', () => {
     start(1, LEVELS.length);
@@ -108,7 +115,6 @@ describe('the street', () => {
   });
 
   test('the player on foot stays on the street and off the car', () => {
-    const { walkAreas } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
     start(1, 1);
     for (const controls of [{ forward: 1 }, { right: -1 }, { forward: -1 }, { right: 1, forward: -1 }, { right: 1, forward: 1, jump: true }]) {
       for (let count = 0; count < 200; count += 1) {
@@ -125,7 +131,7 @@ describe('the street', () => {
   test('an open gate lets the player in without E, and a shut one does not', () => {
     const walkToGate = (level) => {
       start(level, 1);
-      const { bay } = buildStreet(LEVELS, MY_HOUSE_FRONTS).plots[level - 1];
+      const { bay } = plots[level - 1];
       hold({ right: 1 }, () => player.position.x > bay.x - 0.1);
       for (let count = 0; count < 60; count += 1) {
         const visited = press({ forward: 1 });
@@ -155,7 +161,7 @@ describe('the street', () => {
     driveTo(2);
     assert.equal(getPart('guide').visible, false);
     assert.equal(getPart('arrow').visible, true);
-    assert.ok(Math.abs(getPart('arrow').position.x - buildStreet(LEVELS, MY_HOUSE_FRONTS).plots[1].bay.x) < 0.01);
+    assert.ok(Math.abs(getPart('arrow').position.x - plots[1].bay.x) < 0.01);
     assert.deepEqual(press({ interact: true }), { level: 2 });
   });
 
@@ -199,52 +205,101 @@ describe('the street', () => {
     }
   });
 
-  const { side, driveAreas, walkAreas, myPlots } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
-
-  test('drives by the side street to every own house, goes in, and finds the way back', () => {
-    MY_HOUSE_FRONTS.forEach((_, index) => {
-      street.start({ level: 1, unlockedLevel: 1, goal: 1 });
-      const { bay } = myPlots[index];
+  test('the arrow over the car leads from each house to the next one', () => {
+    for (let level = 1; level < LEVELS.length; level += 1) {
+      street.start({ level, unlockedLevel: level + 1, goal: level + 1 });
       getIn();
-      steer({ x: -1, z: 0 }, () => player.position.x < side.x + 8);
-      hold({}, () => getPrompt() === 'getOut');
-      // Brakes before the pavement at the first house, and turns at the others.
-      steer({ x: 0, z: -1 }, () => player.position.z < bay.z + (index > 0 ? 5 : 11));
-      if (index > 0) steer({ x: -1, z: 0 }, () => player.position.x < bay.x + 8);
-      hold({}, () => getPrompt() === 'getOut');
-      // The arrow over the car leads back to the goal by the side street.
-      const { rotation } = getPart('guide');
-      assert.equal(getPart('guide').visible, true);
-      if (index > 0) assert.ok(Math.sin(rotation.y) > 0.99, 'to the right first');
-      else assert.ok(Math.cos(rotation.y) > 0.9, 'to the main road');
-      press({ interact: true });
-      hold({ forward: 1 }, () => player.position.z < bay.z - 2.6);
-      const way = Math.sign(bay.x - player.position.x);
-      hold({ right: way }, () => (bay.x - player.position.x) * way < 0.2);
+      press({});
+      const guide = getPart('guide');
+      assert.equal(guide.visible, true);
+      driveToPlot(plots[level], () => {
+        const { x, z } = street.car.position;
+        return { x: x + Math.sin(guide.rotation.y), z: z + Math.cos(guide.rotation.y) };
+      });
+      assert.equal(guide.visible, false);
+      assert.equal(getPrompt(), 'visitHouse');
+      assert.deepEqual(press({ interact: true }), { level: level + 1 });
+    }
+  });
+
+  test('the gate of the next house is celebrated on every street', () => {
+    const rig = createRig();
+    const seen = [];
+    rig.update = (_, { x, z }) => seen.push({ x, z });
+    street = createStreetGame({ player, rig, levels: LEVELS, myLevels: MY_HOUSE_FRONTS });
+    for (let level = 1; level < LEVELS.length; level += 1) {
+      street.start({ level, unlockedLevel: level + 1, goal: level + 1, celebrate: true });
+      seen.length = 0;
+      let confettiPlace = null;
+      const confetti = street.scene.children.find((child) => child.isInstancedMesh);
+      hold({}, () => {
+        if (confetti.visible) confettiPlace ??= confetti.position.clone();
+        return street.getStatus().hint !== 'hint-next';
+      }, 9);
+      const { lot } = plots[level];
+      assert.ok(seen.some(({ x, z }) => Math.hypot(x - lot.x, z - lot.z) < 0.01), `the camera at gate ${level + 1}`);
+      assert.ok(confettiPlace && Math.hypot(confettiPlace.x - lot.x, confettiPlace.z - lot.z) < 0.01);
+      // And back to the player.
+      const last = seen.at(-1);
+      assert.ok(Math.hypot(last.x - player.position.x, last.z - player.position.z) < 0.01);
+    }
+  });
+
+  test('the shadows are where the player is, on every street', () => {
+    const sun = street.scene.children.find((child) => child.isDirectionalLight);
+    [...plots, ...myPlots].forEach(({ gate }, index) => {
+      const isMine = index >= plots.length;
+      street.start({ level: isMine ? 1 : index + 1, myHouse: isMine ? index - plots.length : null, unlockedLevel: 1 });
+      press({});
+      const { camera } = sun.shadow;
+      sun.updateMatrixWorld();
+      // The way of the sunlight in src/lighting.js.
+      const toSun = new THREE.Matrix4().lookAt(sun.position, new THREE.Vector3(), THREE.Object3D.DEFAULT_UP)
+        .setPosition(sun.position).invert();
+      for (const z of [-HOUSE_BACK, 0, 14]) {
+        const place = new THREE.Vector3((gate.min.x + gate.max.x) / 2, 0, gate.max.z + z).applyMatrix4(toSun);
+        assert.ok(place.x > camera.left && place.x < camera.right, `house ${index + 1}, ${z}`);
+        assert.ok(place.y > camera.bottom && place.y < camera.top, `house ${index + 1}, ${z}`);
+      }
+    });
+  });
+
+  test('drives to every own house, goes in, and finds the way back', () => {
+    myPlots.forEach((plot, index) => {
+      street.start({ level: 1, unlockedLevel: 1, goal: 1 });
+      getIn();
+      driveToPlot(plot);
       assert.equal(getPrompt(), 'visitHouse');
       assert.deepEqual(press({ interact: true }), { myHouse: index });
 
       // Back from the house, and in again without E.
       street.start({ level: 1, myHouse: index, unlockedLevel: 1 });
       assert.ok(isInAreas(walkAreas, player.position));
-      hold({ right: 1 }, () => player.position.x > bay.x - 0.1);
+      hold({ right: 1 }, () => player.position.x > plot.bay.x - 0.1);
       let visited = null;
       hold({ forward: 1 }, () => {
         visited ??= press({ forward: 1 });
         return visited !== null;
       }, 3);
       assert.deepEqual(visited, { myHouse: index });
+
+      // And by car to the last house.
+      street.start({ level: 1, myHouse: index, unlockedLevel: LEVELS.length });
+      getIn();
+      driveTo(LEVELS.length);
+      assert.equal(getPrompt(), 'visitHouse');
     });
   });
 
   test('the car fits on the pavements, and the player gets out on the right side of the fence', () => {
-    const { solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
     const { car } = street;
+    const [, crossStreet] = TOWN.crossStreets;
     const places = [
       // Between the fence and the road, in front of an open gate and a shut one, and by the lamps.
       { x: 0, z: 1.2 }, { x: 15, z: 1.2 }, { x: 7.5, z: 12.5 },
       { x: myPlots[0].bay.x, z: myPlots[0].gate.max.z + 1.1 },
-      { x: side.x + 5.4, z: -5, turn: 0 },
+      // At the side of a cross street, and on a zebra crossing.
+      { x: crossStreet.maxX - 1.6, z: -9, turn: 0 }, { x: crossStreet.minX + 7, z: 1.2 },
     ];
     for (const { x, z, turn = Math.PI / 2 } of places) {
       start(1, 1);
@@ -262,7 +317,6 @@ describe('the street', () => {
   });
 
   test('nothing solid is where the car can be', () => {
-    const { solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
     for (const { minX, maxX, minZ, maxZ } of driveAreas) {
       for (const { box } of solids) {
         const isApart = box.min.x >= maxX || box.max.x <= minX || box.min.z >= maxZ || box.max.z <= minZ;
@@ -278,10 +332,12 @@ describe('the street', () => {
       return [min.x + 1e-6, max.x - 1e-6].every((x) => [min.z + 1e-6, max.z - 1e-6].every((z) => isInAreas(driveAreas, { x, z })));
     };
     const visited = new Set();
+    const middle = ({ minX, maxX, minZ, maxZ }) => ({ x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 });
+    const corners = TOWN.streets.flatMap((along) => TOWN.crossStreets.map((across) => ({ x: middle(across).x, z: middle(along).z })));
     let seed = 5;
-    for (let turn = 0; turn < 400; turn += 1) {
-      // In turns from both ends of the side street and from the middle.
-      if (turn % 20 === 0) car.park({ x: side.x, z: [side.mainZ, -5, -17][(turn / 20) % 3], turn: 0 });
+    for (let turn = 0; turn < 600; turn += 1) {
+      // In turns from all the crossings.
+      if (turn % 10 === 0) car.park({ ...corners[(turn / 10) % corners.length], turn: 0 });
       seed = (seed * 16807) % 2147483647;
       const angle = (seed / 2147483647) * Math.PI * 2;
       for (let count = 0; count < 30; count += 1) {
@@ -296,13 +352,22 @@ describe('the street', () => {
     assert.equal(visited.size, driveAreas.length);
   });
 
-  test('the player cannot walk off the side street', () => {
-    for (let round = 0; round < 3; round += 1) {
-      street.start({ level: 1, myHouse: round, unlockedLevel: 1 });
-      for (const controls of [{ right: 1, forward: -1 }, { forward: -1 }, { right: -1, forward: -1, jump: true }, { right: -1 }, { right: 1 }]) {
-        for (let count = 0; count < 250; count += 1) {
-          press(controls);
-          assert.ok(isInAreas(walkAreas, player.position), `${player.position.x}, ${player.position.z}`);
+  test('the player cannot walk off any street', () => {
+    // A step into an open gate, before the street notices it.
+    const gateways = [...plots, ...myPlots].map(({ gate }) => (
+      { minX: gate.min.x, maxX: gate.max.x, minZ: gate.min.z - 0.2, maxZ: gate.max.z }
+    ));
+    for (let index = 0; index < plots.length + myPlots.length; index += 1) {
+      const isMine = index >= plots.length;
+      const place = { level: isMine ? 1 : index + 1, myHouse: isMine ? index - plots.length : null };
+      for (const towards of [{ right: 1 }, { right: -1 }]) {
+        street.start({ ...place, unlockedLevel: 1 });
+        // Past the crossings, to the hedges on both sides of the cross streets.
+        for (const controls of [{ forward: -1 }, towards, { ...towards, forward: -1, jump: true }, { ...towards, forward: 1 }]) {
+          for (let count = 0; count < 400; count += 1) {
+            if (press(controls) !== null) break;
+            assert.ok(isInAreas([...walkAreas, ...gateways], player.position), `${player.position.x}, ${player.position.z}`);
+          }
         }
       }
     }

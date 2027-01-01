@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 27, the last one planned there.
+The roadmap is in `docs/roadmap.md`. This page records what the code contains after phase 28. Phases 29 to 32 are planned there.
 
-# Done: phases 1 to 27
+# Done: phases 1 to 28
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -45,7 +45,8 @@ The roadmap is in `docs/roadmap.md`. This page records what the code contains af
 | 24 | Kicked out into the yard | [Game loop](../architecture/game-loop.md) |
 | 25 | Street and car | [Game loop](../architecture/game-loop.md), [movement](../gameplay/player-movement.md) |
 | 26 | One connected journey | [Game loop](../architecture/game-loop.md) |
-| 27 | Horn, car colours, challenge flag, side street | [Game loop](../architecture/game-loop.md), [outfits](../guides/change-outfits.md) |
+| 27 | Horn, car colours, challenge flag, street of the own houses | [Game loop](../architecture/game-loop.md), [outfits](../guides/change-outfits.md) |
+| 28 | Town with a grid of streets | [Game loop](../architecture/game-loop.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
 

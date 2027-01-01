@@ -10,6 +10,8 @@ import { getCameraSpeed } from './settings.js';
 import { onRelease } from './touch.js';
 
 const FIELD_OF_VIEW = 55;
+// The haze of src/lighting.js hides everything that is farther away.
+const VIEW_DISTANCE = 105;
 const START = { yaw: 0, pitch: 0.65, distance: 7.5 };
 const PITCH_RANGE = [0.15, 1.35];
 const DISTANCE_RANGE = [3.5, 12];
@@ -30,7 +32,7 @@ const GLIDE_RATE = 3;
 const FOLLOW = { wait: 1.2, rate: 3, easeIn: 0.8 };
 
 export function createCameraRig(canvas) {
-  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, 150);
+  const camera = new THREE.PerspectiveCamera(FIELD_OF_VIEW, 1, 0.1, VIEW_DISTANCE);
   const target = new THREE.Vector3();
   const direction = new THREE.Vector3();
   const fader = createFader(camera);

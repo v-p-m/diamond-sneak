@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+* **Update**: Phase 28: a [town](architecture/game-loop.md) with a grid of streets instead of one road, `src/town.js`, with zebra crossings and traffic signs.
 * **Update**: The [car](gameplay/player-movement.md) can drive on the pavements. The lamps stand against the hedge and the sign behind it, out of its way.
 * **Update**: The [car](gameplay/player-movement.md) is steered along its own heading, with a brake and a reverse, instead of going where the player pushes. The camera no longer turns it, and swings back behind it, `rig.follow()` in `src/camera.js`.
 * **Update**: A click [locks the mouse](interface/input.md) to the picture, `src/mouse-lock.js`, and the settings have a camera mode, `cameraMode`.

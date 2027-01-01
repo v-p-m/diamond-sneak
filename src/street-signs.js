@@ -1,7 +1,8 @@
-// What stands beside the street: the flag at the house of the daily challenge, and
-// the sign to the player's own houses. Pictures need no translation.
+// What stands beside the street: the flag at the house of the daily challenge, the sign
+// to the player's own houses and traffic signs. Pictures need no translation.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addBlock, mergeBlocks } from './blocks.js';
 import { FENCE } from './yard.js';
 
@@ -10,7 +11,6 @@ const WHITE = 0xffffff;
 const GOLD = 0xffd43b;
 const POLE = { height: 4.2, width: 0.12 };
 const FLAG = { width: 1.7, height: 1.1, waves: 8 };
-const BOARD_SIZE = 1.6;
 
 /** A picture that is drawn once by `draw`, on a canvas of the given size. */
 function createPicture(width, height, draw) {
@@ -93,14 +93,67 @@ function drawWayHome(context) {
   fillShape(context, '#2b9a3e', [[153, 70], [169, 88], [158, 88], [158, 162], [148, 162], [148, 88], [137, 88]]);
 }
 
-/** The sign at the corner of the side street. It faces +z. */
-export function createHomeSign() {
+/** Somebody walks over a zebra crossing. */
+function drawZebra(context) {
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, 192, 192);
+  context.fillStyle = '#2f6bff';
+  context.fillRect(9, 9, 174, 174);
+  fillShape(context, '#ffffff', [[96, 22], [170, 150], [22, 150]]);
+  for (const x of [34, 66, 98, 130]) fillShape(context, '#ffffff', [[x, 158], [x + 20, 158], [x + 24, 174], [x - 2, 174]]);
+  context.fillStyle = INK;
+  context.beginPath();
+  context.arc(98, 62, 11, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = INK;
+  context.lineCap = 'round';
+  context.lineWidth = 13;
+  for (const line of [[[97, 82], [94, 110]], [[94, 110], [76, 140]], [[94, 110], [114, 140]], [[97, 84], [74, 100]], [[97, 84], [118, 100]]]) {
+    context.beginPath();
+    line.forEach(([x, y]) => context.lineTo(x, y));
+    context.stroke();
+  }
+}
+
+/** Give way: a yellow triangle with a red edge, on its tip. The corners are see-through. */
+function drawGiveWay(context) {
+  fillShape(context, '#ff4d4d', [[6, 16], [186, 16], [96, 178]]);
+  fillShape(context, '#ffd43b', [[42, 38], [150, 38], [96, 134]]);
+}
+
+// The height is that of the middle of the board.
+const SIGNS = {
+  home: { size: 1.6, height: 2.1, posts: [-0.55, 0.55], draw: drawWayHome },
+  zebra: { size: 0.95, height: 2, posts: [0], draw: drawZebra },
+  giveWay: { size: 1.1, height: 1.95, posts: [0], draw: drawGiveWay },
+};
+
+/**
+ * `places` are { kind, x, z, turn }, where `kind` is one of SIGNS. A sign faces +z when
+ * `turn` is 0. All the signs of a kind are one mesh, and so are all the posts.
+ */
+export function createTownSigns(places) {
   const object = new THREE.Group();
-  for (const x of [-0.55, 0.55]) addBlock(object, FENCE.railColor, [0.12, 2, 0.12], [x, 1, 0]);
-  mergeBlocks(object);
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(BOARD_SIZE, BOARD_SIZE), createPicture(192, 192, drawWayHome));
-  board.position.set(0, 2.1, 0.08);
-  board.castShadow = true;
-  object.add(board);
+  const posts = new THREE.Group();
+  const boards = {};
+  for (const { kind, x, z, turn } of places) {
+    const { size, height, posts: postPlaces } = SIGNS[kind];
+    const sign = new THREE.Group();
+    sign.position.set(x, 0, z);
+    sign.rotation.y = turn;
+    for (const postX of postPlaces) addBlock(sign, FENCE.railColor, [0.12, height, 0.12], [postX, height / 2, 0]);
+    posts.add(sign);
+    const board = new THREE.PlaneGeometry(size, size).translate(0, height, 0.08).rotateY(turn).translate(x, 0, z);
+    (boards[kind] ??= []).push(board);
+  }
+  object.add(mergeBlocks(posts));
+  for (const [kind, geometries] of Object.entries(boards)) {
+    const material = createPicture(192, 192, SIGNS[kind].draw);
+    // For the corners round a triangle.
+    material.alphaTest = 0.5;
+    const mesh = new THREE.Mesh(mergeGeometries(geometries), material);
+    mesh.castShadow = true;
+    object.add(mesh);
+  }
   return object;
 }

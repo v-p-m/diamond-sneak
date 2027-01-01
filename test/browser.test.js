@@ -171,7 +171,7 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
-  test('the side street leads to the own houses, and back from them', async () => {
+  test('a cross street leads to the own houses, and back from them', async () => {
     const isPrompt = (text) => `(() => {
       const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
       return !hidden && !disabled && /${text}/.test(textContent);
@@ -188,17 +188,17 @@ describe('in the browser', { skip }, () => {
     await tapE();
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     const isDriving = `document.getElementById('btn-prompt').hidden`;
-    // Back up to the end of the road, past the side street.
+    // Back up to the end of the street, onto the last cross street.
     await press('keydown', 'KeyS');
     await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await press('keyup', 'KeyS');
     // Turn a little to the left, for a time that slow frames do not change. The edges lead
-    // up the side street to its far end.
+    // up the cross street to its far end.
     await press('keydown', 'KeyW', 'KeyA');
     await game.send('Runtime.evaluate', {
       expression: `new Promise((done) => {
-        let [left, before] = [0.6, performance.now()];
+        let [left, before] = [0.5, performance.now()];
         requestAnimationFrame(function wait(now) {
           // As long as the longest step of the game.
           left -= Math.min(Math.max(now - before, 0) / 1000, 0.05);
@@ -217,9 +217,9 @@ describe('in the browser', { skip }, () => {
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await tapE();
     await game.waitFor(isPrompt('Get in|Nouse autoon'));
-    await press('keydown', 'KeyW', 'KeyA');
+    await press('keydown', 'KeyW', 'KeyD');
     await game.waitFor(`document.querySelector('#hud-house .icon').dataset.icon === 'hammer'`);
-    await press('keyup', 'KeyW', 'KeyA');
+    await press('keyup', 'KeyW', 'KeyD');
     assert.match(await getText('hud-house'), / 1$/);
     await walkIn();
     await click('#btn-pause');

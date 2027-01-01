@@ -64,8 +64,11 @@ The renderer, lighting, noise, player, input, camera and tutorial live as long a
 - `goal` is the newest open house while it is not finished, from `progress.getNextGoal()`. The arrows lead there. It is null after the last house.
 - The fence has a gap at every gate, filled by `gateSolid` while the house is locked. `start()` collects those into `walkSolids`.
 - The fronts are made from `difficulty`, `wallColor`, `homeowner.hat`, `night` and `upstairs` of `LEVELS`, so a new house gets one automatically.
-- The shadows follow the player in steps of 8 metres, because one shadow map for the whole street would be blurry. On the street of the own houses they cover that one instead.
-- The own houses are on a second street behind the first one, at `SIDE` in `src/street.js`, and a short side street joins them. Both face +z, so the camera works the same way. `walkAreas` and `driveAreas` list the rectangles of all three.
+- The shadows follow the player, or the camera during the celebration, in steps of 8 metres along both axes, because one shadow map for the whole town would be blurry.
+- `src/town.js` is the map: `STREETS` lists the lots of every street, from left to right, as houses, own houses or free ones, and `TOWN` has the rectangles and places made from it. House 1 has its gate at x = 0, z = 0. Every house faces +z, so the camera works the same way on all streets, and the 30 m between two streets leave room for it behind the houses. `walkAreas` and `driveAreas` list the rectangles of all the streets and cross streets.
+- `getWayPoint()` in `src/town.js` tells the arrow over the car where to go next: along the street to the best cross street, along that to the street of the goal, and then to the gate. At a corner it does not change its mind for another one that is as good.
+- When the next gate is not on the next lot, `planParty()` makes the celebration longer, and the camera flies over the roofs (`FLIGHT`).
+- The layers of the ground are drawn last, the top one first (`renderOrder` in `src/street.js`), which saves work without a graphics card. Road markings cast no shadows.
 - The fronts of the own houses are `MY_HOUSE_FRONTS` in `src/my-houses.js`, and never change. `visitMyHouse()` in `src/main.js` closes the curtain, checks the house, and opens either the house or the builder. `state.visiting` is true meanwhile.
 - The flag stands at the house of `state.today`, which `openStreet()` renews. Leaving the challenge leads back to the street, also in front of a locked house.
 

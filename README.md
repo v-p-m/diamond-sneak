@@ -10,7 +10,7 @@ sleepy homeowner spots you. Nothing scary, no violence.
 - Up to three stars for every house
 - A daily challenge: one house a day with a twist, and a badge for finishing it
 - A house builder: draw a house of your own, and then sneak through it
-- One journey along a street: finish a house, see the gate of the next one open, and
+- One journey through a small town: finish a house, see the gate of the next one open, and
   drive there by car
 - Hats and outfits that open with stars
 - Quiet music that gets more exciting when the homeowner is near
@@ -91,7 +91,8 @@ twists are:
 
 **Play** starts on the street, in front of the newest open house. Walk in through its
 open gate, or press E there. When you finish a house, **Next House** takes you back to the
-street, where the gate of the next house swings open. Walk to the car and get in, and
+street, where the gate of the next house swings open. There are five houses on each of
+three streets, and cross streets between them. Walk to the car and get in, and
 follow the arrow. W drives, S brakes and backs up, and A and D turn the front wheels, so
 the car goes in a curve. Look around as much as you like: the camera does not steer, and
 soon swings back behind the car. Stop in front of the house, get out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
@@ -104,8 +105,8 @@ There is more to find on the street:
 - **Horn:** beep with the jump button while you are in the car.
 - **Flag:** a flag with a medal waves at the house of the daily challenge. Press E next
   to it to play the challenge, even if the house is still locked.
-- **Side street:** turn at the sign with a house and a heart, left of the first house.
-  The houses that you have built are there. If one of them cannot be finished yet, the
+- **Your own street:** follow the signs with a house and a heart to the street at the back
+  of the town. The houses that you have built are there. If one of them cannot be finished yet, the
   floor plan opens and says what to repair.
 
 The house list in the menu goes straight into any open house, to play it again.
@@ -202,8 +203,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
 - **Street and car:** the car is steered along its own heading and never by the camera, it
   stays on the road and the pavements and never gets stuck, and the player can
   drive from the first house to the last one and go in. Shut gates stop the player, and
-  the arrows lead to the gate that has just opened. The side street leads to every own
-  house and back, and the flag starts the daily challenge.
+  the arrows lead to the gate that has just opened. The arrow over the car leads from
+  each house to the next one, the streets lead to every own house and back, and the flag starts the daily challenge.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.
@@ -265,7 +266,8 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/house.js`, `src/walls.js`, `src/furniture.js`, `src/blocks.js` | Build a 3D house from that data |
 | `src/front-door.js` | The front door, and the gap for it in the wall |
 | `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
-| `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the sign |
+| `src/town.js` | The map of the town, and the way through its streets |
+| `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the signs |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |
 | `src/player.js`, `src/character.js`, `src/outfits.js`, `src/physics.js` | Player movement, character models and collisions |
