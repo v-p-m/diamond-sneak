@@ -100,6 +100,9 @@ locked. The car can also drive on the pavements. It bounces softly off the fence
 hedges, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 
+A bakery, a flower shop, townhouses and a block of flats stand between the houses. They
+have no gate and no number, because nobody can go in.
+
 There is more to find on the street:
 
 - **Horn:** beep with the jump button while you are in the car.
@@ -267,6 +270,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/front-door.js` | The front door, and the gap for it in the wall |
 | `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
 | `src/town.js` | The map of the town, and the way through its streets |
+| `src/town-buildings.js` | The buildings that nobody can enter, such as the bakery |
 | `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the signs |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |

@@ -2,16 +2,21 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { LEVELS } from '../src/levels.js';
 import { MY_HOUSE_FRONTS } from '../src/my-houses.js';
-import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH, TOWN } from '../src/town.js';
+import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH, TOWN, TOWN_BUILDINGS } from '../src/town.js';
 
-const { streets, crossStreets, houseLots, myHouseLots, freeLots } = TOWN;
-const allLots = [...houseLots, ...myHouseLots, ...freeLots];
+const { streets, crossStreets, houseLots, myHouseLots, freeLots, buildings } = TOWN;
+const allLots = [...houseLots, ...myHouseLots, ...freeLots, ...buildings];
 
 describe('the map of the town', () => {
-  test('has a lot for every house, and some free ones', () => {
+  test('has a lot for every house and building, and two free ones side by side', () => {
     assert.ok(houseLots.length >= LEVELS.length);
     assert.equal(myHouseLots.length, MY_HOUSE_FRONTS.length);
-    assert.ok(freeLots.length >= 6);
+    assert.deepEqual(buildings.map(({ kind }) => kind).sort(), Object.values(TOWN_BUILDINGS).sort());
+    // For the café, on a corner, and the park.
+    const [corner, next] = freeLots;
+    assert.equal(freeLots.length, 2);
+    assert.ok(crossStreets.some(({ maxX }) => maxX === corner.x - PLOT_WIDTH / 2));
+    assert.deepEqual(next, { x: corner.x + PLOT_WIDTH, z: corner.z });
   });
 
   test('no lots overlap each other or a cross street, and each one is at a street', () => {

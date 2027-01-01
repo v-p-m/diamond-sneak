@@ -9,7 +9,7 @@ const WHITE = 0xffffff;
 const DOOR = 0xff5d5d;
 const GOLD = 0xffd43b;
 const CHIMNEY = 0xc98a4b;
-const GLASS = { day: 0x9fdcff, night: 0xffdf6b };
+export const GLASS = { day: 0x9fdcff, night: 0xffdf6b };
 const DEPTH = 4;
 const STOREY = 2.6;
 const ROOF_STEP = 0.42;
@@ -17,25 +17,30 @@ const ROOF_STEP = 0.42;
 /** How far a front reaches to both sides and up, for the camera. */
 export const FRONT_SIZE = { width: 10.4, height: 7.6, depth: DEPTH };
 
-/** A roof of shrinking blocks. It gets narrower along x, and along z too when `pointed`. */
-function addRoof(parent, color, { x, width, depth, bottom, steps, pointed = false }) {
+/**
+ * A roof of shrinking blocks round `x` and `z`. It gets narrower along x, and along z too
+ * when `pointed`.
+ */
+export function addRoof(parent, color, { x, z = -DEPTH / 2, width, depth, bottom, steps, pointed = false }) {
   for (let step = 0; step < steps; step += 1) {
     const share = 1 - step / steps;
     const size = [width * share, ROOF_STEP, pointed ? depth * share : depth];
-    addBlock(parent, color, size, [x, bottom + (step + 0.5) * ROOF_STEP, -DEPTH / 2]);
+    addBlock(parent, color, size, [x, bottom + (step + 0.5) * ROOF_STEP, z]);
   }
 }
 
-function addWindow(parent, glass, x, y) {
+/** Its middle is at `x` and `y`, on a wall at z = 0. */
+export function addWindow(parent, glass, x, y) {
   addBlock(parent, WHITE, [1.3, 1.2, 0.1], [x, y, 0.02]);
   addBlock(parent, glass, [1.06, 0.96, 0.1], [x, y, 0.05]);
   addBlock(parent, WHITE, [0.08, 0.96, 0.1], [x, y, 0.07]);
   addBlock(parent, WHITE, [1.06, 0.08, 0.1], [x, y, 0.07]);
 }
 
-function addDoor(parent) {
+/** In the middle of a wall at z = 0. */
+export function addDoor(parent, color = DOOR) {
   addBlock(parent, WHITE, [1.5, 2.25, 0.12], [0, 1.12, 0.02]);
-  addBlock(parent, DOOR, [1.26, 2.1, 0.12], [0, 1.06, 0.06]);
+  addBlock(parent, color, [1.26, 2.1, 0.12], [0, 1.06, 0.06]);
   addBlock(parent, GLASS.day, [0.7, 0.45, 0.12], [0, 1.55, 0.08]);
   addBlock(parent, GOLD, [0.12, 0.12, 0.2], [0.45, 1, 0.1]);
 }

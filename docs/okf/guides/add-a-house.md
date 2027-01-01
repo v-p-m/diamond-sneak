@@ -23,7 +23,7 @@ Fields and rules are in the [level format](../levels/level-format.md). The [exis
 6. Set `difficulty`, `targetSeconds`, `homeowner` and the colours.
 7. For a new idea, add its data from [house mechanics](../gameplay/house-mechanics.md) and an `intro` with matching `hint-` texts in both languages.
 
-The town has room for 15 houses. For one more, change a `FREE` lot to `HOUSE` in `STREETS` in `src/town.js`. Houses fill the lots in reading order, so a lot before the last house moves the later ones.
+The town has room for 15 houses. For one more, change a building or a `FREE` lot, which is kept for phase 30, to `HOUSE` in `STREETS` in `src/town.js`. Houses fill the lots in reading order, so a lot before the last house moves the later ones.
 
 The menu, unlocking, windows, paintings and yard need no changes. Players who finished the previous last house get the new one unlocked.
 

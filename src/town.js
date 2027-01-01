@@ -14,15 +14,24 @@ const STREET_DISTANCE = 30;
 
 // Each street from left to right, and from the back to the front. A gap is a cross
 // street. Lots are for the next house of src/levels.js, for the next one that the player
-// has built, or free.
+// has built, for a building that nobody can enter, or free. The free ones are for a café
+// and a park.
 const HOUSE = 'house';
 const MY_HOUSE = 'myHouse';
 const FREE = 'free';
+/** The buildings of src/town-buildings.js. */
+export const TOWN_BUILDINGS = {
+  TOWNHOUSES: 'townhouses',
+  FLATS: 'flats',
+  BAKERY: 'bakery',
+  FLOWER_SHOP: 'flowerShop',
+};
+const { TOWNHOUSES, FLATS, BAKERY, FLOWER_SHOP } = TOWN_BUILDINGS;
 const STREETS = [
-  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [FREE, FREE, FREE]],
-  [[HOUSE, HOUSE, HOUSE], [HOUSE, HOUSE, FREE]],
-  [[FREE, HOUSE, HOUSE], [HOUSE, HOUSE, HOUSE]],
-  [[HOUSE, HOUSE, FREE], [HOUSE, HOUSE, HOUSE]],
+  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [FREE, FREE, FLATS]],
+  [[HOUSE, HOUSE, HOUSE], [HOUSE, HOUSE, FLOWER_SHOP]],
+  [[BAKERY, HOUSE, HOUSE], [HOUSE, HOUSE, HOUSE]],
+  [[HOUSE, HOUSE, TOWNHOUSES], [HOUSE, HOUSE, HOUSE]],
 ];
 const LOTS_IN_BLOCK = STREETS[0][0].length;
 const BLOCK_WIDTH = LOTS_IN_BLOCK * PLOT_WIDTH;
@@ -36,7 +45,8 @@ const CORNER_REACH = 5.7;
 /**
  * The streets and cross streets are rectangles on the ground, { minX, maxX, minZ, maxZ },
  * and the fence of a street is at its `minZ`. `blocks` are between the cross streets, as
- * { minX, maxX }. Lots are { x, z }, the middle of their gate.
+ * { minX, maxX }. Lots are { x, z }, the middle of their gate, or of their edge along the
+ * street. `buildings` are lots too, with the `kind`.
  */
 function createMap() {
   const blocks = STREETS[0].map((_, index) => {
@@ -57,11 +67,14 @@ function createMap() {
     maxZ,
   }));
   const lots = { [HOUSE]: [], [MY_HOUSE]: [], [FREE]: [] };
+  const buildings = [];
   STREETS.forEach((street, row) =>
     street.forEach((block, column) =>
-      block.forEach((use, index) =>
-        lots[use].push({ x: blocks[column].minX + (index + 0.5) * PLOT_WIDTH, z: streets[row].minZ }),
-      ),
+      block.forEach((use, index) => {
+        const lot = { x: blocks[column].minX + (index + 0.5) * PLOT_WIDTH, z: streets[row].minZ };
+        if (lots[use]) lots[use].push(lot);
+        else buildings.push({ ...lot, kind: use });
+      }),
     ),
   );
   return {
@@ -72,6 +85,7 @@ function createMap() {
     houseLots: lots[HOUSE],
     myHouseLots: lots[MY_HOUSE],
     freeLots: lots[FREE],
+    buildings,
   };
 }
 

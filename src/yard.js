@@ -23,7 +23,7 @@ const RAIL_COLOR = 0xc98a4b;
 export const FENCE = { ...PICKET, color: FENCE_COLOR, railColor: RAIL_COLOR };
 const STONE_COLORS = [0xd9d4c7, 0xc4c2bd, 0xe6dcc6];
 const LEAF_COLORS = [0x3fae49, 0x2f9e5b, 0x5cc04a, 0x7ccf4e, 0x2d8a4e];
-const FLOWER_COLORS = [0xff5da2, 0xffd43b, 0xffffff, 0xff7a59, 0xb38bff];
+export const FLOWER_COLORS = [0xff5da2, 0xffd43b, 0xffffff, 0xff7a59, 0xb38bff];
 
 /** Random numbers from 0 to 1 that are the same every time. */
 export function createRandom(seed) {

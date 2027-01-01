@@ -5,12 +5,13 @@ import './helpers/canvas-stub.js';
 import { steerTowards } from './helpers/drive.js';
 import { CAR_COLORS, createCar } from '../src/car.js';
 import { LEVELS } from '../src/levels.js';
+import { createFader } from '../src/fading.js';
 import { createNoise } from '../src/noise.js';
 import { createPlayer } from '../src/player.js';
 import { MY_HOUSE_FRONTS } from '../src/my-houses.js';
 import { buildStreet } from '../src/street.js';
 import { createStreetGame } from '../src/street-game.js';
-import { getWayPoint, isAtLot, isInAreas, TOWN } from '../src/town.js';
+import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH, TOWN } from '../src/town.js';
 import { WARDROBE } from '../src/wardrobe.js';
 
 const STEP = 1 / 30;
@@ -22,7 +23,7 @@ const IDLE = { right: 0, forward: 0, sneak: false, jump: false, interact: false 
 const createRig = () => ({ yaw: 0, used: false, reset() {}, glideTo() {}, follow() {}, update() {} });
 
 describe('the street', () => {
-  const { driveAreas, walkAreas, plots, myPlots, solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
+  const { driveAreas, walkAreas, plots, myPlots, solids, fadeable, group } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
   let player;
   let street;
   beforeEach(() => {
@@ -370,6 +371,48 @@ describe('the street', () => {
           }
         }
       }
+    }
+  });
+
+  test('the buildings of the town stop the player, and nothing can be done there', () => {
+    for (const { kind, x, z } of TOWN.buildings) {
+      for (const shift of [-7, -3, 0, 3, 7]) {
+        start(1, LEVELS.length);
+        player.spawn({ x: x + shift, z: z + 1.3 });
+        for (let count = 0; count < 90; count += 1) {
+          assert.equal(press({ forward: 1, jump: count % 2 === 0, interact: count % 20 === 0 }), null);
+          assert.ok(player.position.z > z, `in the ${kind}`);
+        }
+        assert.equal(getPrompt(), null, kind);
+      }
+    }
+  });
+
+  test('the buildings of the town stay on their lots, and are light to draw', () => {
+    for (const { kind, x, z } of TOWN.buildings) {
+      const building = group.getObjectByName(kind);
+      const { min, max } = new THREE.Box3().setFromObject(building);
+      assert.ok(min.x > x - PLOT_WIDTH / 2 && max.x < x + PLOT_WIDTH / 2 && max.z < z && min.z > z - 12, kind);
+      // No higher than the area with shadows.
+      assert.ok(max.y > 3 && max.y < 8, `${kind} is ${max.y} high`);
+      let meshes = 0;
+      building.traverse(({ isMesh }) => { meshes += isMesh ? 1 : 0; });
+      assert.ok(meshes <= 2, `${kind} has ${meshes} meshes`);
+    }
+  });
+
+  test('a building of the town fades only while it is in front of the player', () => {
+    const camera = new THREE.PerspectiveCamera();
+    const fader = createFader(camera);
+    for (const { kind, x, z } of TOWN.buildings) {
+      const { materials } = fadeable.find(({ bounds }) => bounds.containsPoint(new THREE.Vector3(x, 1, z - 4)));
+      const look = (from, to) => {
+        camera.position.set(x, 5, from);
+        for (let count = 0; count < 60; count += 1) fader.update(STEP, [new THREE.Vector3(x, 0, to)], fadeable);
+        return materials.map(({ opacity }) => opacity);
+      };
+      assert.ok(look(z - 2, z - 12).every((opacity) => opacity < 0.5), kind);
+      assert.ok(look(z + 8, z + 2).every((opacity) => opacity === 1), kind);
     }
   });
 

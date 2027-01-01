@@ -1,5 +1,5 @@
 // The streets of the town with the simple fronts of all the houses, on the map of
-// src/town.js. Every house stands behind a fence on the far side of its street, and faces
+// src/town.js, and the other buildings there. Every house stands behind a fence on the far side of its street, and faces
 // the same way. The near side stays low, because the camera looks over it.
 
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { CAR_SIZE } from './car.js';
 import { createStreetGate, GATE_WIDTH } from './street-gate.js';
 import { createStreetHouse, FRONT_SIZE } from './street-house.js';
 import { createTownSigns } from './street-signs.js';
+import { createTownBuilding } from './town-buildings.js';
 import { PAVEMENT, PLOT_WIDTH, ROAD, TOWN } from './town.js';
 import { createBush, createLawn, createObstacle, createRandom, createTree, FENCE } from './yard.js';
 
@@ -105,11 +106,12 @@ function getMaterials(object) {
   return materials;
 }
 
-/** What lies on the ground and the hedges, and the signs at the corners. */
+/** What lies on the ground, the hedges, the signs at the corners and the town buildings. */
 function createStreets(random) {
   const group = new THREE.Group();
   const solids = [];
-  const { area, streets, crossStreets, blocks, freeLots } = TOWN;
+  const fadeable = [];
+  const { area, streets, crossStreets, blocks, freeLots, buildings } = TOWN;
 
   function addStrip(color, { minX, maxX, minZ, maxZ }, y) {
     const strip = createLawn(maxX - minX, maxZ - minZ, y, { color });
@@ -232,6 +234,17 @@ function createStreets(random) {
       roadside.add(bush);
     }
   }
+  // The player cannot get past the front edge of a building that nobody can enter.
+  for (const { kind, x, z } of buildings) {
+    const { building, edge } = createTownBuilding(kind, random);
+    edge.position.set(x, 0, z);
+    roadside.add(edge);
+    building.position.set(x, 0, z);
+    const bounds = new THREE.Box3().setFromObject(building);
+    group.add(mergeBlocks(building));
+    fadeable.push({ materials: getMaterials(building), bounds });
+    solids.push(createObstacle(x - PLOT_WIDTH / 2, x + PLOT_WIDTH / 2, bounds.min.z, z));
+  }
   group.add(mergeBlocks(markings), mergeBlocks(roadside));
   // Too flat for a shadow.
   for (const mesh of markings.children) mesh.castShadow = false;
@@ -255,7 +268,7 @@ function createStreets(random) {
     });
   });
   group.add(createTownSigns(signs));
-  return { group, solids };
+  return { group, solids, fadeable };
 }
 
 /**
@@ -275,8 +288,7 @@ export function buildStreet(levels, myLevels) {
   const group = new THREE.Group();
   const ground = createStreets(random);
   group.add(ground.group);
-  const { solids } = ground;
-  const fadeable = [];
+  const { solids, fadeable } = ground;
 
   /** One house with its garden, gate, lamp and parking place. The fence is at `z`. */
   function addPlot(level, lot, { number, plateColor }) {

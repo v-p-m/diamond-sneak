@@ -13,7 +13,7 @@ const POLE = { height: 4.2, width: 0.12 };
 const FLAG = { width: 1.7, height: 1.1, waves: 8 };
 
 /** A picture that is drawn once by `draw`, on a canvas of the given size. */
-function createPicture(width, height, draw) {
+export function createPicture(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -23,7 +23,7 @@ function createPicture(width, height, draw) {
   return new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
 }
 
-function fillShape(context, color, points) {
+export function fillShape(context, color, points) {
   context.fillStyle = color;
   context.beginPath();
   points.forEach(([x, y]) => context.lineTo(x, y));
