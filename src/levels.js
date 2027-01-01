@@ -46,6 +46,10 @@
 // - `needsHiding` (optional) keeps the daily challenge from closing the hiding spots
 //   of a house that is too hard without them. The tests tell when it is needed.
 //
+// - `shop` (optional) is 'bakery' for a shop instead of a home. It has its own lot in
+//   src/town.js, its own texts and icon, and a sign over the door. Give the clerk
+//   `isBaker` in `homeowner`. The furniture of a shop is in src/shop-furniture.js.
+//
 // Windows, paintings and the yard are added automatically.
 
 export const LEVELS = [
@@ -1697,5 +1701,82 @@ export const LEVELS = [
       { x: -1.8, z: -4.6 },
       { x: -6.4, z: -3.8 },
     ],
+  },
+
+  // House 16: a bakery. The café is in front, with the clerk behind the counter, and the
+  // only diamond is at the far end of the bakery behind it.
+  {
+    shop: 'bakery',
+    intro: 'bakery',
+    difficulty: 2,
+    targetSeconds: 60,
+    ground: 0x8ed957,
+    wallColor: 0xffe2b0,
+    homeowner: { patrolSpeed: 1.6, clothes: 0x5cc8ff, hat: 0xff7a59, isBaker: true },
+    spawn: { x: -7, z: 5 },
+    floors: [
+      // The café, the bakery and the storeroom.
+      { x: 0, z: 3.5, w: 18, d: 7, colors: [0xffffff, 0xffd9c2] },
+      { x: -3.25, z: -3.5, w: 11.5, d: 7, colors: [0xfff0d0, 0xffdf9e] },
+      { x: 5.75, z: -3.5, w: 6.5, d: 7, colors: [0xc9f2d0, 0xb0e8ba] },
+    ],
+    rugs: [
+      { x: -4.6, z: 3.4, w: 3.4, d: 2.2, color: 0xff7eb6 },
+      { x: -0.5, z: -1.6, w: 1.8, d: 1.4, color: 0x63d2c6 },
+    ],
+    walls: [
+      { x: 0, z: -7.15, w: 18.6, d: 0.3 },
+      { x: 0, z: 7.15, w: 18.6, d: 0.3 },
+      { x: -9.15, z: 0, w: 0.3, d: 14 },
+      { x: 9.15, z: 0, w: 0.3, d: 14 },
+      // Behind the café, with a doorway beside the counter and one behind it.
+      { x: -5.25, z: 0, w: 7.5, d: 0.3 },
+      { x: 3.25, z: 0, w: 5.5, d: 0.3 },
+      { x: 8.5, z: 0, w: 1, d: 0.3 },
+      // Between the bakery and the storeroom, with a doorway.
+      { x: 2.5, z: -6.1, w: 0.3, d: 1.8 },
+      { x: 2.5, z: -1.675, w: 0.3, d: 3.05 },
+    ],
+    blocks: [
+      // The till at the end of the counter.
+      { x: 8.55, z: 2.35, w: 0.9, h: 1.2, d: 0.9, color: 0xff7a59 },
+      // The table for kneading, and the one for the finest cake.
+      { x: -4.4, z: -3.2, w: 2.6, h: 0.8, d: 1.2, color: 0xe0b074 },
+      { x: -8.3, z: -6.3, w: 1.2, h: 0.8, d: 1.2, color: 0xff9ecb },
+    ],
+    exit: { x: -7, z: 7.15, turn: 2 },
+    furniture: [
+      { type: 'pastryCounter', x: 3.6, z: 2.35 },
+      { type: 'pastryCounter', x: 6.6, z: 2.35 },
+      { type: 'cafeTable', x: -3.4, z: 5.4 },
+      { type: 'cafeTable', x: 0.4, z: 4.6 },
+      { type: 'cafeTable', x: 4.4, z: 5.2 },
+      { type: 'oven', x: -4.4, z: -6.4 },
+      { type: 'oven', x: -2, z: -6.4 },
+      { type: 'breadRack', x: 8.6, z: -3, turn: 3 },
+    ],
+    hidingSpots: [
+      { type: 'sofa', x: -8.45, z: 1.8, turn: 1 },
+      { type: 'breadCupboard', x: -3.4, z: 0.6 },
+      { type: 'sofa', x: 7.2, z: 6.45, turn: 2 },
+      { type: 'flourBin', x: -3.4, z: -0.7, turn: 2 },
+      { type: 'breadCupboard', x: -8.55, z: -4.1, turn: 1 },
+      { type: 'breadCupboard', x: 1.2, z: -6.55 },
+      { type: 'flourBin', x: 3.3, z: -1.4, turn: 1 },
+      { type: 'breadCupboard', x: 6, z: -6.55 },
+    ],
+    messes: [
+      { type: 'juice', x: 0.4, y: 0.76, z: 4.6, spill: { x: 0.4, z: 3.3 } },
+      { type: 'flour', x: -4.4, y: 0.8, z: -3, spill: { x: -4.4, z: -1.9 } },
+    ],
+    // Along the counter, through the storeroom to the ovens, and back.
+    patrol: [
+      { x: 6.9, z: 1.05 },
+      { x: 5.6, z: -3.2 },
+      { x: 0.2, z: -4 },
+      { x: -3.4, z: -4.7 },
+      { x: 2.6, z: 1.05 },
+    ],
+    diamonds: [{ x: -8.3, y: 0.8, z: -6.3 }],
   },
 ];

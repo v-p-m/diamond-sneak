@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+* **Update**: Phase 33: a [bakery](levels/houses.md) to sneak into, number 16, with `shop` in the [level format](levels/level-format.md), `src/shop-furniture.js` and `src/shop-sign.js`.
 * **Update**: Phase 29: [town buildings](architecture/game-loop.md) that nobody can enter, `src/town-buildings.js`.
 * **Update**: Phase 28: a [town](architecture/game-loop.md) with a grid of streets instead of one road, `src/town.js`, with zebra crossings and traffic signs.
 * **Update**: The [car](gameplay/player-movement.md) can drive on the pavements. The lamps stand against the hedge and the sign behind it, out of its way.

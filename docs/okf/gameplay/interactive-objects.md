@@ -33,7 +33,7 @@ Picked up by touching, without E. A diamond floats 0.6 m above its `y`, and must
 
 # Hiding spots
 
-Any furniture type can be a hiding spot, and wardrobes, beds and sofas are used. While hidden, the player cannot be seen or touched, and the clock keeps running. There is no limit on time spent inside.
+Any furniture type can be a hiding spot, and wardrobes, beds and sofas are used, with bread cupboards and flour bins in the bakery. While hidden, the player cannot be seen or touched, and the clock keeps running. There is no limit on time spent inside.
 
 While the player is inside, `src/hiding.js` shows three things: the bouncing arrow, a golden outline (`src/outline.js`) and the blinking eyes of the player (`src/peek.js`). The outline and the eyes show through walls.
 
@@ -42,7 +42,7 @@ While the player is inside, `src/hiding.js` shows three things: the bouncing arr
 
 # Messes
 
-`KINDS` in `src/messes.js` has `juice` and `books`. Each works once per try:
+`KINDS` in `src/messes.js` has `juice`, `books` and `flour`. Each works once per try:
 
 1. `makeMess()` hides the tidy model, shows the messy one at `spill`, and frees the space it filled.
 2. `needsCleaning` becomes true, which the [homeowner](homeowner-ai.md) polls. Distance does not matter: a mess is noticed anywhere in the house.

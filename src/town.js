@@ -14,19 +14,20 @@ const STREET_DISTANCE = 30;
 
 // Each street from left to right, and from the back to the front. A gap is a cross
 // street. Lots are for the next house of src/levels.js, for the next one that the player
-// has built, for a building that nobody can enter, or free. The free ones are for a café
-// and a park.
+// has built, for a shop of src/levels.js, for a building that nobody can enter, or free.
+// The free ones are for a café and a park.
 const HOUSE = 'house';
 const MY_HOUSE = 'myHouse';
 const FREE = 'free';
+/** The same as `shop` of a level. */
+const BAKERY = 'bakery';
 /** The buildings of src/town-buildings.js. */
 export const TOWN_BUILDINGS = {
   TOWNHOUSES: 'townhouses',
   FLATS: 'flats',
-  BAKERY: 'bakery',
   FLOWER_SHOP: 'flowerShop',
 };
-const { TOWNHOUSES, FLATS, BAKERY, FLOWER_SHOP } = TOWN_BUILDINGS;
+const { TOWNHOUSES, FLATS, FLOWER_SHOP } = TOWN_BUILDINGS;
 const STREETS = [
   [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [FREE, FREE, FLATS]],
   [[HOUSE, HOUSE, HOUSE], [HOUSE, HOUSE, FLOWER_SHOP]],
@@ -46,7 +47,8 @@ const CORNER_REACH = 5.7;
  * The streets and cross streets are rectangles on the ground, { minX, maxX, minZ, maxZ },
  * and the fence of a street is at its `minZ`. `blocks` are between the cross streets, as
  * { minX, maxX }. Lots are { x, z }, the middle of their gate, or of their edge along the
- * street. `buildings` are lots too, with the `kind`.
+ * street. `shopLots` has one for each `shop` of the levels. `buildings` are lots too, with
+ * the `kind`.
  */
 function createMap() {
   const blocks = STREETS[0].map((_, index) => {
@@ -67,12 +69,14 @@ function createMap() {
     maxZ,
   }));
   const lots = { [HOUSE]: [], [MY_HOUSE]: [], [FREE]: [] };
+  const shopLots = { [BAKERY]: null };
   const buildings = [];
   STREETS.forEach((street, row) =>
     street.forEach((block, column) =>
       block.forEach((use, index) => {
         const lot = { x: blocks[column].minX + (index + 0.5) * PLOT_WIDTH, z: streets[row].minZ };
         if (lots[use]) lots[use].push(lot);
+        else if (use in shopLots) shopLots[use] = lot;
         else buildings.push({ ...lot, kind: use });
       }),
     ),
@@ -83,6 +87,7 @@ function createMap() {
     crossStreets,
     blocks,
     houseLots: lots[HOUSE],
+    shopLots,
     myHouseLots: lots[MY_HOUSE],
     freeLots: lots[FREE],
     buildings,

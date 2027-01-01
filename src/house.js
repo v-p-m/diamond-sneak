@@ -11,6 +11,7 @@ import { createHidingSpot } from './hiding.js';
 import { createRoomLight, createSwitchModel } from './lights.js';
 import { createLock, createLockedDoorModel } from './locks.js';
 import { createMess } from './messes.js';
+import { createShopSign } from './shop-sign.js';
 import { createStairs } from './stairs.js';
 import { CEILING_HEIGHT, getStorey, STOREY_HEIGHT } from './storeys.js';
 import { createTileTexture } from './textures.js';
@@ -132,7 +133,7 @@ function buildStorey(part, { area, wallColor, floorY, ceiling, hole = null, tall
   const hidingSpots = hidingSolids.map(createHidingSpot);
   const messes = part.messes.map((mess) => createMess(lift(mess)));
   // Low furniture may stand under a window or a painting.
-  const tallBounds = [...blocks, ...hidingSolids, ...tall]
+  const tallBounds = [...blocks, ...furniture, ...hidingSolids, ...tall]
     .map(({ bounds }) => bounds)
     .filter(({ max }) => max.y - floorY > DECORATION_BOTTOM);
   const wallPieces = part.walls.map(lift);
@@ -250,6 +251,7 @@ export function buildHouse(layout) {
   const switches = layout.floors.map(({ lightSwitch }) => lightSwitch && createSwitchModel(lightSwitch));
   const exit = createFrontDoor(layout.exit, { wallColor: layout.wallColor, ceiling });
   const { walls: groundWalls, front } = cutDoorway(layout.walls, layout.exit);
+  const shopSign = layout.shop ? createShopSign(layout.exit) : null;
   const doorWithLock = createHouseLock(layout.lock, ceiling);
   const lock = doorWithLock?.lock ?? null;
   let hasPower = true;
@@ -287,6 +289,7 @@ export function buildHouse(layout) {
     ...ground.parts,
     ...extraSolids.map(({ object }) => object),
     ...exit.parts,
+    ...(shopSign ? [shopSign.object] : []),
     ...(lock?.parts ?? []),
     ...lights.flatMap(({ object, parts }) => [object, ...parts]),
     ...(upstairs ? [...stairs.ends[0].parts, upstairs.group] : []),
@@ -300,7 +303,7 @@ export function buildHouse(layout) {
   // can look through the whole wall when the player walks in.
   const frontSolids = [...front.map((wall) => ground.walls[groundWalls.indexOf(wall)]), exit.solid];
   const frontWall = {
-    materials: frontSolids.flatMap(({ materials }) => materials),
+    materials: [...frontSolids, ...(shopSign ? [shopSign] : [])].flatMap(({ materials }) => materials),
     bounds: frontSolids.reduce((bounds, solid) => bounds.union(solid.bounds), new THREE.Box3()),
   };
   const groundFadeable = [

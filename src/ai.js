@@ -9,7 +9,7 @@ import { playSound } from './audio.js';
 import { createSpeech } from './chat.js';
 import { createCharacter } from './character.js';
 import { createHomeownerFace } from './faces.js';
-import { dressHomeowner } from './outfits.js';
+import { dressBaker, dressHomeowner } from './outfits.js';
 import { createRouteFinder } from './routes.js';
 import { createSigns } from './signs.js';
 import { getFloorY, getStorey, isSameStorey } from './storeys.js';
@@ -81,11 +81,15 @@ const COLORS = {
 const headingTo = (from, to) => Math.atan2(to.x - from.x, to.z - from.z);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A sleepy person in striped pyjamas, dressed by src/outfits.js. */
-export function createHomeownerModel({ clothes, hat }, onStep) {
+/**
+ * A sleepy person in striped pyjamas, or the clerk of a bakery when `isBaker`, dressed by
+ * src/outfits.js.
+ */
+export function createHomeownerModel({ clothes, hat, isBaker = false }, onStep) {
   const colors = { ...COLORS, shirt: clothes, trousers: clothes };
+  if (isBaker) Object.assign(colors, { stripe: clothes, trousers: 0x4b5b78, shoes: 0xffffff });
   const face = createHomeownerFace(colors.skin);
-  const dress = (model) => dressHomeowner(model, { hat });
+  const dress = (model) => (isBaker ? dressBaker : dressHomeowner)(model, { hat });
   const model = createCharacter({ colors, face, dress, fullSpeed: HURRY_SPEED, onStep });
   model.root.scale.setScalar(SIZE);
   return model;

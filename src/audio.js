@@ -189,6 +189,12 @@ const SOUNDS = {
     });
   },
 
+  // A soft "poof".
+  flour: ({ volume }) => {
+    tone({ from: 160, to: 60, duration: 0.15, volume: 0.5 * volume });
+    noise({ from: 900, to: 2600, at: 0.05, duration: 0.5, volume: 0.45 * volume });
+  },
+
   // One syllable of cheerful gibberish: a buzz through a mouth that opens or closes.
   // `pitch` is the voice in hertz.
   babble: ({ volume, pitch }) => {

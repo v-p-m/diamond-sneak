@@ -4,7 +4,7 @@ A bright, blocky 3D sneaking game for children aged 7 and up. Tiptoe through
 the house, collect every diamond, and slip out of the front door before the
 sleepy homeowner spots you. Nothing scary, no violence.
 
-- Fifteen houses, each unlocked by finishing the one before it. Houses 8 to 10 mix
+- Fifteen houses and a bakery, each unlocked by finishing the one before it. Houses 8 to 10 mix
   the ideas of the earlier ones, houses 11 and 15 have two floors, and two people
   live in houses 10 and 12 to 15
 - Up to three stars for every house
@@ -38,6 +38,9 @@ sleepy homeowner spots you. Nothing scary, no violence.
 5. Spill the juice or knock over the books to send the homeowner off to clean
    up for a while. Each one works only once per try.
 6. Some houses have something special:
+   - **Bakery:** the clerk minds the café in front and the bakery behind it. The only
+     diamond is at the far end. Hide in the bread cupboards and flour bins, and tip over
+     the bag of flour to keep the clerk busy.
    - **Locked room:** find the golden key, then unlock the door. The homeowner
      has a key too, and can follow you in after a noise.
    - **Robot vacuums:** they beep loudly when they bump into you. Stay out of
@@ -100,8 +103,9 @@ locked. The car can also drive on the pavements. It bounces softly off the fence
 hedges, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 
-A bakery, a flower shop, townhouses and a block of flats stand between the houses. They
-have no gate and no number, because nobody can go in.
+The bakery with a pretzel over the door is the last place to visit, after all the houses.
+A flower shop, townhouses and a block of flats stand between the houses. They have no
+gate and no number, because nobody can go in.
 
 There is more to find on the street:
 
@@ -270,7 +274,8 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/front-door.js` | The front door, and the gap for it in the wall |
 | `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
 | `src/town.js` | The map of the town, and the way through its streets |
-| `src/town-buildings.js` | The buildings that nobody can enter, such as the bakery |
+| `src/town-buildings.js` | The buildings that nobody can enter, and the front of the bakery |
+| `src/shop-furniture.js`, `src/shop-sign.js` | What is inside the bakery, and the sign over its door |
 | `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the signs |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |
 | `src/textures.js`, `src/faces.js`, `src/paintings.js` | Pictures drawn in code |

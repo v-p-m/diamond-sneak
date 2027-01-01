@@ -250,7 +250,7 @@ export function render(state) {
   const twist = state.challenge && getTwistText(state.challenge);
   const isMyHouse = state.myHouse !== null;
   const { onStreet } = state;
-  let house = [t('house', { number: state.level })];
+  let house = [getHouseName(state.level)];
   if (isMyHouse) house = [{ icon: 'hammer' }, ` ${t('myHouse', { number: state.myHouse + 1 })}`];
   if (onStreet) house = [{ icon: 'car' }, ` ${t('street')}`];
   for (const button of [elements.menuButton, ...elements.leaveButtons]) {
@@ -325,7 +325,7 @@ export function render(state) {
 // From a house of their own, players go back to building it.
 const LEAVE_TEXTS = { builder: 'keepBuilding', street: 'toStreet', menu: 'menu' };
 
-const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home', playChallenge: 'medal' };
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home', visitBakery: 'home', playChallenge: 'medal' };
 
 /** The round button next to the sneak and jump buttons. */
 function renderTouchAction({ prompt }, touch) {
@@ -405,7 +405,7 @@ const getTwistText = ({ twist }) => [{ icon: TWIST_ICONS[twist] }, ` ${t(`twist-
 
 function renderChallenge({ today, todayDone, badges }) {
   setContent(elements.challengeIcon, { icon: todayDone ? 'check' : TWIST_ICONS[today.twist] });
-  elements.challengeHouse.textContent = t('house', { number: today.level });
+  elements.challengeHouse.textContent = getHouseName(today.level);
   elements.challengeTwist.textContent = t(todayDone ? 'challengeDone' : `twist-${today.twist}`);
   setContent(elements.challengeBadges, { icon: 'medal' }, ` ${badges}`);
   elements.challengeBadges.setAttribute('aria-label', t('badges', { count: badges }));
@@ -416,7 +416,7 @@ function getCompleteMessage({ myHouse, challenge, newBadge, badges, hasNextLevel
   if (challenge) {
     return [{ icon: 'medal' }, ` ${t(newBadge ? 'badgeWon' : 'badgeAgain', { count: badges })}`];
   }
-  return [hasNextLevel ? t('houseUnlocked', { number: level + 1 }) : t('allComplete')];
+  return [hasNextLevel ? t('houseUnlocked', { house: getHouseName(level + 1) }) : t('allComplete')];
 }
 
 function getNewItemsMessage(newItems) {
@@ -483,11 +483,16 @@ const MODE_ICONS = { easy: 'modeEasy', normal: 'modeNormal', hard: 'modeHard' };
 
 const cssColor = (color) => `#${color.toString(16).padStart(6, '0')}`;
 
-const HOUSE_ICONS = { 1: 'houseEasy', 2: 'houseMedium', 3: 'houseHard' };
+const HOUSE_ICONS = { 1: 'houseEasy', 2: 'houseMedium', 3: 'houseHard', bakery: 'houseBakery' };
+
+/** Such as "House 3" or "Bakery 16". */
+function getHouseName(number) {
+  return t(LEVELS[number - 1].shop ?? 'house', { number });
+}
 
 /** A house in the colours of the level. The harder the level, the grander it is. */
-function createHouseIcon({ difficulty, wallColor, homeowner }) {
-  const icon = createSpan('house-icon', createIcon(HOUSE_ICONS[difficulty]));
+function createHouseIcon({ shop, difficulty, wallColor, homeowner }) {
+  const icon = createSpan('house-icon', createIcon(HOUSE_ICONS[shop ?? difficulty]));
   icon.style.setProperty('--wall', cssColor(wallColor));
   icon.style.setProperty('--roof', cssColor(homeowner.hat));
   return icon;
@@ -515,7 +520,7 @@ function renderHouses({ unlockedLevel, bestStars }) {
     button.disabled = locked;
     button.setAttribute(
       'aria-label',
-      t(locked ? 'houseLocked' : 'houseStars', { number, difficulty, rooms, stars }),
+      t(locked ? 'houseLocked' : 'houseStars', { house: getHouseName(number), difficulty, rooms, stars }),
     );
 
     const badge = locked
@@ -523,7 +528,7 @@ function renderHouses({ unlockedLevel, bestStars }) {
       : createSpan('house-stars', ...[1, 2, 3].map((place) => createStar(place <= stars)));
     button.append(
       createHouseIcon(level),
-      createSpan('house-name', t('house', { number })),
+      createSpan('house-name', getHouseName(number)),
       createSpan(`house-difficulty difficulty-${level.difficulty}`, difficulty),
       createSpan('house-rooms', t('rooms', { rooms })),
       badge,

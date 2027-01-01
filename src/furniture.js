@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { addBlock, mergeBlocks } from './blocks.js';
+import { SHOP_MODELS } from './shop-furniture.js';
 
 const WOOD = 0xc98a4b;
 const DARK_WOOD = 0x9c6233;
@@ -62,6 +63,7 @@ const MODELS = {
   bed: createBed,
   sofa: createSofa,
   table: createTable,
+  ...SHOP_MODELS,
 };
 
 /**

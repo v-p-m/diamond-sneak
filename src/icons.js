@@ -75,6 +75,16 @@ const WIDE = {
     houseDoor +
     houseWindow(29, 24) +
     [7.5, 50.5].map((x) => houseWindow(x, 23) + houseWindow(x, 34)).join(''),
+  /** A shop with a striped awning and a round loaf on the sign. */
+  houseBakery:
+    rect(12, 12, 40, 33, 1, WALL) +
+    rect(9, 8, 46, 6, 1, ROOF) +
+    houseDoor +
+    houseWindow(18.5, 33.5) +
+    houseWindow(39.5, 33.5) +
+    shape('M10 24h44v5H10z', '#ffffff') +
+    [10, 22.6, 35.2, 47.8].map((x) => rect(x, 24, 6.3, 5, 0, ROOF)).join('') +
+    shape('M25 21.5a7 5.5 0 0 1 14 0z', '#e0913a'),
 };
 
 const SQUARE = {

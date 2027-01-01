@@ -34,8 +34,8 @@ Required fields. The arrays may be empty unless noted, but must exist.
 | `blocks` | `{ x, z, w, h, d, color }` | Solid boxes: steps, counters, fridges. |
 | `exit` | `{ x, z, turn: 2 }` | The front door, in the +z wall. The gap in the wall is made automatically. |
 | `furniture` | `{ type, x, z, turn? }` | A key of `MODELS` in `src/furniture.js`. |
-| `hidingSpots` | same as `furniture` | Existing houses use `wardrobe`, `bed` and `sofa`. |
-| `messes` | `{ type: 'juice' or 'books', x, y, z, spill: { x, z } }` | `y` is the table top (0.8). `spill` must be reachable floor. |
+| `hidingSpots` | same as `furniture` | Existing houses use `wardrobe`, `bed` and `sofa`, and the bakery also `breadCupboard` and `flourBin` of `src/shop-furniture.js`. |
+| `messes` | `{ type: 'juice', 'books' or 'flour', x, y, z, spill: { x, z } }` | `y` is the table top (0.8). `spill` must be reachable floor. |
 | `patrol` | `[{ x, z }, ...]` | A loop. At least one point; the homeowner starts at the first. |
 | `diamonds` | `{ x, z, y? }` | `y` is the height of the surface below, default 0. At least one, or the exit is open from the start. |
 
@@ -48,6 +48,7 @@ Optional fields, explained in [house mechanics](../gameplay/house-mechanics.md) 
 | `robots` | `[{ speed, route: [{ x, z }, ...] }]` |
 | `night` | `true` |
 | `secondHomeowner` | `{ patrolSpeed, clothes, hat, patrol }`, one more person with a round of their own |
+| `shop` | `'bakery'` for a shop instead of a home. It picks the lot in `shopLots` of `src/town.js`, the name and the icon in the menu, the prompt at the gate and the sign over the door. Its `homeowner` has `isBaker: true` for the clothes of a clerk |
 | `upstairs` | `{ floors, rugs, walls, blocks, furniture, hidingSpots, messes, diamonds }`, a second storey inside the same outer walls. Heights are measured from its floor |
 | `stairs` | `{ x, z, turn? }`, needed with `upstairs`. The middle of a 1.4 x 3.8 m area; the lowest step faces `turn` |
 | `storey` in a `patrol` point | `1` for upstairs |

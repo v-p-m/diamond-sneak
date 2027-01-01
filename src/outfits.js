@@ -182,16 +182,8 @@ function addGlasses(head) {
   for (const x of [-0.236, 0.236]) addBlock(head, 0x23324d, [0.012, 0.02, 0.26], [x, 0.255, 0.11]);
 }
 
-/** Pyjamas with an apron, fluffy slippers, a nightcap, glasses and a moustache. */
-export function dressHomeowner({ head, upper, legs }, { hat }) {
-  // The nightcap hangs down on one side.
-  addBlock(head, WHITE, [0.54, 0.12, 0.5], [0, 0.43, 0]);
-  addBlock(head, hat, [0.46, 0.16, 0.42], [0, 0.56, 0]);
-  addBlock(head, hat, [0.34, 0.14, 0.3], [0.1, 0.69, 0]);
-  addBlock(head, hat, [0.24, 0.13, 0.2], [0.27, 0.7, 0]).rotation.z = -0.5;
-  addBlock(head, hat, [0.15, 0.22, 0.15], [0.38, 0.55, 0]);
-  addBlock(head, WHITE, [0.17, 0.17, 0.17], [0.39, 0.39, 0]);
-
+/** Glasses, a moustache and an apron, which everybody who looks for the player has. */
+function addFaceAndApron({ head, upper }) {
   addGlasses(head);
   const hair = 0x8a5a33;
   for (const side of [-1, 1]) {
@@ -215,10 +207,33 @@ export function dressHomeowner({ head, upper, legs }, { hat }) {
     addBlock(upper, trim, [0.16, 0.11, 0.05], [side * 0.1, 0.32, -0.2]).rotation.z = side * 0.4;
     addBlock(upper, trim, [0.05, 0.2, 0.03], [side * 0.05, 0.2, -0.19]).rotation.z = side * 0.2;
   }
+}
+
+/** Pyjamas with an apron, fluffy slippers, a nightcap, glasses and a moustache. */
+export function dressHomeowner({ head, upper, legs }, { hat }) {
+  // The nightcap hangs down on one side.
+  addBlock(head, WHITE, [0.54, 0.12, 0.5], [0, 0.43, 0]);
+  addBlock(head, hat, [0.46, 0.16, 0.42], [0, 0.56, 0]);
+  addBlock(head, hat, [0.34, 0.14, 0.3], [0.1, 0.69, 0]);
+  addBlock(head, hat, [0.24, 0.13, 0.2], [0.27, 0.7, 0]).rotation.z = -0.5;
+  addBlock(head, hat, [0.15, 0.22, 0.15], [0.38, 0.55, 0]);
+  addBlock(head, WHITE, [0.17, 0.17, 0.17], [0.39, 0.39, 0]);
+
+  addFaceAndApron({ head, upper });
 
   for (const leg of legs) {
     addBlock(leg, 0xff8fc7, [0.32, 0.13, 0.46], [0, -0.535, 0.08]);
     addBlock(leg, WHITE, [0.33, 0.07, 0.24], [0, -0.45, -0.02]);
     addBlock(leg, WHITE, [0.13, 0.11, 0.12], [0, -0.44, 0.23]);
   }
+}
+
+/** The clerk of a bakery: a chef hat in place of the nightcap, and no slippers. */
+export function dressBaker({ head, upper }, { hat }) {
+  HATS.chef(head);
+  addBlock(head, hat, [0.52, 0.07, 0.48], [0, 0.44, 0]);
+  addFaceAndApron({ head, upper });
+  // A scarf round the neck.
+  addBlock(upper, hat, [0.44, 0.08, 0.4], [0, 0.6, 0]);
+  addBlock(upper, hat, [0.14, 0.12, 0.04], [0, 0.53, 0.22]);
 }

@@ -8,7 +8,7 @@ import { CAR_SIZE } from './car.js';
 import { createStreetGate, GATE_WIDTH } from './street-gate.js';
 import { createStreetHouse, FRONT_SIZE } from './street-house.js';
 import { createTownSigns } from './street-signs.js';
-import { createTownBuilding } from './town-buildings.js';
+import { createBakery, createTownBuilding } from './town-buildings.js';
 import { PAVEMENT, PLOT_WIDTH, ROAD, TOWN } from './town.js';
 import { createBush, createLawn, createObstacle, createRandom, createTree, FENCE } from './yard.js';
 
@@ -280,8 +280,9 @@ function createStreets(random) {
  * on foot, and `fadeable` for the camera. The fence in `solids` has a gap at every gate.
  */
 export function buildStreet(levels, myLevels) {
-  const { area, streets, crossStreets, houseLots, myHouseLots } = TOWN;
-  if (levels.length > houseLots.length || myLevels.length > myHouseLots.length) {
+  const { area, streets, crossStreets, houseLots, shopLots, myHouseLots } = TOWN;
+  const homes = levels.filter(({ shop }) => !shop);
+  if (homes.length > houseLots.length || myLevels.length > myHouseLots.length) {
     throw new Error('There are more houses than lots. Add some to STREETS in src/town.js.');
   }
   const random = createRandom(777);
@@ -294,7 +295,7 @@ export function buildStreet(levels, myLevels) {
   function addPlot(level, lot, { number, plateColor }) {
     const { x, z } = lot;
     // The house and its trees fade together when the camera is behind them.
-    const house = createStreetHouse(level);
+    const house = level.shop ? createBakery() : createStreetHouse(level);
     house.position.set(x, 0, z - HOUSE_DISTANCE);
     for (const treeSide of [-1, 1]) {
       const tree = createTree(random);
@@ -363,7 +364,7 @@ export function buildStreet(levels, myLevels) {
   }
 
   const plots = levels.map((level, index) =>
-    addPlot(level, houseLots[index], { number: index + 1, plateColor: PLATE.frame }),
+    addPlot(level, level.shop ? shopLots[level.shop] : houseLots[homes.indexOf(level)], { number: index + 1, plateColor: PLATE.frame }),
   );
   const myPlots = myLevels.map((level, index) =>
     addPlot(level, myHouseLots[index], { number: index + 1, plateColor: PLATE.myFrame }),

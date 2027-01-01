@@ -41,6 +41,7 @@ describe('the street', () => {
     }
     assert.fail(`waited too long, at ${player.position.x}, ${player.position.z}: ${getPrompt()}`);
   }
+  const getVisitKey = (level) => (LEVELS[level - 1].shop ? 'visitBakery' : 'visitHouse');
   const start = (level, unlockedLevel) => street.start({ level, unlockedLevel });
 
   function getIn() {
@@ -79,7 +80,7 @@ describe('the street', () => {
     start(1, LEVELS.length);
     getIn();
     driveTo(LEVELS.length);
-    assert.equal(getPrompt(), 'visitHouse');
+    assert.equal(getPrompt(), getVisitKey(LEVELS.length));
     assert.deepEqual(press({ interact: true }), { level: LEVELS.length });
   });
 
@@ -218,7 +219,7 @@ describe('the street', () => {
         return { x: x + Math.sin(guide.rotation.y), z: z + Math.cos(guide.rotation.y) };
       });
       assert.equal(guide.visible, false);
-      assert.equal(getPrompt(), 'visitHouse');
+      assert.equal(getPrompt(), getVisitKey(level + 1));
       assert.deepEqual(press({ interact: true }), { level: level + 1 });
     }
   });
@@ -288,7 +289,7 @@ describe('the street', () => {
       street.start({ level: 1, myHouse: index, unlockedLevel: LEVELS.length });
       getIn();
       driveTo(LEVELS.length);
-      assert.equal(getPrompt(), 'visitHouse');
+      assert.equal(getPrompt(), getVisitKey(LEVELS.length));
     });
   });
 

@@ -1,4 +1,5 @@
-// Things the player can mess up once: a juice pitcher and a stack of books.
+// Things the player can mess up once: a juice pitcher, a stack of books and a
+// bag of flour.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -157,10 +158,53 @@ function createScatteredBooks() {
   return books;
 }
 
+function createFlourBag() {
+  const bag = new THREE.Group();
+  addBlock(bag, 0xfff3d6, [0.42, 0.44, 0.3], [0, 0.22, 0]);
+  addBlock(bag, 0xfff3d6, [0.34, 0.1, 0.2], [0, 0.49, 0]);
+  addBlock(bag, 0xff7a59, [0.43, 0.08, 0.31], [0, 0.34, 0]);
+  // An ear of wheat.
+  addBlock(bag, JUICE, [0.05, 0.18, 0.02], [0, 0.17, 0.155]);
+  for (const side of [-1, 1]) addBlock(bag, JUICE, [0.05, 0.1, 0.02], [side * 0.06, 0.2, 0.155]).rotation.z = side * -0.6;
+  return bag;
+}
+
+/** A soft white heap, with the bag on its side and a rolling pin. */
+function createSpilledFlour() {
+  const spill = new THREE.Group();
+  const powder = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(createPuddleShape(0.66), { depth: 0.01, bevelThickness: 0.015, bevelSize: 0.04, bevelSegments: 2 }),
+    new THREE.MeshLambertMaterial({ color: 0xfffdf5 }),
+  );
+  powder.rotation.x = -Math.PI / 2;
+  powder.position.y = 0.015;
+  powder.receiveShadow = true;
+  spill.add(powder);
+  for (const [x, z, radius] of [[-0.15, 0.1, 0.34], [0.25, -0.15, 0.22], [0.85, 0.35, 0.1], [-0.85, -0.3, 0.12], [-0.3, 0.85, 0.09]]) {
+    const heap = new THREE.Mesh(new THREE.SphereGeometry(radius, 12, 8), new THREE.MeshLambertMaterial({ color: WHITE }));
+    heap.scale.y = 0.5;
+    heap.position.set(x, 0.02, z);
+    heap.castShadow = true;
+    spill.add(heap);
+  }
+  const bag = createFlourBag();
+  bag.rotation.set(0, -0.5, Math.PI / 2);
+  bag.position.set(0.6, 0.22, 0.05);
+  spill.add(bag);
+  const pin = new THREE.Group();
+  addBlock(pin, 0xc98a4b, [0.5, 0.13, 0.13], [0, 0, 0]);
+  addBlock(pin, 0xff5d5d, [0.74, 0.06, 0.06], [0, 0, 0]);
+  pin.position.set(-0.35, 0.1, -0.5);
+  pin.rotation.y = 0.5;
+  spill.add(pin);
+  return spill;
+}
+
 // Each kind also has a sound with the same name in src/audio.js.
 const KINDS = {
   juice: { createTidy: createPitcher, createMessy: createSpilledJuice },
   books: { createTidy: createBookStack, createMessy: createScatteredBooks },
+  flour: { createTidy: createFlourBag, createMessy: createSpilledFlour },
 };
 
 /**

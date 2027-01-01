@@ -139,7 +139,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     street.plots.forEach((plot, index) => {
       const level = index + 1;
       consider(plot.gate.distanceToPoint(position), REACH.gate, level <= unlockedLevel
-        ? { key: 'visitHouse', plot, visit: { level } }
+        ? { key: levels[index].shop ? 'visitBakery' : 'visitHouse', plot, visit: { level } }
         : { key: 'visitLocked' });
     });
     street.myPlots.forEach((plot, index) => {

@@ -387,7 +387,7 @@ describe('in the browser', { skip }, () => {
     await game.waitFor(isPrompt('Get in|Nouse autoon'));
     // To the fence, and along it to the gate.
     await press('keydown', 'KeyW', 'KeyD');
-    await game.waitFor(isPrompt('Go to the house|Mene talolle'));
+    await game.waitFor(isPrompt('Go to the (house|bakery)|Mene (talolle|leipomoon)'));
     await press('keyup', 'KeyW', 'KeyD');
     await tapE();
     await walkIn();

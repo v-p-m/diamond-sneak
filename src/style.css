@@ -922,15 +922,15 @@ h3 {
     align-self: stretch;
     /* Room for the footer. */
     margin-bottom: 34px;
-    /* There is height for three rows, which is 15 houses. */
-    grid-template-columns: repeat(5, 1fr);
+    /* There is height for three rows, which is 18 houses. */
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-rows: minmax(0, 1fr);
     gap: 7px 8px;
   }
 
   .house {
     min-height: 0;
-    padding: 1px 4px;
+    padding: 1px 2px;
     justify-content: center;
     gap: 1px;
     border-width: 2px;
@@ -946,8 +946,8 @@ h3 {
   }
 
   .house-difficulty {
-    padding: 0 8px;
-    font-size: 0.7rem;
+    padding: 0 5px;
+    font-size: 0.66rem;
   }
 
   .house-stars,
@@ -977,6 +977,10 @@ h3 {
 
 /* A small phone on its side. The stars stay beside the settings without a heading. */
 @media (orientation: landscape) and (max-height: 599.98px) and (min-width: 560px) and (max-width: 759.98px) {
+  .menu-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+  }
+
   .house-heading h2,
   .challenge-icon {
     display: none;
@@ -1004,7 +1008,11 @@ h3 {
   }
 
   .house-list {
-    gap: 6px 5px;
+    gap: 6px 3px;
+  }
+
+  .house-stars {
+    font-size: 0.62rem;
   }
 
   .house {
@@ -1013,7 +1021,7 @@ h3 {
   }
 
   .house-difficulty {
-    padding: 0 4px;
+    padding: 0 2px;
     font-size: 0.55rem;
   }
 }

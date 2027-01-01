@@ -1,5 +1,6 @@
-// Buildings of the town that nobody can enter: townhouses, a small block of flats, a
-// bakery and a flower shop. They fill lots of src/town.js, and have no gate or number, so
+// Buildings of the town that nobody can enter: townhouses, a small block of flats and a
+// flower shop. The front of the bakery is here too, because it is built like the other
+// shop, but the player can go in there. The others fill lots of src/town.js, and have no gate or number, so
 // that they look different from the houses to visit.
 
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ import { createPicture, fillShape } from './street-signs.js';
 import { PLOT_WIDTH, TOWN_BUILDINGS } from './town.js';
 import { createBush, FLOWER_COLORS } from './yard.js';
 
-const { TOWNHOUSES, FLATS, BAKERY, FLOWER_SHOP } = TOWN_BUILDINGS;
+const { TOWNHOUSES, FLATS, FLOWER_SHOP } = TOWN_BUILDINGS;
 const WHITE = 0xffffff;
 const WOOD = 0xc98a4b;
 const STONE = 0xd9d4c7;
@@ -23,7 +24,7 @@ const EDGE = { depth: 0.6, hedge: 0.7, box: 0.42 };
 const AWNING = { stripes: 11, height: 2.75, depth: 1.2, tilt: 0.32 };
 
 /** A bakery in Finland has a pretzel over the door. */
-function drawPretzel(context) {
+export function drawPretzel(context) {
   context.fillStyle = '#7a4322';
   context.fillRect(0, 0, 192, 192);
   context.fillStyle = '#fff3d6';
@@ -112,7 +113,11 @@ function createShop({ wall, height, awning, draw, signY }) {
   return shop;
 }
 
-function createBakery() {
+/**
+ * The front of the bakery in src/levels.js, which the player can enter. It is at z = 0 and
+ * faces +z, like those of src/street-house.js. The blocks are not merged yet.
+ */
+export function createBakery() {
   const wall = 0xffd9a0;
   const height = 5.6;
   const { width, depth } = SHOP;
@@ -221,7 +226,6 @@ function createFlats() {
 const KINDS = {
   [TOWNHOUSES]: { create: createTownhouses, z: HOME.z },
   [FLATS]: { create: createFlats, z: HOME.z },
-  [BAKERY]: { create: createBakery, z: SHOP.z, isShop: true },
   [FLOWER_SHOP]: { create: createFlowerShop, z: SHOP.z, isShop: true },
 };
 

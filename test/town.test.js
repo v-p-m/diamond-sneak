@@ -4,12 +4,13 @@ import { LEVELS } from '../src/levels.js';
 import { MY_HOUSE_FRONTS } from '../src/my-houses.js';
 import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH, TOWN, TOWN_BUILDINGS } from '../src/town.js';
 
-const { streets, crossStreets, houseLots, myHouseLots, freeLots, buildings } = TOWN;
-const allLots = [...houseLots, ...myHouseLots, ...freeLots, ...buildings];
+const { streets, crossStreets, houseLots, shopLots, myHouseLots, freeLots, buildings } = TOWN;
+const allLots = [...houseLots, ...Object.values(shopLots), ...myHouseLots, ...freeLots, ...buildings];
 
 describe('the map of the town', () => {
   test('has a lot for every house and building, and two free ones side by side', () => {
-    assert.ok(houseLots.length >= LEVELS.length);
+    assert.ok(houseLots.length >= LEVELS.filter(({ shop }) => !shop).length);
+    assert.deepEqual(Object.keys(shopLots), LEVELS.flatMap(({ shop }) => shop ?? []));
     assert.equal(myHouseLots.length, MY_HOUSE_FRONTS.length);
     assert.deepEqual(buildings.map(({ kind }) => kind).sort(), Object.values(TOWN_BUILDINGS).sort());
     // For the café, on a corner, and the park.
