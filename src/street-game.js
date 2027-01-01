@@ -93,7 +93,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
   let time = 0;
   let seconds = 0;
   let shadowPlace = '';
-  // What the player has done since the page was opened, for the hints.
+  // What the player has done since the page was opened, or the hints were reset.
   const done = { drive: false, park: false, visit: false };
 
   function getIn() {
@@ -198,7 +198,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     if (partyTime >= party.end) partyTime = null;
   }
 
-  /** The message at a locked gate is enough to read on its own. */
+  /** The hint that is useful now, or null. The message at a locked gate is enough to read on its own. */
   function getHint(action) {
     if (partyTime !== null) return 'hint-next';
     if (action?.key === 'visitLocked') return null;
@@ -331,6 +331,11 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       const visit = action?.visit ?? (driving ? null : getWalkedIn());
       if (visit) done.visit = true;
       return visit;
+    },
+
+    /** Begin the hints again, for a new player. */
+    resetHints() {
+      Object.assign(done, { drive: false, park: false, visit: false });
     },
 
     getStatus() {

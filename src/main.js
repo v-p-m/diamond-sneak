@@ -7,6 +7,7 @@ import { createGame } from './game.js';
 import { checkHouse } from './house-check.js';
 import { createGamepad } from './gamepad.js';
 import { bindGamepadMenu } from './gamepad-menu.js';
+import * as hints from './hints.js';
 import * as i18n from './i18n.js';
 import { LEVELS } from './levels.js';
 import { createMenuScene } from './menu-scene.js';
@@ -89,6 +90,8 @@ const state = {
   debug: new URLSearchParams(window.location.search).has('debug'),
   outfitsOpen: false,
   settingsOpen: false,
+  // Whether the button in the settings has just brought the hints back.
+  hintsReset: false,
   // The hats, clothes and colours that the last try opened.
   newItems: [],
   consentOpen: false,
@@ -172,6 +175,7 @@ function save() {
     look: wardrobe.getLook(),
     mode: state.mode,
     settings: settings.getSettings(),
+    seenHints: hints.getSeenHints(),
     challenge: challenge.getChallengeSave(),
     myHouses: myHouses.getMyHousesSave(),
   });
@@ -508,6 +512,7 @@ function wear(kind, id) {
 
 function openSettings() {
   state.settingsOpen = true;
+  state.hintsReset = false;
   // Forget an old answer, but not an update that is known already.
   if (state.updateCheck !== 'checking') state.updateCheck = state.newVersion === null ? null : 'available';
   // The pause is silent, but the volume needs something to listen to.
@@ -541,6 +546,14 @@ ui.bindActions({
   changeSetting: (name, value) => {
     settings.setSetting(name, value);
     applyVolumes();
+    save();
+    render();
+  },
+  dismissHint: () => game?.dismissHint(),
+  resetHints: () => {
+    hints.resetSeenHints();
+    game?.resetHints();
+    state.hintsReset = true;
     save();
     render();
   },
@@ -646,6 +659,8 @@ challenge.restoreChallenge(saved?.challenge);
 myHouses.restoreMyHouses(saved?.myHouses);
 wardrobe.restoreLook(saved?.look, progress.getTotalStars());
 settings.restoreSettings(saved?.settings);
+hints.restoreSeenHints(saved?.seenHints);
+hints.onHintSeen(save);
 applyVolumes();
 if (MODES.includes(saved?.mode)) state.mode = saved.mode;
 // Saves from before hard mode only knew easy mode.

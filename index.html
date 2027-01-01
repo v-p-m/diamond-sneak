@@ -156,7 +156,10 @@
           <div class="game-controls" aria-live="polite">
             <button type="button" id="btn-prompt" class="btn btn-yellow prompt" hidden></button>
           </div>
-          <p id="tutorial-hint" class="tutorial-hint" aria-live="polite" hidden></p>
+          <div id="tutorial-hint" class="tutorial-hint" hidden>
+            <p id="tutorial-hint-text" aria-live="polite"></p>
+            <button type="button" id="btn-hint-close" class="hint-close">×</button>
+          </div>
           <p id="controls-hint" class="controls-hint"></p>
         </div>
         <button type="button" id="btn-debug-complete" class="btn btn-debug" data-i18n="debugComplete" hidden></button>
@@ -235,8 +238,11 @@
           <input type="range" id="setting-camera" />
         </div>
       </div>
-      <!-- Not shown to players who use touch. -->
-      <button type="button" id="btn-camera-mode" class="btn btn-small btn-camera-mode" hidden></button>
+      <div class="settings-buttons">
+        <!-- Not shown to players who use touch. -->
+        <button type="button" id="btn-camera-mode" class="btn btn-small btn-camera-mode" hidden></button>
+        <button type="button" id="btn-reset-hints" class="btn btn-small btn-reset-hints" aria-live="polite"></button>
+      </div>
       <div class="update-bar">
         <span id="settings-version" class="update-version"></span>
         <button type="button" id="btn-check-update" class="btn btn-small btn-check-update" data-i18n="checkForUpdates"></button>

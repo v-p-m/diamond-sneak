@@ -53,7 +53,7 @@ Required wording:
 
 # Privacy
 
-- Save only unlocked houses, best stars, badges, the player's own houses, look, language, mode and settings (volumes and camera speed), and only after consent. See [storage](../progression/storage-and-consent.md).
+- Save only unlocked houses, best stars, badges, the player's own houses, look, language, mode, settings (volumes and camera speed) and the hints already seen, and only after consent. See [storage](../progression/storage-and-consent.md).
 - Updating keeps saved data.
 
 Saving anything else changes this requirement, so ask the project owner first.

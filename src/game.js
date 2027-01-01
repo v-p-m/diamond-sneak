@@ -5,6 +5,7 @@ import { playSound } from './audio.js';
 import { disposeModels } from './blocks.js';
 import { createCameraRig } from './camera.js';
 import { createDiamonds } from './diamonds.js';
+import { createHintBox } from './hints.js';
 import { createHomeowners } from './homeowners.js';
 import { buildHouse } from './house.js';
 import { createInput } from './input.js';
@@ -30,8 +31,6 @@ const MAX_FRAME_SECONDS = 0.05;
 // of it the picture takes to close.
 const CAUGHT_SECONDS = 1.3;
 const CURTAIN_SECONDS = 0.35;
-// How long the hint about the new idea of a house is shown.
-const INTRO_SECONDS = 9;
 // How long the touch controls of the camera are explained.
 const CAMERA_HINT_SECONDS = 4;
 const NO_CONTROLS = {
@@ -91,6 +90,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
   const input = createInput(createTouchControls(container.querySelector('.touch-controls')), gamepad);
   const rig = createCameraRig(canvas);
   const tutorial = createTutorial();
+  const hintBox = createHintBox();
   const searchHelp = createSearchHelp();
   // Created when the player goes to the street for the first time.
   let street = null;
@@ -165,23 +165,20 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
   /** The tutorial teaches things that a challenge may take away. */
   const isTutorial = () => currentLayout.tutorial && !without;
 
-  /** The hint to show. It makes way for the last dash to the door. */
-  function currentHint() {
-    if (loot) return loot.hint;
-    if (diamonds.allFound) return null;
-    const searchHint = searchHelp.getHint(diamonds.missing, player.position);
-    if (searchHint) return searchHint;
-    if (isTutorial() && (!outdoors || tutorial.isOutdoors)) return tutorial.hint && `hint-${tutorial.hint}`;
+  /** The hints that are useful now, the most important one first. src/hints.js shows them. */
+  function getHints() {
+    if (loot) return [loot.hint];
+    if (diamonds.allFound) return ['hint-escape'];
     const hints = [];
+    const searchHint = searchHelp.getHint(diamonds.missing, player.position);
+    if (searchHint) hints.push(searchHint);
     if (without) hints.push(`twist-${without}`);
+    if (isTutorial()) hints.push(...tutorial.getHints(outdoors));
     // A hint about light switches is no use when the power is out.
     const isUseless = without === 'lights' && currentLayout.night;
-    if (currentLayout.intro && !isUseless) {
-      hints.push(`hint-${currentLayout.intro}`);
-    }
-    // In the yard there is time to read the first one.
-    if (outdoors) return hints[0] ?? 'hint-enter';
-    return hints[Math.floor(elapsed / INTRO_SECONDS)] ?? null;
+    if (currentLayout.intro && !isUseless) hints.push(`hint-${currentLayout.intro}`);
+    if (outdoors) hints.push('hint-enter');
+    return hints;
   }
 
   function readControls() {
@@ -246,7 +243,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
     onStatus(status);
   }
 
-  function reportStatus() {
+  function reportStatus(delta = 0) {
+    hintBox.update(delta, getHints());
     const action = caughtTime === null && !kickOut.active ? interactions.current({ outdoors }) : null;
     house.highlight(action?.target ?? null);
     report({
@@ -255,12 +253,18 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       hasKey: house.lock?.hasKey ?? null,
       homeowner: homeowners.getElsewhere(player),
       prompt: action && { key: action.key, enabled: action.run !== null },
-      hint: currentHint(),
+      hint: hintBox.hint,
       outdoors,
       cameraHint: !rig.used && playedSeconds < CAMERA_HINT_SECONDS,
       curtain: caughtTime !== null && caughtTime > CAUGHT_SECONDS - CURTAIN_SECONDS,
       ...runResult(),
     });
+  }
+
+  function reportStreet(delta = 0) {
+    const status = street.getStatus();
+    hintBox.update(delta, status.hint === null ? [] : [status.hint]);
+    report({ ...status, hint: hintBox.hint });
   }
 
   /** One frame on the street. */
@@ -269,7 +273,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
     rig.steer(delta, controls);
     const visit = street.update(delta, controls);
     draw();
-    report(street.getStatus());
+    reportStreet(delta);
     // This may start the house at once.
     if (visit) onVisit(visit);
   }
@@ -301,7 +305,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
     robots.animate(delta);
     rig.update(delta, player.position, house.fadeable);
     draw();
-    reportStatus();
+    reportStatus(delta);
     if (caughtTime >= CAUGHT_SECONDS) throwOut();
     else if (isOut && caughtTime === null) onEscape(runResult());
   }
@@ -326,8 +330,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       playedSeconds += delta;
       if (!outdoors) elapsed += delta;
       if (!outdoors) searchHelp.update(delta, { missing: diamonds.missing, hidden: player.hidden });
-      if (isTutorial() && !loot && (!outdoors || tutorial.isOutdoors)) {
-        tutorial.update(delta, {
+      if (isTutorial() && !loot) {
+        tutorial.update({
           player,
           yaw: rig.yaw,
           diamondsFound: diamonds.found,
@@ -339,6 +343,8 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       } else if (homeowners.update(delta, player, noise)) {
         caughtTime = 0;
         loot = getLoot(mode, diamonds.found, diamonds.total);
+        // Do not wait for the hint that is there now.
+        hintBox.clear();
         // Makes room for the trombone.
         stopMusic();
         playSound('caught');
@@ -371,6 +377,7 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       without = twist;
       loot = null;
       playedSeconds = 0;
+      hintBox.clear();
       kickOut.reset();
       prepareTry();
       lighting.setNight(house.isNight);
@@ -389,13 +396,22 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       player.setLook(look);
       street.start({ ...place, carColor: look.car });
       setMusicTension(0);
-      report(street.getStatus());
+      hintBox.clear();
+      reportStreet();
       run();
     },
     /** Change the mode, also in the middle of a try. */
     setMode(nextMode) {
       mode = nextMode;
       homeowners?.setMode(mode);
+    },
+    /** Close the hint that is shown now. */
+    dismissHint: hintBox.dismiss,
+    /** Begin the hints again, after resetSeenHints() in src/hints.js. */
+    resetHints() {
+      hintBox.clear();
+      tutorial.reset();
+      street?.resetHints();
     },
     /** Continue after stop(), exactly where the game was. */
     resume: run,

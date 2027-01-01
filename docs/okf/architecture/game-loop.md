@@ -50,7 +50,7 @@ In easy mode the player keeps the diamonds found so far, but never all of them. 
 
 **Retrying a house does not rebuild it.** The same objects are reused, so anything that changes during a try must restore itself in `reset()`. Forgetting this gives bugs that only show on the second try. House parts are reset by `house.reset()`; diamonds, tiles, robots, noise and camera are reset in `prepareTry()`, and the homeowners and the player in `start()` or at the end of the kick-out.
 
-The renderer, lighting, noise, player, input, camera and tutorial live as long as the page. The tutorial keeps its place between tries on purpose, see [hints](../interface/tutorial-and-hints.md).
+The renderer, lighting, noise, player, input, camera and tutorial live as long as the page. The tutorial remembers between tries what the player has done, see [hints](../interface/tutorial-and-hints.md).
 
 # On the street
 

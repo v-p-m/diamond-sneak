@@ -44,7 +44,7 @@ x-diamond-sneak-commit: "d3a7c50"
 * [Interface index](interface/index.md) - UI, languages, hints, input and sound.
 * [UI and application state](interface/ui-and-state.md) - How screens, HUD, dialogs and buttons are drawn from one state object, and how user actions reach the game.
 * [Bilingual text (EN / FI)](interface/i18n.md) - How translations are stored, looked up and switched, and the key naming conventions.
-* [Tutorial and house hints](interface/tutorial-and-hints.md) - The two hint systems: the step-by-step tutorial of house 1 and the single intro hint of later houses.
+* [Tutorial and house hints](interface/tutorial-and-hints.md) - How every hint is shown only once, and where the hints come from.
 * [Keyboard, touch and game controller input](interface/input.md) - How keys, joysticks and buttons become one set of controls per frame, and why touch release handling is redundant.
 * [Audio](interface/audio.md) - Procedural sound effects and background music with the Web Audio API: the building blocks, unlocking, muting and tension.
 

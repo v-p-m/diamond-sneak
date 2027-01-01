@@ -818,4 +818,42 @@ describe('in the browser', { skip }, () => {
     assert.equal(await countDiamonds(), 1);
     assert.deepEqual(game.errors, []);
   });
+
+  test('a hint comes only once, also after a reload, until the hints are reset', async () => {
+    const isHintShown = `document.getElementById('tutorial-hint').checkVisibility()`;
+    const isCarHint = `${isHintShown} && /car|auto/.test(document.getElementById('tutorial-hint-text').textContent)`;
+    const getSaved = () => game.evaluate(`JSON.parse(localStorage.getItem('diamond-sneak:save')).seenHints`);
+    await game.load();
+    await click('#btn-settings');
+    const before = await getText('btn-reset-hints');
+    await click('#btn-reset-hints');
+    assert.notEqual(await getText('btn-reset-hints'), before);
+    await click('#btn-settings-done');
+    assert.deepEqual(await getSaved(), []);
+
+    await click('#btn-play');
+    await game.waitFor(isCarHint);
+    // Saved already, while the hint is still there.
+    assert.deepEqual(await getSaved(), ['hint-car']);
+    await click('#btn-hint-close');
+    await game.waitFor(`!(${isHintShown})`);
+
+    await game.load();
+    await click('#btn-play');
+    await game.waitFor(`document.getElementById('controls-hint').checkVisibility()`);
+    assert.equal(await game.evaluate(isHintShown), false);
+
+    // In the middle of a game it works at once.
+    await click('#btn-pause');
+    await click('#btn-pause-settings');
+    await click('#btn-reset-hints');
+    await click('#btn-settings-done');
+    await click('#btn-resume');
+    await game.waitFor(isCarHint);
+    // Nobody closes this one.
+    await game.waitFor(`!(${isHintShown})`);
+    await click('#btn-pause');
+    await click('#btn-pause-menu');
+    assert.deepEqual(game.errors, []);
+  });
 });

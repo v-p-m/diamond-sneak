@@ -74,9 +74,10 @@ They only change how things look, not how the game plays.
 Listen to the music too: it starts to tiptoe when the homeowner comes close,
 looks for you or begins to see you, and calms down when you are safe.
 
-The first house shows short hints, one at a time. They continue where they left
-off after being caught, and start again when the page is reloaded. Houses 5 to
-11 start with one hint about what is special in them.
+The street and the first house show short hints, one at a time, and some other houses
+have one about what is special in them. Every hint is shown only once. It goes away after
+five seconds, or with its × button. **Reset Hints** in the settings brings them all back
+for a new player. Being caught and the twist of a daily challenge are told every time.
 
 If the last one or two diamonds stay hidden for 30 seconds, a hint appears and a
 beam of light shows where they are, also through walls. In a house with two floors
@@ -175,6 +176,8 @@ music and the sound effects, the speed of the camera, and the camera mode of the
   the mouse is locked, pause with P. After Escape, a second Escape pauses.
 - **Drag:** the camera turns only while a mouse button is held down.
 
+**Reset Hints** there shows every hint once more.
+
 The camera mode is hidden while touch is used, because fingers always drag.
 
 A controller also works in the menus: move with the left stick or the cross,
@@ -256,7 +259,7 @@ version is not changed, they are not told about the update.
 ## Saved data
 
 The game asks before it saves anything. If the player accepts, the unlocked
-houses, the houses the player has built, the stars, the challenge badges, the hat, the outfit and the colour of the car, the language, the game mode and the settings are kept in
+houses, the houses the player has built, the stars, the challenge badges, the hat, the outfit and the colour of the car, the language, the game mode, the settings and the hints already seen are kept in
 `localStorage` on that device. If not, the game still works, but forgets the
 progress when it is closed. The choice can be
 changed under **Storage settings** in the main menu. The speaker button is never
@@ -309,6 +312,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/stairs-turns.js` | Two homeowners at the stairs: one at a time |
 | `src/chat.js`, `src/speech-pictures.js` | What they say in a chat: gibberish, and pictures in speech bubbles |
 | `src/ai.js`, `src/vision.js`, `src/floorplan.js`, `src/signs.js` | Homeowner: behaviour, hearing, sight, path finding and signs |
+| `src/hints.js` | Shows every hint once, and remembers which ones have been seen |
 | `src/tutorial.js` | Hints in the first house |
 | `src/search-help.js` | Help with finding the last diamonds |
 | `src/audio.js`, `src/music.js` | Sound effects, and background music |

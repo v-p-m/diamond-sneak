@@ -30,6 +30,8 @@ const elements = {
   noWebgl: byId('no-webgl'),
   controlsHint: byId('controls-hint'),
   tutorialHint: byId('tutorial-hint'),
+  tutorialHintText: byId('tutorial-hint-text'),
+  hintCloseButton: byId('btn-hint-close'),
   touchControls: byId('touch-controls'),
   sneakButton: document.querySelector('[data-touch="sneak"]'),
   jumpButton: document.querySelector('[data-touch="jump"]'),
@@ -52,6 +54,7 @@ const elements = {
   outfitsHint: byId('outfits-hint'),
   settings: byId('dialog-settings'),
   cameraModeButton: byId('btn-camera-mode'),
+  resetHintsButton: byId('btn-reset-hints'),
   settingsButton: byId('btn-settings'),
   settingsVersion: byId('settings-version'),
   checkUpdateButton: byId('btn-check-update'),
@@ -115,6 +118,7 @@ export function bindActions(actions) {
   onClick('btn-debug-complete', actions.debugComplete);
   onPress(elements.prompt, () => actions.interact());
   onPress(elements.actionButton, () => actions.interact());
+  onPress(elements.hintCloseButton, () => actions.dismissHint());
   onClick('btn-outfits', actions.openOutfits);
   onClick('btn-outfits-done', actions.closeOutfits);
   itemButtons.forEach(({ kind, item, button }) => {
@@ -135,6 +139,7 @@ export function bindActions(actions) {
     const { mode } = elements.cameraModeButton.dataset;
     actions.changeSetting('cameraMode', CAMERA_MODES.find((other) => other !== mode));
   });
+  onClick('btn-reset-hints', actions.resetHints);
   onClick('btn-update', actions.update);
   onClick('btn-settings-update', actions.update);
   onClick('btn-check-update', actions.checkForUpdate);
@@ -395,6 +400,11 @@ function renderSettings(state) {
   elements.cameraModeButton.hidden = state.controls === 'touch';
   elements.cameraModeButton.dataset.mode = settings.cameraMode;
   elements.cameraModeButton.textContent = t(`cameraMode-${settings.cameraMode}`);
+  setContent(
+    elements.resetHintsButton,
+    { icon: state.hintsReset ? 'check' : 'bulb' },
+    ` ${t(state.hintsReset ? 'hintsReset' : 'resetHints')}`,
+  );
   setDialogOpen(elements.settings, settingsOpen);
 }
 
@@ -476,7 +486,8 @@ function renderTutorialHint(state) {
   // and a mouse that drags.
   const ownKey = `${hint}-${controls === 'keyboard' ? getMouseLook(state) : controls}`;
   const text = t(hasText(ownKey) ? ownKey : hint, padLabels);
-  setContent(elements.tutorialHint, { icon: 'bulb' }, ` ${text}`);
+  elements.hintCloseButton.setAttribute('aria-label', t('closeHint'));
+  setContent(elements.tutorialHintText, { icon: 'bulb' }, ` ${text}`);
 }
 
 const MODE_ICONS = { easy: 'modeEasy', normal: 'modeNormal', hard: 'modeHard' };
