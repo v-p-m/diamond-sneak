@@ -106,7 +106,7 @@ test('a fast car needs more room to turn than a slow one', () => {
     return Math.hypot(car.position.x - before.x, car.position.z - before.z) / turned;
   };
   const [slow, fast] = [getRadius(0.4), getRadius(1)];
-  assert.ok(slow > 1.5 && fast > slow && fast < 4, `${slow} and ${fast} m`);
+  assert.ok(slow > 1.5 && fast > slow && fast < 4.5, `${slow} and ${fast} m`);
 });
 
 test('a joystick that is pushed a little drives slowly, and a sideways one does not back up', () => {
@@ -116,6 +116,15 @@ test('a joystick that is pushed a little drives slowly, and a sideways one does 
   const parked = parkCar();
   drive(parked, { right: 0.98, forward: -0.15 }, 1);
   assert.equal(parked.speed, 0);
+});
+
+test('a turning car keeps most of its speed, with keys and with a joystick', () => {
+  for (const push of [1, Math.SQRT1_2]) {
+    const car = parkCar(0, 0, 0, { minX: -99, maxX: 99, minZ: -99, maxZ: 99 });
+    drive(car, GAS, 2);
+    drive(car, { right: push, forward: push }, 2);
+    assert.ok(car.speed > 0.75 * MAX_SPEED && car.speed < MAX_SPEED, `${car.speed} m/s`);
+  }
 });
 
 test('the car bounces softly off the end of the road, and then waits there quietly', () => {

@@ -14,9 +14,9 @@ const BRAKING = 15;
 // Rolling on when nobody pushes the pedals.
 const COASTING = 7;
 // The fastest turn in radians a second. A fast car turns its wheels less for it.
-export const MAX_TURN_RATE = 1.9;
+export const MAX_TURN_RATE = 2.2;
 // How much of the speed is left with the wheels turned all the way.
-const BEND_SPEED = 0.55;
+const BEND_SPEED = 0.8;
 // A thumb that steers on a joystick also moves it a little up or down.
 const PEDAL_DEAD_ZONE = 0.2;
 // With turned wheels the car creeps at least this fast, so that it can always turn away
@@ -49,6 +49,17 @@ const LEAN_RATE = 8;
 // The motor goes "putt" once for this many metres.
 const PUTT_DISTANCE = 1.6;
 const SEAT = { height: 0.42, back: 0.3 };
+
+/**
+ * How far the pedals are down. A joystick only reaches the edge of a circle, so a thumb
+ * that steers would also let go of the gas. Pushed diagonally all the way it gives full
+ * gas, like two keys.
+ */
+function readPedal(right, forward) {
+  if (Math.abs(forward) < PEDAL_DEAD_ZONE) return 0;
+  const pushed = Math.min(Math.hypot(right, forward), 1);
+  return (forward / Math.max(Math.abs(right), Math.abs(forward))) * pushed;
+}
 
 /** The colours by the ids in src/wardrobe.js. */
 export const CAR_COLORS = {
@@ -272,7 +283,7 @@ export function createCar(areas) {
      * braking and backing up, and `right` the steering wheel, from -1 to 1.
      */
     update(delta, { right, forward }) {
-      const pedal = Math.abs(forward) < PEDAL_DEAD_ZONE ? 0 : THREE.MathUtils.clamp(forward, -1, 1);
+      const pedal = readPedal(right, forward);
       // A joystick steers gently near its middle.
       const wheel = THREE.MathUtils.clamp(right * Math.abs(right), -1, 1);
       // What the edges leave of the way ahead, or of the way back.
