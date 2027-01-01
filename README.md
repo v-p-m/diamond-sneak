@@ -68,7 +68,8 @@ you, not even for a moment, and one for beating the target time. The menu shows
 the most stars you have earned in one try.
 
 The best stars of all the houses added together open new hats, clothes and colours
-for the car, 25 stars in all. Choose them with the **Outfits** button in the menu.
+for the car, 25 stars in all. Choose them in your own home in the town: the clothes at the
+wardrobe, and the colour of the car at the paint pots in the garden.
 They only change how things look, not how the game plays.
 
 Listen to the music too: it starts to tiptoe when the homeowner comes close,
@@ -105,11 +106,13 @@ hedges, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 
 The bakery with a pretzel over the door is the last place to visit, after all the houses.
-A flower shop, townhouses and a block of flats stand between the houses. They have no
+A flower shop and townhouses stand between the houses. They have no
 gate and no number, because nobody can go in.
 
-On the street at the back there are a café with a giant cup on the roof, and a park with a
-fountain next to it. Walk in from the pavement: nobody chases you there.
+On the street at the back there are your own home with a big shirt on the roof, a café with
+a giant cup, and a park with a fountain. The signs with a house show the way. Walk in from
+the pavement: nobody chases you there. At home, press E at the wardrobe to change clothes,
+and at the paint pots to paint the car.
 
 Friendly people stroll round the blocks and sit at the café, and wave when you come near.
 They step aside for you, and hop over the fence when your car comes.
@@ -287,7 +290,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/street-game.js`, `src/car.js` | Playing on the street, and the car |
 | `src/town.js` | The map of the town, and the way through its streets |
 | `src/town-buildings.js` | The buildings that nobody can enter, and the front of the bakery |
-| `src/town-places.js` | The café and the park, which the player can walk into from the street |
+| `src/town-places.js`, `src/home.js`, `src/place.js` | The café, the park and the player's own home, which the player can walk into from the street, and what they are built from |
 | `src/townspeople.js`, `src/stroll-paths.js` | The people who stroll, sit at the café and wave, and where they walk |
 | `src/shop-furniture.js`, `src/shop-sign.js` | What is inside the bakery, and the sign over its door |
 | `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the signs |

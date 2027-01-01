@@ -462,12 +462,6 @@ h3 {
   flex: 1 1 200px;
 }
 
-#btn-outfits {
-  --face: linear-gradient(#f1fbff, #b5e3ff);
-  --lip: #4b97c4;
-  color: #0b3a5c;
-}
-
 /* A golden ticket: a notch on both sides, and a stub for the badges. */
 .challenge {
   --notch: #2a2669;

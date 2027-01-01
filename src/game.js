@@ -400,6 +400,12 @@ export function createGame(container, gamepad, { onStatus, onEscape, onVisit }) 
       reportStreet();
       run();
     },
+    /** Change the clothes and the colour of the car on the street, also while it is stopped. */
+    setLook(look) {
+      player.setLook(look);
+      street?.setCarColor(look.car);
+      draw();
+    },
     /** Change the mode, also in the middle of a try. */
     setMode(nextMode) {
       mode = nextMode;

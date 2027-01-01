@@ -1,4 +1,4 @@
-// The small turning picture of the player, or of the car, in the outfits dialog.
+// The small turning picture of the player, or of the car, in the dialog of the wardrobe and the paint pots.
 
 import * as THREE from 'three';
 import { CAR_SIZE, createCarModel } from './car.js';

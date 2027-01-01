@@ -51,6 +51,7 @@ const elements = {
   challengeTwist: byId('challenge-twist'),
   challengeBadges: byId('challenge-badges'),
   outfits: byId('dialog-outfits'),
+  outfitsTitle: byId('outfits-title'),
   outfitsHint: byId('outfits-hint'),
   settings: byId('dialog-settings'),
   cameraModeButton: byId('btn-camera-mode'),
@@ -119,13 +120,12 @@ export function bindActions(actions) {
   onPress(elements.prompt, () => actions.interact());
   onPress(elements.actionButton, () => actions.interact());
   onPress(elements.hintCloseButton, () => actions.dismissHint());
-  onClick('btn-outfits', actions.openOutfits);
-  onClick('btn-outfits-done', actions.closeOutfits);
+  onClick('btn-outfits-done', actions.closeWardrobe);
   itemButtons.forEach(({ kind, item, button }) => {
     button.addEventListener('click', () => actions.wear(kind, item.id));
   });
   // Escape closes the dialog without a click on the button.
-  elements.outfits.addEventListener('close', () => actions.closeOutfits());
+  elements.outfits.addEventListener('close', () => actions.closeWardrobe());
   onClick('btn-settings', actions.openSettings);
   onClick('btn-pause-settings', actions.openSettings);
   onClick('btn-settings-done', actions.closeSettings);
@@ -330,7 +330,7 @@ export function render(state) {
 // From a house of their own, players go back to building it.
 const LEAVE_TEXTS = { builder: 'keepBuilding', street: 'toStreet', menu: 'menu' };
 
-const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home', visitBakery: 'home', playChallenge: 'medal' };
+const ACTION_ICONS = { hide: 'door', leaveHiding: 'exit', messUp: 'juice', openDoor: 'exit', unlock: 'key', lightOff: 'bulb', goUp: 'arrowUp', goDown: 'arrowDown', getIn: 'car', getOut: 'exit', visitHouse: 'home', visitBakery: 'home', playChallenge: 'medal', changeClothes: 'shirt', paintCar: 'car' };
 
 /** The round button next to the sneak and jump buttons. */
 function renderTouchAction({ prompt }, touch) {
@@ -440,7 +440,10 @@ function getNewItemsMessage(newItems) {
   return [{ icon: 'gift' }, ` ${before}`, ...items, after];
 }
 
-function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
+const ROOM_ICONS = { clothes: 'shirt', car: 'car' };
+
+/** The dialog of the wardrobe and the paint pots, and the stars that open things there. */
+function renderOutfits({ look, totalStars, maxStars, room }) {
   document.querySelectorAll('.star-total').forEach((element) => {
     setContent(element, { icon: 'starFilled' }, ` ${totalStars}/${maxStars}`);
     element.setAttribute('aria-label', t('starTotal', { stars: totalStars, total: maxStars }));
@@ -456,7 +459,13 @@ function renderOutfits({ look, totalStars, maxStars, outfitsOpen }) {
   });
   const allOpen = itemButtons.every(({ item }) => item.stars <= totalStars);
   elements.outfitsHint.textContent = t(allOpen ? 'outfitsAllOpen' : 'outfitsHint');
-  setDialogOpen(elements.outfits, outfitsOpen);
+  if (room) {
+    setContent(elements.outfitsTitle, { icon: ROOM_ICONS[room] }, ` ${t(`room-${room}`)}`);
+    document.querySelectorAll('.outfits [data-room]').forEach((part) => {
+      part.hidden = part.dataset.room !== room;
+    });
+  }
+  setDialogOpen(elements.outfits, room !== null);
 }
 
 const PLACE_ICONS = { up: 'arrowUp', down: 'arrowDown', stairs: 'footsteps' };

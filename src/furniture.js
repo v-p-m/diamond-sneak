@@ -58,7 +58,8 @@ function createTable() {
   return model;
 }
 
-const MODELS = {
+/** The models before their blocks are merged, by `type`. */
+export const MODELS = {
   wardrobe: createWardrobe,
   bed: createBed,
   sofa: createSofa,

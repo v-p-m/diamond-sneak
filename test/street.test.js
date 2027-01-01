@@ -12,7 +12,7 @@ import { MY_HOUSE_FRONTS } from '../src/my-houses.js';
 import { buildStreet } from '../src/street.js';
 import { createStreetGame } from '../src/street-game.js';
 import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH, TOWN } from '../src/town.js';
-import { WARDROBE } from '../src/wardrobe.js';
+import { WARDROBE, WARDROBE_ROOMS } from '../src/wardrobe.js';
 
 const STEP = 1 / 30;
 // From the gate to the back of a house.
@@ -354,7 +354,7 @@ describe('the street', () => {
     assert.equal(visited.size, driveAreas.length);
   });
 
-  test('the player cannot walk off any street, except into the café and the park', () => {
+  test('the player cannot walk off any street, except into the café, the park and the home', () => {
     // A step into an open gate, before the street notices it.
     const gateways = [...plots, ...myPlots].map(({ gate }) => (
       { minX: gate.min.x, maxX: gate.max.x, minZ: gate.min.z - 0.2, maxZ: gate.max.z }
@@ -417,8 +417,8 @@ describe('the street', () => {
     }
   });
 
-  describe('the café and the park', () => {
-    const [cafe, park] = TOWN.places;
+  describe('the home, the café and the park', () => {
+    const [home, cafe, park] = TOWN.places;
     /** Walk straight to { x, z }, seen from the gate of a place. */
     function walkTo(place, x, z) {
       const goal = { x: place.x + x, z: place.z + z };
@@ -448,7 +448,7 @@ describe('the street', () => {
     });
 
     test('a car parked in front of an entrance leaves room to walk in', () => {
-      for (const place of [cafe, park]) {
+      for (const place of [home, cafe, park]) {
         start(1, 1);
         street.car.park({ x: place.x, z: place.z + 1.2, turn: Math.PI / 2 });
         player.spawn({ x: place.x + 2.15, z: place.z + 2.8 });
@@ -462,7 +462,7 @@ describe('the street', () => {
         seed = (seed * 16807) % 2147483647;
         return seed / 2147483647;
       };
-      for (const place of [cafe, park]) {
+      for (const place of [home, cafe, park]) {
         start(1, 1);
         // Visits every corner and jumps on the benches.
         for (let turn = 0; turn < 500; turn += 1) {
@@ -486,14 +486,41 @@ describe('the street', () => {
       }
     });
 
-    test('what hides the player in the café fades, and comes back outside', () => {
+    test('the player changes clothes and paints the car at home, and stays there', () => {
+      start(1, 1);
+      player.spawn({ x: home.x, z: home.z + 1.3 });
+      assert.equal(getPrompt(), null);
+      walkTo(home, 2.5, -3);
+      walkTo(home, 4.3, -3.6);
+      assert.equal(getPrompt(), 'paintCar');
+      assert.deepEqual(press({ interact: true }), { room: 'car' });
+      walkTo(home, 0, -4.6);
+      assert.equal(getPrompt(), null);
+      walkTo(home, 0, -7.5);
+      walkTo(home, -1.5, -9.2);
+      assert.equal(getPrompt(), 'changeClothes');
+      assert.deepEqual(press({ interact: true }), { room: 'clothes' });
+      for (const [x, z] of [[0, -7.5], [0, 1.3]]) walkTo(home, x, z);
+      assert.ok(isInAreas(walkAreas, player.position));
+    });
+
+    test('the way home is told to a player who knows the car', () => {
+      start(1, 1);
+      getIn();
+      assert.equal(street.getStatus().hint, 'hint-drive');
+      press({ interact: true });
+      getIn();
+      assert.equal(street.getStatus().hint, 'hint-home');
+    });
+
+    for (const [name, place] of [['home', home], ['café', cafe]]) test(`what hides the player in the ${name} fades, and comes back outside`, () => {
       const camera = new THREE.PerspectiveCamera();
       const fader = createFader(camera);
-      const roof = fadeable.find(({ bounds }) => bounds.containsPoint(new THREE.Vector3(cafe.x, 4, cafe.z - 8)));
+      const roof = fadeable.find(({ bounds }) => bounds.containsPoint(new THREE.Vector3(place.x, 4, place.z - 8)));
       const look = (z) => {
         // As src/camera.js does on foot.
-        camera.position.set(cafe.x, 5.7, cafe.z + z + 6);
-        for (let count = 0; count < 60; count += 1) fader.update(STEP, [new THREE.Vector3(cafe.x, 0, cafe.z + z)], fadeable);
+        camera.position.set(place.x, 5.7, place.z + z + 6);
+        for (let count = 0; count < 60; count += 1) fader.update(STEP, [new THREE.Vector3(place.x, 0, place.z + z)], fadeable);
         return roof.materials.map(({ opacity }) => opacity);
       };
       assert.ok(look(-8.3).every((opacity) => opacity < 0.5));
@@ -538,6 +565,10 @@ describe('the street', () => {
     getIn();
     for (const jump of [true, true, false, true, false]) press({ jump });
     assert.equal(honk.mock.callCount(), 2);
+  });
+
+  test('everything in the wardrobe can be changed in one room', () => {
+    assert.deepEqual(Object.values(WARDROBE_ROOMS).flat().sort(), Object.keys(WARDROBE).sort());
   });
 
   test('the car gets every colour that can be chosen', () => {

@@ -113,6 +113,7 @@ function createStreets(random) {
   const solids = [];
   const fadeable = [];
   const placeAreas = [];
+  const spots = [];
   const animations = [];
   const { area, streets, crossStreets, blocks, buildings, places } = TOWN;
 
@@ -239,6 +240,7 @@ function createStreets(random) {
     }
     solids.push(...place.solids);
     placeAreas.push(place.area);
+    spots.push(...place.spots);
     animations.push(place.animate);
   }
   // The player cannot get past the front edge of a building that nobody can enter.
@@ -275,7 +277,7 @@ function createStreets(random) {
     });
   });
   group.add(createTownSigns(signs));
-  return { group, solids, fadeable, placeAreas, animations };
+  return { group, solids, fadeable, placeAreas, spots, animations };
 }
 
 /**
@@ -283,7 +285,8 @@ function createStreets(random) {
  * the same colours and shapes. Returns the `group` to draw, `plots` with the `lot` of
  * src/town.js, the `gate`, its `gateSolid` while it is shut, the parking place `bay` and
  * the place of the `flag` of every house, the same as `myPlots` for the own houses,
- * `walkAreas` of the streets and `placeAreas` of the café and the park for the player,
+ * `walkAreas` of the streets and `placeAreas` of the café, the park and the home for the
+ * player, `spots` where E does something in those, see createTownPlace(),
  * `driveAreas` for the car, `solids` that stop the player on foot, and `fadeable` for the
  * camera. The fence in `solids` has a gap at every gate.
  */
@@ -297,7 +300,7 @@ export function buildStreet(levels, myLevels) {
   const group = new THREE.Group();
   const ground = createStreets(random);
   group.add(ground.group);
-  const { solids, fadeable, placeAreas, animations } = ground;
+  const { solids, fadeable, placeAreas, spots, animations } = ground;
 
   /** One house with its garden, gate, lamp and parking place. The fence is at `z`. */
   function addPlot(level, lot, { number, plateColor }) {
@@ -397,6 +400,7 @@ export function buildStreet(levels, myLevels) {
     group,
     walkAreas: [...streets, ...crossStreets],
     placeAreas,
+    spots,
     // They cross each other, so the car fits from one to the next. It can be on the road
     // and on both pavements.
     driveAreas: [...streets, ...crossStreets].map(({ minX, maxX, minZ, maxZ }) => ({

@@ -51,6 +51,7 @@ The roadmap is in `docs/roadmap.md`. This page records what the code contains af
 | 30 | Café and park to walk into from the street | [Game loop](../architecture/game-loop.md) |
 | 31 | Townspeople who stroll, sit at the café and wave | [Game loop](../architecture/game-loop.md) |
 | 33 | A bakery to sneak into, number 16 | [Houses](../levels/houses.md) |
+| 34 | A home to change clothes and paint the car in | [Outfits](../guides/change-outfits.md), [game loop](../architecture/game-loop.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.
 

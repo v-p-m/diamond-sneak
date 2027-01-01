@@ -23,15 +23,17 @@ const BAKERY = 'bakery';
 /** The buildings of src/town-buildings.js. */
 export const TOWN_BUILDINGS = {
   TOWNHOUSES: 'townhouses',
-  FLATS: 'flats',
   FLOWER_SHOP: 'flowerShop',
 };
-/** The places of src/town-places.js. The hedge between the two has a gap. */
-export const TOWN_PLACES = { CAFE: 'cafe', PARK: 'park' };
-const { TOWNHOUSES, FLATS, FLOWER_SHOP } = TOWN_BUILDINGS;
-const { CAFE, PARK } = TOWN_PLACES;
+/**
+ * The places of src/town-places.js. The hedge between the café and the park has a gap, and
+ * HOME is where the player changes clothes and paints the car.
+ */
+export const TOWN_PLACES = { CAFE: 'cafe', PARK: 'park', HOME: 'home' };
+const { TOWNHOUSES, FLOWER_SHOP } = TOWN_BUILDINGS;
+const { CAFE, PARK, HOME } = TOWN_PLACES;
 const STREETS = [
-  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [CAFE, PARK, FLATS]],
+  [[MY_HOUSE, MY_HOUSE, MY_HOUSE], [HOME, CAFE, PARK]],
   [[HOUSE, HOUSE, HOUSE], [HOUSE, HOUSE, FLOWER_SHOP]],
   [[BAKERY, HOUSE, HOUSE], [HOUSE, HOUSE, HOUSE]],
   [[HOUSE, HOUSE, TOWNHOUSES], [HOUSE, HOUSE, HOUSE]],

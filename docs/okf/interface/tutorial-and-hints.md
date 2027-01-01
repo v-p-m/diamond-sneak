@@ -49,7 +49,7 @@ The key is what players have saved as seen. A new key shows a hint again to ever
 
 # On the street
 
-`src/street-game.js` suggests `hint-car`, `hint-drive` and `hint-visit` until the player has driven, got out and gone to a house. In front of the next house to finish, `hint-visit` comes before `hint-car`, so a new player walks straight in. `hint-next` comes while a gate opens, and after that to a player who already knows the car.
+`src/street-game.js` suggests `hint-car`, `hint-drive` and `hint-visit` until the player has driven, got out and gone to a house. In front of the next house to finish, `hint-visit` comes before `hint-car`, so a new player walks straight in. `hint-next` comes while a gate opens, and after that to a player who already knows the car. `hint-home` tells about the home to a player who drives again after getting out once.
 
 # Help with the last diamonds
 

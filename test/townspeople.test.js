@@ -10,7 +10,7 @@ import { createPlayer } from '../src/player.js';
 import { buildStreet } from '../src/street.js';
 import { createStreetGame } from '../src/street-game.js';
 import { createStrollPaths, LANE } from '../src/stroll-paths.js';
-import { isInAreas, TOWN } from '../src/town.js';
+import { isInAreas, TOWN, TOWN_PLACES } from '../src/town.js';
 
 const STEP = 1 / 30;
 const IDLE = { right: 0, forward: 0, sneak: false, jump: false, interact: false };
@@ -79,7 +79,7 @@ describe('the townspeople', () => {
   });
 
   test('walk smoothly round the blocks, and sit at the café', () => {
-    const [cafe] = TOWN.places;
+    const cafe = TOWN.places.find(({ kind }) => kind === TOWN_PLACES.CAFE);
     player.spawn({ x: 0, z: 7 });
     const visited = people.strollers.map(() => new Set());
     const seats = people.guests.map(({ position }) => position.clone());
@@ -124,7 +124,7 @@ describe('the townspeople', () => {
   });
 
   test('the guests of the café wave too', () => {
-    const [cafe] = TOWN.places;
+    const cafe = TOWN.places.find(({ kind }) => kind === TOWN_PLACES.CAFE);
     player.spawn({ x: cafe.x, z: cafe.z - 2 });
     wait(1);
     assert.ok(people.guests.every(isWaving));

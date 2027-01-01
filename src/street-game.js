@@ -123,7 +123,8 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
   const isAtGoal = () => goal !== null && isAtLot(player.position, street.plots[goal - 1].lot);
 
   /**
-   * What E does here, as in src/interactions.js: `run` something, or `visit` a house.
+   * What E does here, as in src/interactions.js: `run` something, or `visit` a house or
+   * the wardrobe or the paint pots at home.
    * `plot` is the one of the gate.
    */
   function getAction() {
@@ -147,6 +148,9 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     street.myPlots.forEach((plot, index) => {
       consider(plot.gate.distanceToPoint(position), REACH.gate, { key: 'visitHouse', plot, visit: { myHouse: index } });
     });
+    for (const { key, room, box, reach } of street.spots) {
+      consider(box.distanceToPoint(position), reach, { key, visit: { room } });
+    }
     if (flag.object.visible) {
       const { x, z } = flag.object.position;
       consider(Math.hypot(position.x - x, position.z - z), REACH.flag, { key: 'playChallenge', visit: { challenge: true } });
@@ -204,7 +208,8 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     if (action?.key === 'visitLocked') return null;
     if (!driving && isAtGoal()) return done.visit ? null : 'hint-visit';
     if (!done.drive) return 'hint-car';
-    if (driving) return done.park ? null : 'hint-drive';
+    // Somebody who knows the car can find the way home.
+    if (driving) return done.park ? 'hint-home' : 'hint-drive';
     if (isNewGoal) return 'hint-next';
     return done.visit ? null : 'hint-visit';
   }
@@ -294,7 +299,8 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
 
     /**
      * Returns where the player goes, or null: { level } for a house, { myHouse } for one
-     * of their own, from 0, or { challenge: true }.
+     * of their own, from 0, { challenge: true }, or { room } to change something at home,
+     * see WARDROBE_ROOMS in src/wardrobe.js.
      */
     update(delta, controls) {
       time += delta;
@@ -329,9 +335,11 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       placeArrows(getAction());
       placeShadows();
       const visit = action?.visit ?? (driving ? null : getWalkedIn());
-      if (visit) done.visit = true;
+      if (visit && !visit.room) done.visit = true;
       return visit;
     },
+
+    setCarColor: car.setColor,
 
     /** Begin the hints again, for a new player. */
     resetHints() {

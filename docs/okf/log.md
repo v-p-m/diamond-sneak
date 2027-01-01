@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+* **Update**: Phase 34: a [home](guides/change-outfits.md) in the town where the player changes clothes and paints the car, `src/home.js` and `src/place.js`. The **Outfits** button of the menu and the block of flats are gone.
 * **Update**: The [car](gameplay/player-movement.md) keeps more of its speed in bends, also with a joystick.
 * **Update**: Every [hint](interface/tutorial-and-hints.md) is shown only once, `src/hints.js` and the `seenHints` field of the save, with a × button and **Reset Hints** in the settings.
 * **Update**: Phase 31: [townspeople](architecture/game-loop.md) who stroll, sit at the café and wave, `src/townspeople.js` and `src/stroll-paths.js`.

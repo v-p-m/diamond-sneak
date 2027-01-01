@@ -1,15 +1,17 @@
 // The places of the town that the player can walk into without leaving the street: a café
-// with a patio, and a park with a fountain. They fill two lots of src/town.js side by side,
-// with a gap in the hedge between them. The car stays on the street.
+// with a patio, a park with a fountain, and the player's own home in src/home.js. The café
+// and the park fill two lots of src/town.js side by side, with a gap in the hedge between
+// them. The car stays on the street.
 
 import * as THREE from 'three';
 import { addBlock } from './blocks.js';
-import { addWindow, GLASS } from './street-house.js';
+import { createHome } from './home.js';
+import { addRoom, createPlace, createStep, DEPTH, getFrontEdges, HALF, HEDGE } from './place.js';
 import { SHOP_MODELS } from './shop-furniture.js';
 import { createTileTexture } from './textures.js';
 import { addAwning, createFlowerBoxes } from './town-buildings.js';
-import { PLOT_WIDTH, TOWN_PLACES } from './town.js';
-import { createBush, createLawn, createObstacle, createTree, FLOWER_COLORS, TREE_RADIUS } from './yard.js';
+import { TOWN_PLACES } from './town.js';
+import { createBush, createLawn, createTree, FLOWER_COLORS, TREE_RADIUS } from './yard.js';
 
 const WHITE = 0xffffff;
 const WOOD = 0xc98a4b;
@@ -21,12 +23,6 @@ const COFFEE = 0x7a4322;
 const CORAL = 0xff7a59;
 const MINT = 0x63d2c6;
 
-const HALF = PLOT_WIDTH / 2;
-// From the pavement to the back of the hedge behind a place.
-const DEPTH = 11.6;
-const HEDGE = { height: 0.7, depth: 0.6 };
-// Wide enough to get past a car that is parked in front of it.
-const ENTRANCE = 5.2;
 // The gap between the café and the park, along z.
 const PASSAGE = { near: -1.7, far: -4.5 };
 
@@ -43,46 +39,6 @@ const DROPS = { count: 32, seconds: 0.95, reach: 1.15, rise: 1.9, gravity: 5.2 }
 const BENCH = { width: 1.9, seat: 0.5, back: 1, depth: 0.6 };
 const BENCHES = [[-4.3, -6, Math.PI / 2], [4.3, -6, -Math.PI / 2], [0, -10, 0]];
 const TREES = [[-5.8, -9.8], [-2.9, -10.2], [2.9, -10.2], [5.8, -9.8], [5.6, -2.7]];
-
-/** A solid as high as `height`, which the player can jump on. */
-function createStep(minX, maxX, minZ, maxZ, height) {
-  const step = createObstacle(minX, maxX, minZ, maxZ);
-  step.box.max.y = height;
-  return step;
-}
-
-/**
- * A place is built with its entrance at z = 0 and everything behind it. `scenery` is low
- * and never fades, and each of the `parts` fades on its own,
- * to `faded` in its user data, if any.
- */
-function createPlace() {
-  const scenery = new THREE.Group();
-  const parts = [];
-  const solids = [];
-  return {
-    scenery,
-    parts,
-    solids,
-    addPart() {
-      const part = new THREE.Group();
-      parts.push(part);
-      return part;
-    },
-    addSolid: (...edges) => solids.push(createObstacle(...edges)),
-    addHedge(minX, maxX, minZ, maxZ) {
-      addBlock(scenery, LEAVES, [maxX - minX, HEDGE.height, maxZ - minZ], [(minX + maxX) / 2, HEDGE.height / 2, (minZ + maxZ) / 2]);
-      solids.push(createObstacle(minX, maxX, minZ, maxZ));
-    },
-    /** Level with the road. */
-    addGround(color, minX, maxX, minZ, maxZ) {
-      addBlock(scenery, color, [maxX - minX, 0.06, maxZ - minZ], [(minX + maxX) / 2, -0.03, (minZ + maxZ) / 2]);
-    },
-  };
-}
-
-/** From the edge of the entrance to the corner of the lot, on both sides. */
-const getFrontEdges = () => [[-HALF, -ENTRANCE / 2], [ENTRANCE / 2, HALF]];
 
 /** Wedges in two colours round a pole through the table. */
 function addUmbrella(parent, color) {
@@ -127,42 +83,18 @@ function addGiantCup(parent, y, z) {
   parent.add(cup);
 }
 
-function addCafeWalls({ addPart, addSolid }) {
-  const { half, front, back, height, wall, door } = CAFE;
+function addCafeWalls(place) {
+  const { half, front, back, height, wall } = CAFE;
   const color = 0xfff0c9;
   const middle = (front + back) / 2;
   const depth = front - back;
+  const { facade, rear } = addRoom(place, { ...CAFE, color, trim: MINT });
 
-  // Open above a low wall, so that the inside is seen from the street.
-  const facade = addPart();
-  for (const side of [-1, 1]) {
-    const width = half - door / 2;
-    addBlock(facade, MINT, [width, 0.9, wall], [side * (half - width / 2), 0.45, front]);
-    addBlock(facade, WOOD, [width, 0.1, 0.4], [side * (half - width / 2), 0.95, front]);
-    for (const x of [door / 2, half]) addBlock(facade, WHITE, [0.2, height, 0.24], [side * x, height / 2, front]);
-    addSolid(...(side < 0 ? [-HALF, -door / 2] : [door / 2, HALF]), front - wall / 2, front + wall / 2);
-  }
-  addBlock(facade, color, [half * 2 + wall, 0.5, wall], [0, height - 0.25, front]);
   const awning = new THREE.Group();
   awning.position.z = front + wall / 2;
   addAwning(awning, CORAL, half * 2);
   facade.add(awning);
 
-  for (const side of [-1, 1]) {
-    const part = addPart();
-    addBlock(part, color, [wall, height, depth], [side * half, height / 2, middle]);
-    const windows = new THREE.Group();
-    windows.position.set(side * (half + wall / 2), 0, middle);
-    windows.rotation.y = (side * Math.PI) / 2;
-    for (const x of [-1.2, 1.2]) addWindow(windows, GLASS.day, x, 1.6);
-    part.add(windows);
-    // Also keeps the player out of the narrow strip between the wall and the hedge.
-    addSolid(...(side < 0 ? [-HALF, wall / 2 - half] : [half - wall / 2, HALF]), back, front);
-  }
-
-  const rear = addPart();
-  addBlock(rear, color, [half * 2 + wall, height, wall], [0, height / 2, back]);
-  addBlock(rear, MINT, [half * 2 - wall, 0.9, 0.04], [0, 0.45, back + wall / 2 + 0.02]);
   for (const [row, y] of [1.5, 2.1].entries()) {
     addBlock(rear, WOOD, [5.4, 0.08, 0.34], [0, y, back + 0.27]);
     for (let index = 0; index < 9; index += 1) {
@@ -171,7 +103,7 @@ function addCafeWalls({ addPart, addSolid }) {
     }
   }
 
-  const roof = addPart();
+  const roof = place.addPart();
   // Gone while the player is under it. It would cover the whole picture.
   roof.userData.faded = 0;
   addBlock(roof, CORAL, [half * 2 + 0.6, 0.24, depth + 0.6], [0, height + 0.12, middle]);
@@ -346,24 +278,27 @@ function createPark(random) {
 const KINDS = {
   [TOWN_PLACES.CAFE]: createCafe,
   [TOWN_PLACES.PARK]: createPark,
+  [TOWN_PLACES.HOME]: createHome,
 };
 
 /**
  * `place` is one of `places` in src/town.js. Everything is where it belongs in the town,
  * and no blocks are merged yet. Returns the low `scenery`, the `parts` that the camera
- * fades one by one, `solids` that stop the player, the `area` of the whole place, an
- * `extra` object that cannot be merged, and animate(seconds).
+ * fades one by one, `solids` that stop the player, the `area` of the whole place, `spots`
+ * where E does something within `reach` of a `box`, as { key, room, box, reach }, an `extra`
+ * object that cannot be merged, and animate(seconds).
  */
 export function createTownPlace({ kind, x, z }, random) {
-  const { scenery, parts, solids, extra, animate = () => {} } = KINDS[kind](random);
+  const { scenery, parts, solids, extra, spots = [], animate = () => {} } = KINDS[kind](random);
   const shift = new THREE.Vector3(x, 0, z);
   for (const object of [scenery, extra, ...parts]) object.position.add(shift);
-  for (const { box } of solids) box.translate(shift);
+  for (const { box } of [...solids, ...spots]) box.translate(shift);
   return {
     scenery,
     parts,
     solids,
     extra,
+    spots,
     animate,
     area: { minX: x - HALF, maxX: x + HALF, minZ: z - DEPTH, maxZ: z },
   };

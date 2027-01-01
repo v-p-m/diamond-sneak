@@ -32,6 +32,9 @@ export const WARDROBE = {
   ],
 };
 
+/** What is changed in one dialog: at the wardrobe of the home, and at its paint pots. */
+export const WARDROBE_ROOMS = { clothes: ['hat', 'outfit'], car: ['car'] };
+
 const KINDS = Object.keys(WARDROBE);
 
 const look = Object.fromEntries(KINDS.map((kind) => [kind, WARDROBE[kind][0].id]));

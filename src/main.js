@@ -88,7 +88,8 @@ const state = {
   mouseLocked: false,
   // Open the game with ?debug in the address to get the debug button.
   debug: new URLSearchParams(window.location.search).has('debug'),
-  outfitsOpen: false,
+  // What is being changed at home, one of WARDROBE_ROOMS in src/wardrobe.js, or null.
+  room: null,
   settingsOpen: false,
   // Whether the button in the settings has just brought the hints back.
   hintsReset: false,
@@ -116,7 +117,7 @@ let layout = null;
 let game = null;
 // Created after the menu has been drawn. Stays null on phones and without WebGL.
 let menuScene = null;
-// Created when the outfits are opened. Stays null without WebGL.
+// Created when the wardrobe or the paint pots are used. Stays null without WebGL.
 let wardrobeScene = null;
 
 /**
@@ -124,7 +125,8 @@ let wardrobeScene = null;
  * stay locked from the street into a house, and while a caught player is thrown out.
  */
 function canLockMouse() {
-  const playing = state.screen === 'game' && !state.paused && !state.levelComplete && !state.webglFailed;
+  const playing = state.screen === 'game' && !state.paused && state.room === null
+    && !state.levelComplete && !state.webglFailed;
   return playing && state.controls !== 'touch' && settings.usesMouseLock();
 }
 
@@ -278,9 +280,10 @@ function openMenu() {
   checkForUpdate();
 }
 
-/** Go in at a gate on the street, or take the challenge at its flag. */
-function visit({ level, myHouse, challenge: isChallenge }) {
-  if (isChallenge) startChallenge(state.today);
+/** Go in at a gate on the street, take the challenge at its flag, or change something at home. */
+function visit({ level, myHouse, room, challenge: isChallenge }) {
+  if (room) openWardrobe(room);
+  else if (isChallenge) startChallenge(state.today);
   else if (level) startLevel(level);
   else visitMyHouse(myHouse);
 }
@@ -480,8 +483,10 @@ function completeLevel(result) {
   render();
 }
 
-function openOutfits() {
-  state.outfitsOpen = true;
+/** At home, where the street waits meanwhile. `room` is one of WARDROBE_ROOMS. */
+function openWardrobe(room) {
+  game.stop();
+  state.room = room;
   render();
   try {
     wardrobeScene ??= createWardrobeScene(ui.outfitsSceneContainer);
@@ -490,22 +495,23 @@ function openOutfits() {
     console.warn('Could not start the picture of the player:', error);
     return;
   }
-  wardrobeScene.setLook(wardrobe.getLook());
+  wardrobeScene.setLook(wardrobe.getLook(), room);
   wardrobeScene.start();
 }
 
-function closeOutfits() {
+function closeWardrobe() {
   // Closing the dialog calls this again.
-  if (!state.outfitsOpen) return;
-  state.outfitsOpen = false;
+  if (state.room === null) return;
+  state.room = null;
   wardrobeScene?.stop();
   render();
+  game.resume();
 }
 
 function wear(kind, id) {
   wardrobe.wear(kind, id, progress.getTotalStars());
   wardrobeScene?.setLook(wardrobe.getLook(), kind);
-  menuScene?.setLook(wardrobe.getLook());
+  game.setLook(wardrobe.getLook());
   save();
   render();
 }
@@ -538,8 +544,7 @@ function setConsentOpen(open) {
 }
 
 ui.bindActions({
-  openOutfits,
-  closeOutfits,
+  closeWardrobe,
   wear,
   openSettings,
   closeSettings,
@@ -634,7 +639,7 @@ for (const type of ['pointerup', 'keydown']) {
 gamepad.onPress(() => audio.unlockAudio());
 bindGamepadMenu(gamepad, {
   isPlaying: () =>
-    state.screen === 'game' && !state.paused && !state.visiting && !state.levelComplete && !state.webglFailed,
+    state.screen === 'game' && !state.paused && state.room === null && !state.visiting && !state.levelComplete && !state.webglFailed,
   pause,
 });
 

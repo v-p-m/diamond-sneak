@@ -41,7 +41,6 @@
           <span data-i18n="play"></span>
         </button>
         <div class="menu-options">
-          <button type="button" id="btn-outfits" class="btn btn-small"><span data-icon="shirt"></span> <span data-i18n="outfits"></span></button>
           <button type="button" class="btn btn-small" data-action="change-mode"></button>
         </div>
         <button type="button" id="btn-challenge" class="btn challenge">
@@ -197,17 +196,20 @@
 
     <dialog id="dialog-outfits" class="dialog dialog-wide" aria-labelledby="outfits-title">
       <div class="outfits-heading">
-        <h2 id="outfits-title" data-i18n="outfits"></h2>
+        <h2 id="outfits-title"></h2>
         <span class="star-total" role="img"></span>
       </div>
       <div class="outfits">
         <!-- src/wardrobe-scene.js adds the Three.js canvas here. -->
         <div id="outfits-scene" class="outfits-scene" aria-hidden="true"></div>
-        <div>
+        <!-- One of these is shown, by WARDROBE_ROOMS in src/wardrobe.js. -->
+        <div data-room="clothes">
           <h3 id="hats-title" data-i18n="hats"></h3>
           <div class="item-list" data-kind="hat" role="group" aria-labelledby="hats-title"></div>
           <h3 id="clothes-title" data-i18n="clothes"></h3>
           <div class="item-list" data-kind="outfit" role="group" aria-labelledby="clothes-title"></div>
+        </div>
+        <div data-room="car">
           <h3 id="cars-title" data-i18n="cars"></h3>
           <div class="item-list" data-kind="car" role="group" aria-labelledby="cars-title"></div>
         </div>

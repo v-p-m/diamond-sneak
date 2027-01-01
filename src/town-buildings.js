@@ -1,5 +1,4 @@
-// Buildings of the town that nobody can enter: townhouses, a small block of flats and a
-// flower shop. The front of the bakery is here too, because it is built like the other
+// Buildings of the town that nobody can enter: townhouses and a flower shop. The front of the bakery is here too, because it is built like the other
 // shop, but the player can go in there. The others fill lots of src/town.js, and have no gate or number, so
 // that they look different from the houses to visit.
 
@@ -10,7 +9,7 @@ import { createPicture, fillShape } from './street-signs.js';
 import { PLOT_WIDTH, TOWN_BUILDINGS } from './town.js';
 import { createBush, FLOWER_COLORS } from './yard.js';
 
-const { TOWNHOUSES, FLATS, FLOWER_SHOP } = TOWN_BUILDINGS;
+const { TOWNHOUSES, FLOWER_SHOP } = TOWN_BUILDINGS;
 const WHITE = 0xffffff;
 const WOOD = 0xc98a4b;
 const STONE = 0xd9d4c7;
@@ -196,41 +195,8 @@ function createTownhouses() {
   return row;
 }
 
-/** Three storeys with a balcony for everybody upstairs. */
-function createFlats() {
-  const flats = new THREE.Group();
-  const storey = 2.35;
-  const [width, height] = [11, storey * 3 + 0.1];
-  const { depth } = HOME;
-  addBlock(flats, 0xfff0d9, [width, height, depth], [0, height / 2, -depth / 2]);
-  addBlock(flats, 0x36b5a2, [3, height + 0.3, 0.3], [0, (height + 0.3) / 2, 0]);
-  addBlock(flats, 0x36b5a2, [width + 0.4, 0.3, depth + 0.4], [0, height + 0.15, -depth / 2]);
-  const entrance = new THREE.Group();
-  entrance.position.z = 0.15;
-  addDoor(entrance, 0xffa62b);
-  addBlock(entrance, 0xffa62b, [2.1, 0.16, 0.9], [0, 2.45, 0.4]);
-  addBlock(entrance, STONE, [2, 0.12, 0.9], [0, 0.06, 0.45]);
-  for (const level of [1, 2]) addWindow(entrance, GLASS.day, 0, 1.4 + level * storey);
-  flats.add(entrance);
-  const railings = [0xff7a59, 0x5aa9ff, 0xffd43b, 0xff8cc6];
-  for (let level = 0; level < 3; level += 1) {
-    for (const side of [-1, 1]) {
-      const y = level * storey;
-      for (const x of [2.5, 4.3]) addWindow(flats, GLASS.day, side * x, y + 1.4);
-      if (level === 0) continue;
-      const color = railings[(level - 1) * 2 + (side > 0 ? 1 : 0)];
-      addBlock(flats, WHITE, [3.5, 0.14, 1], [side * 3.4, y + 0.1, 0.5]);
-      addBlock(flats, color, [3.5, 0.55, 0.1], [side * 3.4, y + 0.42, 0.95]);
-      for (const end of [-1, 1]) addBlock(flats, color, [0.1, 0.55, 0.9], [side * 3.4 + end * 1.7, y + 0.42, 0.5]);
-    }
-  }
-  addSideWindows(flats, { width, depth, heights: [0, 1, 2].map((level) => level * storey + 1.4) });
-  return flats;
-}
-
 const KINDS = {
   [TOWNHOUSES]: { create: createTownhouses, z: HOME.z },
-  [FLATS]: { create: createFlats, z: HOME.z },
   [FLOWER_SHOP]: { create: createFlowerShop, z: SHOP.z, isShop: true },
 };
 

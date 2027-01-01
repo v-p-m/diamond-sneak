@@ -147,6 +147,22 @@ describe('in the browser', { skip }, () => {
     await press('keyup', 'KeyW');
   }
 
+  /** Wait for a time in the game that slow frames do not change. */
+  const waitInGame = (seconds) =>
+    game.send('Runtime.evaluate', {
+      expression: `new Promise((done) => {
+        let [left, before] = [${seconds}, performance.now()];
+        requestAnimationFrame(function wait(now) {
+          // As long as the longest step of the game.
+          left -= Math.min(Math.max(now - before, 0) / 1000, 0.05);
+          before = now;
+          if (left > 0) requestAnimationFrame(wait);
+          else done();
+        });
+      })`,
+      awaitPromise: true,
+    });
+
   const isOnStreet = `document.querySelector('#hud-house .icon')?.dataset.icon === 'car'`;
 
   test('Play starts on the street, and finishing a house opens the next gate', async () => {
@@ -171,15 +187,22 @@ describe('in the browser', { skip }, () => {
     assert.deepEqual(game.errors, []);
   });
 
-  test('a cross street leads to the own houses, and back from them', async () => {
-    const isPrompt = (text) => `(() => {
-      const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
-      return !hidden && !disabled && /${text}/.test(textContent);
-    })()`;
-    const tapE = async () => {
-      await press('keydown', 'KeyE');
-      await press('keyup', 'KeyE');
-    };
+  const isPrompt = (text) => `(() => {
+    const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
+    return !hidden && !disabled && /${text}/.test(textContent);
+  })()`;
+  const tapE = async () => {
+    await press('keydown', 'KeyE');
+    await press('keyup', 'KeyE');
+  };
+
+  test('a cross street leads to the own houses, and from there to the home', async () => {
+    // Enough stars for a second colour of the car. The street still starts at house 2.
+    await click('#house-list [data-level="2"]');
+    await walkIn();
+    await click('#btn-debug-complete');
+    await game.waitFor(`document.getElementById('dialog-complete').open`);
+    await click('#btn-complete-menu');
     await click('#btn-play');
     await game.waitFor(isOnStreet);
     await press('keydown', 'KeyD');
@@ -193,22 +216,9 @@ describe('in the browser', { skip }, () => {
     await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await press('keyup', 'KeyS');
-    // Turn a little to the left, for a time that slow frames do not change. The edges lead
-    // up the cross street to its far end.
+    // Turn a little to the left. The edges lead up the cross street to its far end.
     await press('keydown', 'KeyW', 'KeyA');
-    await game.send('Runtime.evaluate', {
-      expression: `new Promise((done) => {
-        let [left, before] = [0.5, performance.now()];
-        requestAnimationFrame(function wait(now) {
-          // As long as the longest step of the game.
-          left -= Math.min(Math.max(now - before, 0) / 1000, 0.05);
-          before = now;
-          if (left > 0) requestAnimationFrame(wait);
-          else done();
-        });
-      })`,
-      awaitPromise: true,
-    });
+    await waitInGame(0.5);
     await press('keyup', 'KeyA');
     await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
@@ -225,6 +235,40 @@ describe('in the browser', { skip }, () => {
     await click('#btn-pause');
     await click('#btn-pause-menu');
     assert.equal(await game.evaluate(isOnStreet), true);
+
+    // Along the street at the back, past the next cross street.
+    await press('keydown', 'KeyD');
+    await game.waitFor(isPrompt('Get in|Nouse autoon'));
+    await press('keyup', 'KeyD');
+    await tapE();
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    await press('keydown', 'KeyW');
+    await waitInGame(4);
+    await press('keyup', 'KeyW');
+    await game.waitFor(isPrompt('Get out|Nouse autosta'));
+    await tapE();
+    // Along the hedge and in through the gap in it.
+    await press('keydown', 'KeyW', 'KeyD');
+    await game.waitFor(isPrompt('Paint the car|Maalaa auto'));
+    await press('keyup', 'KeyW', 'KeyD');
+    await tapE();
+    await game.waitFor(`document.getElementById('dialog-outfits').open`);
+    const isShown = (kind) => game.evaluate(`document.querySelector('[data-kind="${kind}"]').checkVisibility()`);
+    assert.deepEqual([await isShown('car'), await isShown('hat'), await isShown('outfit')], [true, false, false]);
+    assert.equal(await game.evaluate(`document.querySelectorAll('[data-kind="car"] .item').length`), 6);
+    // Nothing pauses behind the dialog, and the game goes on after it.
+    await press('keydown', 'KeyP');
+    assert.equal(await game.evaluate(`document.getElementById('dialog-pause').open`), false);
+    await click('[data-kind="car"] .item:nth-child(2)');
+    assert.equal(await game.evaluate(`document.querySelector('[data-kind="car"] .item:nth-child(2)').ariaPressed`), 'true');
+    await click('#btn-outfits-done');
+    await press('keydown', 'KeyS');
+    await game.waitFor(`!${isPrompt('Paint the car|Maalaa auto')}`);
+    await press('keyup', 'KeyS');
+    await click('#btn-pause');
+    await click('#btn-pause-settings');
+    await click('#btn-settings-done');
+    await click('#btn-resume');
     await click('#btn-pause');
     await click('#btn-pause-menu');
     assert.equal(await game.evaluate(`document.getElementById('btn-play').checkVisibility()`), true);
@@ -351,15 +395,7 @@ describe('in the browser', { skip }, () => {
   });
 
   test('the car takes the player to a house, and leaving it leads back to the street', async () => {
-    const isPrompt = (icon) => `(() => {
-      const { hidden, disabled, textContent } = document.getElementById('btn-prompt');
-      return !hidden && !disabled && /${icon}/.test(textContent);
-    })()`;
     const isShown = (id) => game.evaluate(`document.getElementById('${id}').checkVisibility()`);
-    const tapE = async () => {
-      await press('keydown', 'KeyE');
-      await press('keyup', 'KeyE');
-    };
     // The first visit is at the house before the last one, to see the last gate open.
     await click('#btn-play');
     await game.waitFor(isOnStreet);
@@ -406,15 +442,6 @@ describe('in the browser', { skip }, () => {
     await click('#btn-pause');
     await click('#btn-pause-menu');
     assert.equal(await isShown('btn-play'), true);
-    assert.deepEqual(game.errors, []);
-  });
-
-  test('the colour of the car is chosen with the outfits', async () => {
-    await click('#btn-outfits');
-    assert.equal(await game.evaluate(`document.querySelectorAll('[data-kind="car"] .item').length`), 6);
-    await click('[data-kind="car"] .item:nth-child(2)');
-    assert.equal(await game.evaluate(`document.querySelector('[data-kind="car"] .item:nth-child(2)').ariaPressed`), 'true');
-    await click('#btn-outfits-done');
     assert.deepEqual(game.errors, []);
   });
 
