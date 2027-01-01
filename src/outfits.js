@@ -1,4 +1,4 @@
-// Clothes and accessories that tell the two characters apart, also from behind
+// Clothes and accessories that tell the characters apart, also from behind
 // and from far away. They attach to the joints of the model in src/character.js.
 
 import * as THREE from 'three';
@@ -236,4 +236,59 @@ export function dressBaker({ head, upper }, { hat }) {
   // A scarf round the neck.
   addBlock(upper, hat, [0.44, 0.08, 0.4], [0, 0.6, 0]);
   addBlock(upper, hat, [0.14, 0.12, 0.04], [0, 0.53, 0.22]);
+}
+
+// For the people of the town. The face is at z = 0.21, and the eyes at y = 0.24.
+const HAIR = {
+  short(head, color) {
+    addBlock(head, color, [0.5, 0.12, 0.46], [0, 0.45, -0.01]);
+    addBlock(head, color, [0.5, 0.26, 0.1], [0, 0.3, -0.2]);
+    for (const x of [-0.24, 0.24]) addBlock(head, color, [0.04, 0.14, 0.2], [x, 0.34, -0.08]);
+  },
+  long(head, color) {
+    HAIR.short(head, color);
+    addBlock(head, color, [0.5, 0.56, 0.12], [0, 0.16, -0.22]);
+    for (const x of [-0.25, 0.25]) addBlock(head, color, [0.06, 0.44, 0.24], [x, 0.22, -0.08]);
+  },
+  bun(head, color) {
+    HAIR.short(head, color);
+    addBlock(head, color, [0.24, 0.22, 0.24], [0, 0.6, -0.08]);
+  },
+  curly(head, color) {
+    addBlock(head, color, [0.6, 0.24, 0.5], [0, 0.5, -0.05]);
+    addBlock(head, color, [0.44, 0.1, 0.38], [0, 0.66, -0.05]);
+    addBlock(head, color, [0.58, 0.34, 0.16], [0, 0.28, -0.22]);
+    for (const x of [-0.27, 0.27]) addBlock(head, color, [0.08, 0.26, 0.24], [x, 0.32, -0.06]);
+  },
+};
+
+const NEIGHBOUR_EXTRAS = {
+  none() {},
+  cap(head) {
+    HATS.cap(head);
+  },
+  scarf(head, upper) {
+    addBlock(upper, 0xffd43b, [0.46, 0.1, 0.42], [0, 0.59, 0]);
+    addBlock(upper, 0xffd43b, [0.13, 0.28, 0.04], [0.12, 0.44, 0.2]);
+  },
+  /** In the colour of the trousers, which are then tights. */
+  skirt(head, upper, { trousers }) {
+    addBlock(upper, trousers, [0.68, 0.1, 0.4], [0, 0.02, 0]);
+    addBlock(upper, trousers, [0.76, 0.14, 0.5], [0, -0.08, 0]);
+  },
+  /** On the left side, out of the way of the arm that waves. */
+  bag(head, upper) {
+    addBlock(upper, 0xc98a4b, [0.12, 0.28, 0.34], [-0.6, -0.06, 0]);
+    addBlock(upper, 0xffe0a3, [0.13, 0.08, 0.35], [-0.6, 0.06, 0]);
+  },
+};
+
+/**
+ * Somebody who lives in the town. `hair` has a `style` of HAIR and a `color`, and `extra`
+ * is one of NEIGHBOUR_EXTRAS. Without an apron or a moustache, so that nobody is
+ * taken for a homeowner.
+ */
+export function dressNeighbour({ head, upper }, { hair, extra, colors }) {
+  HAIR[hair.style](head, hair.color);
+  NEIGHBOUR_EXTRAS[extra](head, upper, colors);
 }

@@ -14,9 +14,9 @@ sources:
   - { resource: "git log" }
 ---
 
-The roadmap is in `docs/roadmap.md`. This page records what the code contains after phases 1 to 30 and 33. Phases 31 and 32 are planned there.
+The roadmap is in `docs/roadmap.md`. This page records what the code contains after phases 1 to 31 and 33. Phase 32 is planned there.
 
-# Done: phases 1 to 30, and 33
+# Done: phases 1 to 31, and 33
 
 | Phase | Result | Where |
 | --- | --- | --- |
@@ -49,6 +49,7 @@ The roadmap is in `docs/roadmap.md`. This page records what the code contains af
 | 28 | Town with a grid of streets | [Game loop](../architecture/game-loop.md) |
 | 29 | Town buildings that nobody can enter | [Game loop](../architecture/game-loop.md) |
 | 30 | Café and park to walk into from the street | [Game loop](../architecture/game-loop.md) |
+| 31 | Townspeople who stroll, sit at the café and wave | [Game loop](../architecture/game-loop.md) |
 | 33 | A bakery to sneak into, number 16 | [Houses](../levels/houses.md) |
 
 Hard mode, the visual upgrade and the living menu background were added outside the numbered phases. For phase 11, "sleepy dog or robot vacuum" became the robot; there is no dog.

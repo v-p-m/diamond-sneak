@@ -34,7 +34,8 @@ const PASSAGE = { near: -1.7, far: -4.5 };
 const CAFE = { half: 6, front: -6, back: -10.9, height: 3.2, wall: 0.2, door: 2.6 };
 const COUNTER = { width: 6, z: -9.6, depth: 0.9 };
 const TABLE = { x: 1.05, z: 0.5 };
-const PATIO_TABLES = [[-5.5, -2.1, CORAL], [-3.2, -4.2, 0x3f8cff], [3.7, -3.4, 0xff5da2]];
+/** Seen from the gate of the café, as [x, z, colour of the umbrella]. */
+export const PATIO_TABLES = [[-5.5, -2.1, CORAL], [-3.2, -4.2, 0x3f8cff], [3.7, -3.4, 0xff5da2]];
 const UMBRELLA = { radius: 1.35, height: 0.6, y: 2.35, stripes: 8 };
 
 const FOUNTAIN = { x: 0, z: -6, radius: 1.7, bowl: 1.55 };

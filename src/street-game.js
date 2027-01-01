@@ -11,6 +11,7 @@ import { createLighting } from './lighting.js';
 import { buildStreet } from './street.js';
 import { createFlag } from './street-signs.js';
 import { getWayPoint, isAtLot, isInAreas, PLOT_WIDTH } from './town.js';
+import { createTownspeople } from './townspeople.js';
 
 // From the middle of the player. The nearest one counts.
 const REACH = { car: 1.6, gate: 1.2, flag: 1.8 };
@@ -69,10 +70,11 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
   const guide = createGuide(ARROW_COLOR);
   const flag = createFlag();
   const confetti = createConfetti();
+  const people = createTownspeople();
   arrow.name = 'arrow';
   guide.name = 'guide';
   flag.object.name = 'flag';
-  scene.add(street.group, car.object, arrow, guide, flag.object, confetti.object);
+  scene.add(street.group, car.object, arrow, guide, flag.object, confetti.object, people.object);
   let walkSolids = [];
 
   let unlockedLevel = 1;
@@ -230,9 +232,12 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     arrow.rotation.y = time * 2;
   }
 
+  const getFocus = () => (partyTime !== null ? focus : player.position);
+  const movePeople = (delta) => people.update(delta, { player: player.position, car, driving, focus: getFocus() });
+
   function placeShadows() {
     // The celebration may be on another street.
-    const { x: atX, z: atZ } = partyTime !== null ? focus : player.position;
+    const { x: atX, z: atZ } = getFocus();
     const x = Math.round(atX / SHADOWS.step) * SHADOWS.step;
     const z = Math.round(atZ / SHADOWS.step) * SHADOWS.step;
     const place = `${x} ${z}`;
@@ -245,6 +250,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
   return {
     scene,
     car,
+    people,
 
     /**
      * Stand beside the car in front of the house `level`, or of the player's own house
@@ -281,6 +287,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       car.park(bay);
       scene.add(player.object);
       player.spawn({ x: bay.x + START.x, z: gate.max.z + START.z });
+      people.reset(player.position);
       if (isNewGoal) planParty();
       rig.reset();
     },
@@ -298,6 +305,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       if (partyTime !== null) {
         celebrate(delta, controls.right !== 0 || controls.forward !== 0 || controls.jump || controls.interact);
         player.update(delta, STAND_STILL, rig.yaw, walkSolids);
+        movePeople(delta);
         rig.update(delta, focus, street.fadeable);
         placeArrows(null);
         placeShadows();
@@ -315,6 +323,7 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
       } else {
         player.update(delta, controls, rig.yaw, walkSolids);
       }
+      movePeople(delta);
       hornHeld = controls.jump;
       rig.update(delta, player.position, street.fadeable);
       placeArrows(getAction());

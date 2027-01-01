@@ -110,6 +110,9 @@ gate and no number, because nobody can go in.
 On the street at the back there are a café with a giant cup on the roof, and a park with a
 fountain next to it. Walk in from the pavement: nobody chases you there.
 
+Friendly people stroll round the blocks and sit at the café, and wave when you come near.
+They step aside for you, and hop over the fence when your car comes.
+
 There is more to find on the street:
 
 - **Horn:** beep with the jump button while you are in the car.
@@ -216,6 +219,8 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
   the arrows lead to the gate that has just opened. The arrow over the car leads from
   each house to the next one, the streets lead to every own house and back, and the flag starts the daily challenge.
   The player can walk through the café and the park, and never gets stuck there.
+- **Townspeople:** they wave at the player at every house, never slow anybody down, and
+  always get out of the way of the player and the car, also of one that chases them.
 - **Sneaking:** every house is played through in easy, normal and hard mode, without
   being seen, touching a robot or stepping on a squeaky tile. A second round does
   the same without hiding, for the daily challenge.
@@ -280,6 +285,7 @@ saved, but the volumes are. Nothing is sent to a server.
 | `src/town.js` | The map of the town, and the way through its streets |
 | `src/town-buildings.js` | The buildings that nobody can enter, and the front of the bakery |
 | `src/town-places.js` | The café and the park, which the player can walk into from the street |
+| `src/townspeople.js`, `src/stroll-paths.js` | The people who stroll, sit at the café and wave, and where they walk |
 | `src/shop-furniture.js`, `src/shop-sign.js` | What is inside the bakery, and the sign over its door |
 | `src/street.js`, `src/street-house.js`, `src/street-signs.js` | The streets, the simple fronts of the houses, the flag and the signs |
 | `src/yard.js`, `src/lighting.js` | Yard around the house, and the sky by day and by night |

@@ -75,6 +75,15 @@ function drawPlayer(context, blinking) {
   curve(context, 7, [160, 160], [168, 162], [172, 170]);
 }
 
+/** Everybody in the town: a wide, friendly smile. */
+function drawNeighbour(context, { iris, brows }, blinking) {
+  cheeks(context, '#ff9a86');
+  if (blinking) closedEyes(context);
+  else openEyes(context, { radiusX: 24, radiusY: 29, iris, pupil: 18 });
+  eyebrows(context, brows, 9, { inner: 62, outer: 66, arch: 12 });
+  curve(context, 9, [92, 168], [128, 210], [164, 168]);
+}
+
 const HOMEOWNER_BROWS = {
   calm: [{ inner: 58, outer: 64, arch: 14 }],
   // One eyebrow up: "What was that?"
@@ -121,6 +130,14 @@ export function createPlayerFace(skin) {
   return createFace(skin, {
     calm: (context) => drawPlayer(context, false),
     blink: (context) => drawPlayer(context, true),
+  });
+}
+
+/** `iris` and `brows` are colours. */
+export function createNeighbourFace(skin, colors) {
+  return createFace(skin, {
+    calm: (context) => drawNeighbour(context, colors, false),
+    blink: (context) => drawNeighbour(context, colors, true),
   });
 }
 

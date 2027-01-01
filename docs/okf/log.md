@@ -2,6 +2,7 @@
 
 ## 2027-01-01
 
+* **Update**: Phase 31: [townspeople](architecture/game-loop.md) who stroll, sit at the café and wave, `src/townspeople.js` and `src/stroll-paths.js`.
 * **Update**: Phase 30: a [café and a park](architecture/game-loop.md) to walk into from the street, `src/town-places.js`.
 * **Update**: Phase 33: a [bakery](levels/houses.md) to sneak into, number 16, with `shop` in the [level format](levels/level-format.md), `src/shop-furniture.js` and `src/shop-sign.js`.
 * **Update**: Phase 29: [town buildings](architecture/game-loop.md) that nobody can enter, `src/town-buildings.js`.

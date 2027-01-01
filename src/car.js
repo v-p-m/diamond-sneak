@@ -14,7 +14,7 @@ const BRAKING = 15;
 // Rolling on when nobody pushes the pedals.
 const COASTING = 7;
 // The fastest turn in radians a second. A fast car turns its wheels less for it.
-const FASTEST_TURN = 1.9;
+export const MAX_TURN_RATE = 1.9;
 // How much of the speed is left with the wheels turned all the way.
 const BEND_SPEED = 0.55;
 // A thumb that steers on a joystick also moves it a little up or down.
@@ -37,7 +37,7 @@ const FASTEST_EDGE_TURN = 1.6;
 
 const WHEEL_RADIUS = 0.38;
 // Between the front and the back wheels.
-const WHEELBASE = 2.1;
+export const WHEELBASE = 2.1;
 // How far the front wheels turn, and how fast, in radians.
 const MOST_STEERING = 0.75;
 const STEERING_RATE = 3.5;
@@ -286,10 +286,10 @@ export function createCar(areas) {
       else if (Math.abs(goalSpeed) > Math.abs(speed)) rate = ACCELERATION;
       speed = approach(speed, goalSpeed, rate * delta);
 
-      const mostSteering = Math.min(MOST_STEERING, Math.atan((FASTEST_TURN * WHEELBASE) / Math.max(Math.abs(speed), 0.1)));
+      const mostSteering = Math.min(MOST_STEERING, Math.atan((MAX_TURN_RATE * WHEELBASE) / Math.max(Math.abs(speed), 0.1)));
       steering = approach(steering, -wheel * mostSteering, STEERING_RATE * delta);
       // The car follows its front wheels. It does not turn when it stands still.
-      let turnRate = THREE.MathUtils.clamp((Math.tan(steering) * speed) / WHEELBASE, -FASTEST_TURN, FASTEST_TURN);
+      let turnRate = THREE.MathUtils.clamp((Math.tan(steering) * speed) / WHEELBASE, -MAX_TURN_RATE, MAX_TURN_RATE);
       // Like a guard rail. Not straight against an edge, where no side is better.
       if (speed * pedal > 0 && Math.hypot(free.x, free.z) > 0.05) {
         const left = shortestTurn(Math.atan2(free.x, free.z) - Math.atan2(way.x, way.z));
@@ -316,7 +316,7 @@ export function createCar(areas) {
       const puttsBefore = Math.floor(rolled / PUTT_DISTANCE);
       rolled += speed * delta;
       if (Math.floor(rolled / PUTT_DISTANCE) !== puttsBefore) playSound('putt', { speed: Math.abs(speed) / MAX_SPEED });
-      const goalLean = MOST_LEAN * (turnRate / FASTEST_TURN) * Math.min(speed / (MAX_SPEED * BEND_SPEED), 1);
+      const goalLean = MOST_LEAN * (turnRate / MAX_TURN_RATE) * Math.min(speed / (MAX_SPEED * BEND_SPEED), 1);
       lean += (goalLean - lean) * (1 - Math.exp(-LEAN_RATE * delta));
       body.rotation.z = -lean;
       placeWheels();
