@@ -193,10 +193,24 @@ describe('in the browser', { skip }, () => {
     await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await press('keyup', 'KeyS');
-    // Turn a little to the left. The edges lead up the side street to its far end.
+    // Turn a little to the left, for a time that slow frames do not change. The edges lead
+    // up the side street to its far end.
     await press('keydown', 'KeyW', 'KeyA');
-    await game.waitFor(isDriving);
+    await game.send('Runtime.evaluate', {
+      expression: `new Promise((done) => {
+        let [left, before] = [0.6, performance.now()];
+        requestAnimationFrame(function wait(now) {
+          // As long as the longest step of the game.
+          left -= Math.min(Math.max(now - before, 0) / 1000, 0.05);
+          before = now;
+          if (left > 0) requestAnimationFrame(wait);
+          else done();
+        });
+      })`,
+      awaitPromise: true,
+    });
     await press('keyup', 'KeyA');
+    await game.waitFor(isDriving);
     await game.waitFor(isPrompt('Get out|Nouse autosta'));
     await press('keyup', 'KeyW');
     // It may still bounce.

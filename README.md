@@ -95,7 +95,8 @@ street, where the gate of the next house swings open. Walk to the car and get in
 follow the arrow. W drives, S brakes and backs up, and A and D turn the front wheels, so
 the car goes in a curve. Look around as much as you like: the camera does not steer, and
 soon swings back behind the car. Stop in front of the house, get out and walk in. Houses with a shut gate, a smiling padlock and a grey number are still
-locked. The car bounces softly off the edges of the road, and nothing can break. When you
+locked. The car can also drive on the pavements. It bounces softly off the fences and
+hedges, and nothing can break. When you
 leave a house that you came to from the street, you are back on the street.
 
 There is more to find on the street:
@@ -199,7 +200,7 @@ Keep its license, `public/fonts/Nunito-OFL.txt`, with the game.
 - **Front door:** it leads into every house and out again, nobody sees a player who has
   just walked in, and the fence keeps the player in the yard.
 - **Street and car:** the car is steered along its own heading and never by the camera, it
-  stays on the road and never gets stuck, and the player can
+  stays on the road and the pavements and never gets stuck, and the player can
   drive from the first house to the last one and go in. Shut gates stop the player, and
   the arrows lead to the gate that has just opened. The side street leads to every own
   house and back, and the flag starts the daily challenge.

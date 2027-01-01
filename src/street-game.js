@@ -8,14 +8,14 @@ import { createArrow } from './blocks.js';
 import { createCar } from './car.js';
 import { createConfetti } from './confetti.js';
 import { createLighting } from './lighting.js';
-import { buildStreet, PLOT_WIDTH } from './street.js';
+import { buildStreet, isInAreas, PLOT_WIDTH } from './street.js';
 import { createFlag } from './street-signs.js';
 
 // From the middle of the player. The nearest one counts.
 const REACH = { car: 1.6, gate: 1.2, flag: 1.8 };
 // The player can only get out of a car that has almost stopped.
 const GET_OUT_SPEED = 2;
-// Beside the car, on the side of the houses.
+// Beside the car, on the side of the houses if there is room.
 const GET_OUT_GAP = 0.5;
 // Where the player starts, seen from the gate.
 const START = { x: -3.2, z: 1.3 };
@@ -37,7 +37,7 @@ const GUIDE = { height: 2.7, scale: 2.2 };
 // Behind the fence, on the way to the house.
 const INSIDE = { near: -0.15, far: -3 };
 // This close to its middle, the car is on the side street, or can turn there.
-const CORNER_REACH = 3.7;
+const CORNER_REACH = 5.7;
 // Moments of the celebration in seconds: the camera has reached the gate, the gate is
 // open, the camera turns back, and the player can go.
 const PARTY = { arrive: 0.9, open: 1.8, leave: 3.4, end: 4.2 };
@@ -98,11 +98,19 @@ export function createStreetGame({ player, rig, levels, myLevels }) {
     playSound('carDoor');
   }
 
+  /** Beside the car, but never on the other side of the fence. */
+  function getOutPlace() {
+    const { x } = car.position;
+    const { min, max } = car.solid.box;
+    const hasRoom = isInAreas(street.walkAreas, { x, z: min.z - GET_OUT_GAP * 2 });
+    return { x, z: hasRoom ? min.z - GET_OUT_GAP : max.z + GET_OUT_GAP };
+  }
+
   function getOut() {
     driving = false;
     done.park = true;
     car.park({ x: car.position.x, z: car.position.z, turn: car.heading });
-    player.spawn({ x: car.position.x, z: car.solid.box.min.z - GET_OUT_GAP });
+    player.spawn(getOutPlace());
     rig.glideTo(CAMERA.walking);
     playSound('carDoor');
   }

@@ -208,7 +208,8 @@ describe('the street', () => {
       getIn();
       steer({ x: -1, z: 0 }, () => player.position.x < side.x + 8);
       hold({}, () => getPrompt() === 'getOut');
-      steer({ x: 0, z: -1 }, () => player.position.z < bay.z + 5);
+      // Brakes before the pavement at the first house, and turns at the others.
+      steer({ x: 0, z: -1 }, () => player.position.z < bay.z + (index > 0 ? 5 : 11));
       if (index > 0) steer({ x: -1, z: 0 }, () => player.position.x < bay.x + 8);
       hold({}, () => getPrompt() === 'getOut');
       // The arrow over the car leads back to the goal by the side street.
@@ -236,7 +237,41 @@ describe('the street', () => {
     });
   });
 
-  test('the car stays on the roads, also where they meet', () => {
+  test('the car fits on the pavements, and the player gets out on the right side of the fence', () => {
+    const { solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
+    const { car } = street;
+    const places = [
+      // Between the fence and the road, in front of an open gate and a shut one, and by the lamps.
+      { x: 0, z: 1.2 }, { x: 15, z: 1.2 }, { x: 7.5, z: 12.5 },
+      { x: myPlots[0].bay.x, z: myPlots[0].gate.max.z + 1.1 },
+      { x: side.x + 5.4, z: -5, turn: 0 },
+    ];
+    for (const { x, z, turn = Math.PI / 2 } of places) {
+      start(1, 1);
+      getIn();
+      car.park({ x, z, turn });
+      press({});
+      assert.ok(Math.hypot(car.position.x - x, car.position.z - z) < 1e-6, `pushed away from ${x}, ${z}`);
+      assert.ok(!solids.some(({ box }) => box.intersectsBox(car.solid.box)), `into something at ${x}, ${z}`);
+      assert.equal(press({ interact: true }), null);
+      assert.equal(street.getStatus().driving, false);
+      assert.ok(isInAreas(walkAreas, player.position), `${player.position.x}, ${player.position.z}`);
+      assert.equal(press({}), null);
+      assert.equal(getPrompt() === null, false);
+    }
+  });
+
+  test('nothing solid is where the car can be', () => {
+    const { solids } = buildStreet(LEVELS, MY_HOUSE_FRONTS);
+    for (const { minX, maxX, minZ, maxZ } of driveAreas) {
+      for (const { box } of solids) {
+        const isApart = box.min.x >= maxX || box.max.x <= minX || box.min.z >= maxZ || box.max.z <= minZ;
+        assert.ok(isApart, JSON.stringify(box));
+      }
+    }
+  });
+
+  test('the car stays on the streets, also where they meet', () => {
     const car = createCar(driveAreas);
     const isOnRoad = () => {
       const { min, max } = car.solid.box;

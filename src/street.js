@@ -31,7 +31,11 @@ const ASPHALT = 0x6b7280;
 const SLAB = 0xd9d4c7;
 const KERB = 0xf4efe2;
 const LINE = 0xffffff;
-const LAMP = { pole: 0x4b5b78, light: 0xffe9a0, z: 13.1, radius: 0.2 };
+// The lamps stand against the hedge, and leave room for the car on the pavement.
+const LAMP = { pole: 0x4b5b78, light: 0xffe9a0, z: 13.8, radius: 0.2 };
+// The car keeps this far from the barriers and hedges at the sides, from the fence, and
+// from the hedge with the lamps.
+const CAR_GAP = { side: 0.6, fence: 0.2, lamps: 0.5 };
 const HEDGE = { color: 0x3fae49, height: 0.7, depth: 0.6 };
 const PLATE = { open: 0xffffff, locked: 0x9aa3b5, frame: '#ffd43b', myFrame: '#9be3ff' };
 
@@ -217,7 +221,7 @@ export function buildStreet(levels, myLevels) {
   /** A fence along the houses, with a gap at each of the gates. */
   function addFence({ minX, maxX, minZ }, gates) {
     const ends = gates.flatMap((x) => [x - GATE_WIDTH / 2, x + GATE_WIDTH / 2]).sort((a, b) => a - b);
-    const all = [minX - 1, ...ends, maxX + 1];
+    const all = [minX, ...ends, maxX];
     for (let index = 0; index < all.length; index += 2) {
       solids.push(createObstacle(all[index], all[index + 1], minZ - 0.1, minZ + 0.1));
     }
@@ -324,19 +328,22 @@ export function buildStreet(levels, myLevels) {
   addFence(home, myPlots.map(({ bay }) => bay.x));
 
   const sign = createHomeSign();
-  sign.position.set(sideRoad.maxX + 1.2, 0, 1);
+  // Behind the hedge at the corner, out of the way of the car.
+  sign.position.set(side.maxX + 1.5, 0, -0.7);
   group.add(sign);
-  solids.push(createObstacle(sign.position.x - 0.65, sign.position.x + 0.65, 0.9, 1.1));
 
-  /** Where the car can be on a road: a little off its edges. */
-  const shrink = ({ minX, maxX, minZ, maxZ }, endGap) =>
-    ({ minX: minX + endGap, maxX: maxX - endGap, minZ: minZ + 0.1, maxZ: maxZ - 0.1 });
-  const [mainRoad, homeRoad] = [main, home].map((area) => shrink(roadOf(area), 0.6));
+  /** Where the car can be on a street: on the road and on both pavements. */
+  const getDriveArea = ({ minX, maxX, minZ, maxZ }) => ({
+    minX: minX + CAR_GAP.side,
+    maxX: maxX - CAR_GAP.side,
+    minZ: minZ + CAR_GAP.fence,
+    maxZ: maxZ - CAR_GAP.lamps,
+  });
   return {
     group,
     walkAreas: [main, side, home],
-    // They overlap where the roads meet, so that the car fits from one to the next.
-    driveAreas: [mainRoad, shrink({ ...sideRoad, minZ: home.minZ + ROAD.near, maxZ: ROAD.far }, 0.1), homeRoad],
+    // They overlap where the streets meet, so that the car fits from one to the next.
+    driveAreas: [main, { ...side, minZ: home.minZ, maxZ: main.maxZ }, home].map(getDriveArea),
     side: { x: SIDE.x, mainZ: (ROAD.near + ROAD.far) / 2 },
     plots,
     myPlots,

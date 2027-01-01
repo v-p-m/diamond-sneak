@@ -33,7 +33,7 @@ Jump height is why climbing works in two steps: the houses use a 0.8 m block nex
 
 - The front wheels turn first, up to `MOST_STEERING`, and the car follows them in a curve, so it never turns on the spot. `FASTEST_TURN` makes the curve wider at speed, and `BEND_SPEED` slows the car down in it, so that a U-turn fits on the road.
 - Joysticks: `PEDAL_DEAD_ZONE` keeps a thumb that steers from backing up, and steering is gentle near the middle.
-- It is only kept inside a list of rectangles, the roads, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where roads meet.
+- It is only kept inside a list of rectangles, `driveAreas`: the roads with their pavements. Nothing else stops it, so keep anything solid out of there. The whole car has to fit inside one of them, so they overlap where streets meet. Getting out next to the fence puts the player on the side of the road instead.
 - A fast hit bounces. Within `EDGE_DISTANCE` (1.2 m) an edge slows down a car that drives against it, and turns its nose along the edge, like a guard rail. With turned wheels it still creeps (`CREEP_SPEED`), so it can always turn away. Straight against an edge it stops.
 - The jump control sounds the horn, once for each press. `player.ride()` seats the player, and `player.spawn()` ends it.
 

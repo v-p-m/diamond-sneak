@@ -1,6 +1,6 @@
 // The car on the street. It drives along its own heading and is steered like a real one,
 // wherever the camera looks: the front wheels turn first, and the car follows them in a
-// curve. It bounces softly off the edges of the road, and nothing ever breaks.
+// curve. It bounces softly off the edges of the street, and nothing ever breaks.
 
 import * as THREE from 'three';
 import { playSound } from './audio.js';
@@ -135,8 +135,8 @@ const shortestTurn = (turn) => Math.atan2(Math.sin(turn), Math.cos(turn));
 const approach = (value, goal, step) => value + THREE.MathUtils.clamp(goal - value, -step, step);
 
 /**
- * `areas` are the parts of the roads where the car can be, as { minX, maxX, minZ, maxZ }.
- * Where two roads meet, they overlap by more than the length of the car.
+ * `areas` are the parts of the streets where the car can be, as { minX, maxX, minZ, maxZ }.
+ * Where two streets meet, they overlap by more than the length of the car.
  */
 export function createCar(areas) {
   const { object, body, wheels, setColor } = createCarModel();
